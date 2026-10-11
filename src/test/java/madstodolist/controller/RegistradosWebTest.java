@@ -11,6 +11,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 
 import java.util.Arrays;
 
@@ -123,4 +127,68 @@ public class RegistradosWebTest {
                         "No autorizado: no tienes suficientes permisos"
                 ));
     }
+    @Test
+        public void administradorPuedeBloquearUsuario() throws Exception {
+
+        mockMvc.perform(
+                post("/registrados/10/bloqueo")
+                        .sessionAttr("idUsuarioLogeado", 8L)
+                        .sessionAttr("usuarioAdministrador", true)
+        )
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/registrados"));
+
+        verify(usuarioService).cambiarBloqueo(10L);
+        }
+
+        @Test
+        public void usuarioNormalNoPuedeBloquearUsuarios() throws Exception {
+
+        mockMvc.perform(
+                post("/registrados/10/bloqueo")
+                        .sessionAttr("idUsuarioLogeado", 2L)
+                        .sessionAttr("usuarioAdministrador", false)
+        )
+                .andExpect(status().isUnauthorized());
+
+        verify(usuarioService, never()).cambiarBloqueo(10L);
+        }
+
+        @Test
+        public void listadoNoMuestraBotonBloqueoParaAdministrador()
+                throws Exception {
+
+        UsuarioData administrador = new UsuarioData();
+        administrador.setId(8L);
+        administrador.setEmail("admin@ua.es");
+        administrador.setNombre("Administrador");
+        administrador.setAdministrador(true);
+
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(10L);
+        usuario.setEmail("normal@ua.es");
+        usuario.setBloqueado(false);
+
+        when(usuarioService.findById(8L))
+                .thenReturn(administrador);
+
+        when(usuarioService.allUsuarios())
+                .thenReturn(Arrays.asList(administrador, usuario));
+
+        mockMvc.perform(
+                get("/registrados")
+                        .sessionAttr("idUsuarioLogeado", 8L)
+                        .sessionAttr("usuarioAdministrador", true)
+        )
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString("/registrados/10/bloqueo")
+                ))
+                .andExpect(content().string(
+                        not(containsString("/registrados/8/bloqueo"))
+                ))
+                .andExpect(content().string(
+                        containsString("Bloquear")
+                ));
+        }
 }

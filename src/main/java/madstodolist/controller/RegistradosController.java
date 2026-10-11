@@ -7,6 +7,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoAdministradorException;
 
@@ -56,9 +58,13 @@ public class RegistradosController {
 
     private void cargarUsuarioActual(Model model) {
         Long usuarioId = managerUserSession.usuarioLogeado();
+
         if (usuarioId != null) {
-            UsuarioData usuarioActual = usuarioService.findById(usuarioId);
+            UsuarioData usuarioActual =
+                    usuarioService.findById(usuarioId);
+
             model.addAttribute("usuario", usuarioActual);
+            model.addAttribute("idUsuarioActual", usuarioId);
         }
     }
 
@@ -66,5 +72,20 @@ public class RegistradosController {
         if(managerUserSession.usuarioLogeado() == null || !managerUserSession.usuarioAdministrador()){
             throw new UsuarioNoAdministradorException();
         }
+    }
+
+    @PostMapping("/registrados/{id}/bloqueo")
+    public String cambiarBloqueoUsuario(@PathVariable("id") Long id) {
+
+        comprobarAdministrador();
+
+        // El administrador nunca puede bloquearse a sí mismo
+        if (id.equals(managerUserSession.usuarioLogeado())) {
+            return "redirect:/registrados";
+        }
+
+        usuarioService.cambiarBloqueo(id);
+
+        return "redirect:/registrados";
     }
 }
