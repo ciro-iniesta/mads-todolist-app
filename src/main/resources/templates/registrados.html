@@ -15,6 +15,7 @@
                 <tr>
                     <th>Identificador</th>
                     <th>Correo electrónico</th>
+                    <th>Estado</th>
                     <th>Acción</th>
                 </tr>
                 </thead>
@@ -23,8 +24,33 @@
                 <tr th:each="usuario : ${usuarios}">
                     <td th:text="${usuario.id}"></td>
                     <td th:text="${usuario.email}"></td>
+
+                    <td th:text="${usuario.bloqueado ? 'Bloqueado' : 'Habilitado'}"></td>
+
                     <td>
-                            <a class="btn btn-info btn-sm" th:href="@{/registrados/{id}(id=${usuario.id})}">Ver detalles</a>
+                        <a class="btn btn-info btn-sm"
+                        th:href="@{/registrados/{id}(id=${usuario.id})}">
+                            Ver detalles
+                        </a>
+
+                        <form th:if="${usuario.id != idUsuarioActual}"
+                            th:action="@{/registrados/{id}/bloqueo(id=${usuario.id})}"
+                            method="post"
+                            style="display:inline">
+
+                            <button th:if="${!usuario.bloqueado}"
+                                    type="submit"
+                                    class="btn btn-danger btn-sm">
+                                Bloquear
+                            </button>
+
+                            <button th:if="${usuario.bloqueado}"
+                                    type="submit"
+                                    class="btn btn-success btn-sm">
+                                Habilitar
+                            </button>
+
+                        </form>
                     </td>
                 </tr>
                 </tbody>

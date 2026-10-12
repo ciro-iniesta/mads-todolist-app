@@ -275,4 +275,28 @@ public class UsuarioWebTest {
 
         verify(usuarioService).registrar(any(UsuarioData.class));
     }
+
+    @Test
+    public void usuarioBloqueadoNoPuedeIniciarSesion() throws Exception {
+
+        when(usuarioService.login(
+                "bloqueado@ua.es",
+                "12345678"
+        )).thenReturn(
+                UsuarioService.LoginStatus.USER_BLOCKED
+        );
+
+        mockMvc.perform(post("/login")
+                        .param("eMail", "bloqueado@ua.es")
+                        .param("password", "12345678"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formLogin"))
+                .andExpect(model().attribute(
+                        "error",
+                        "Usuario bloqueado. Contacta con el administrador."
+                ))
+                .andExpect(content().string(
+                        containsString("Usuario bloqueado")
+                ));
+        }
 }

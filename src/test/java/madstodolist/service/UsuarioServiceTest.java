@@ -267,4 +267,64 @@ public class UsuarioServiceTest {
         assertThat(usuarioService.login("admin@ejemplo.com", "12345678"))
                 .isEqualTo(UsuarioService.LoginStatus.LOGIN_OK);
     }
+
+    @Test
+    public void bloquearUsuarioImpideLoginYHabilitarLoRestaura() {
+
+        UsuarioData usuario = datosRegistro("bloqueado@ejemplo.com");
+        UsuarioData registrado = usuarioService.registrar(usuario);
+
+        assertThat(registrado.isBloqueado()).isFalse();
+
+        UsuarioData bloqueado =
+                usuarioService.cambiarBloqueo(registrado.getId());
+
+        assertThat(bloqueado.isBloqueado()).isTrue();
+
+        assertThat(
+                usuarioService.login(
+                        "bloqueado@ejemplo.com",
+                        "12345678"
+                )
+        ).isEqualTo(UsuarioService.LoginStatus.USER_BLOCKED);
+
+        UsuarioData habilitado =
+                usuarioService.cambiarBloqueo(registrado.getId());
+
+        assertThat(habilitado.isBloqueado()).isFalse();
+
+        assertThat(
+                usuarioService.login(
+                        "bloqueado@ejemplo.com",
+                        "12345678"
+                )
+        ).isEqualTo(UsuarioService.LoginStatus.LOGIN_OK);
+    }
+
+    @Test
+    public void administradorNoPuedeSerBloqueado() {
+
+        UsuarioData administrador =
+                datosRegistro("admin-bloqueo@ejemplo.com");
+
+        administrador.setAdministrador(true);
+
+        UsuarioData registrado =
+                usuarioService.registrar(administrador);
+
+        UsuarioServiceException excepcion =
+                Assertions.assertThrows(
+                        UsuarioServiceException.class,
+                        () -> usuarioService.cambiarBloqueo(
+                                registrado.getId()
+                        )
+                );
+
+        assertThat(excepcion.getMessage())
+                .isEqualTo("No se puede bloquear al administrador");
+
+        assertThat(
+                usuarioService.findById(registrado.getId()).isBloqueado()
+        ).isFalse();
+    }
 }

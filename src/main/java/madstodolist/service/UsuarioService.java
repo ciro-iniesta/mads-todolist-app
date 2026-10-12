@@ -18,7 +18,12 @@ public class UsuarioService {
 
     Logger logger = LoggerFactory.getLogger(UsuarioService.class);
 
-    public enum LoginStatus {LOGIN_OK, USER_NOT_FOUND, ERROR_PASSWORD}
+    public enum LoginStatus {
+        LOGIN_OK,
+        USER_NOT_FOUND,
+        ERROR_PASSWORD,
+        USER_BLOCKED
+    }
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -32,7 +37,10 @@ public class UsuarioService {
             return LoginStatus.USER_NOT_FOUND;
         } else if (!usuario.get().getPassword().equals(password)) {
             return LoginStatus.ERROR_PASSWORD;
-        } else {
+        } else if (usuario.get().isBloqueado()) {
+            return LoginStatus.USER_BLOCKED;
+        }
+        else {
             return LoginStatus.LOGIN_OK;
         }
     }
@@ -89,5 +97,28 @@ public class UsuarioService {
             usuarios.add(modelMapper.map(usuario, UsuarioData.class));
         }
         return usuarios;
+    }
+
+    @Transactional
+    public UsuarioData cambiarBloqueo(Long usuarioId) {
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() ->
+                        new UsuarioServiceException(
+                                "El usuario " + usuarioId + " no existe"
+                        )
+                );
+
+        if (usuario.isAdministrador()) {
+            throw new UsuarioServiceException(
+                    "No se puede bloquear al administrador"
+            );
+        }
+
+        usuario.setBloqueado(!usuario.isBloqueado());
+
+        usuario = usuarioRepository.save(usuario);
+
+        return modelMapper.map(usuario, UsuarioData.class);
     }
 }
