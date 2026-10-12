@@ -37,7 +37,7 @@ public class AcercaDeWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("ToDoList")))
                 .andExpect(content().string(containsString("Ciro Iniesta Formisano")))
-                .andExpect(content().string(containsString("1.0.1-SNAPSHOT")));
+                .andExpect(content().string(containsString("1.1.0")));
     }
 
     @Test
