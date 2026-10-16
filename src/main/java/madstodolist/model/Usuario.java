@@ -29,10 +29,7 @@ public class Usuario implements Serializable {
     private boolean administrador = false;
     @Column(
         name = "administrador_unico",
-        unique = true,
-        insertable = false,
-        updatable = false,
-        columnDefinition = "integer generated always as (case when administrador then 1 else null end)"
+        unique = true
     )
     private Integer administradorUnico;
 
@@ -136,7 +133,9 @@ public class Usuario implements Serializable {
     }
 
     public void setAdministrador(boolean administrador) {
+
         this.administrador = administrador;
+        this.administradorUnico = administrador ? 1 : null;
     }
 
     public boolean isBloqueado() {
