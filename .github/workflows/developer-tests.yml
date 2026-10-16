@@ -1,0 +1,14 @@
+name: Tests
+
+on: push
+
+jobs:
+  launch-tests:
+    runs-on: ubuntu-latest
+    container: eclipse-temurin:8-jdk-jammy
+
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: Launch tests with Maven
+        run: ./mvnw test
