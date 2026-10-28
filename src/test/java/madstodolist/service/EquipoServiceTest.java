@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import java.util.List;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -29,5 +30,21 @@ public class EquipoServiceTest {
         // THEN: tiene el nombre correcto
         assertThat(equipoBD).isNotNull();
         assertThat(equipoBD.getNombre()).isEqualTo("Proyecto 1");
+    }
+
+    @Test
+    public void listadoEquiposOrdenAlfabetico() {
+        // GIVEN: dos equipos creados en orden inverso
+        equipoService.crearEquipo("Proyecto BBB");
+        equipoService.crearEquipo("Proyecto AAA");
+
+        // WHEN: recuperamos el listado
+        List<EquipoData> equipos =
+                equipoService.findAllOrdenadoPorNombre();
+
+        // THEN: aparecen ordenados alfabéticamente
+        assertThat(equipos).hasSize(2);
+        assertThat(equipos.get(0).getNombre()).isEqualTo("Proyecto AAA");
+        assertThat(equipos.get(1).getNombre()).isEqualTo("Proyecto BBB");
     }
 }
