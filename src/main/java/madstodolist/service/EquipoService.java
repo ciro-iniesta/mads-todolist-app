@@ -37,16 +37,6 @@ public class EquipoService {
         return modelMapper.map(equipo, EquipoData.class);
     }
 
-    @Transactional(readOnly = true)
-    public EquipoData recuperarEquipo(Long id) {
-        Equipo equipo = equipoRepository.findById(id).orElse(null);
-
-        if (equipo == null) {
-            return null;
-        }
-
-        return modelMapper.map(equipo, EquipoData.class);
-    }
 
     @Transactional(readOnly = true)
     public List<EquipoData> findAllOrdenadoPorNombre() {
@@ -56,17 +46,34 @@ public class EquipoService {
                 .collect(Collectors.toList());
     }
 
+
+    @Transactional(readOnly = true)
+    public EquipoData recuperarEquipo(Long id) {
+        Equipo equipo = equipoRepository.findById(id)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + id + " no existe"));
+
+        return modelMapper.map(equipo, EquipoData.class);
+    }
+
     @Transactional
     public void añadirUsuarioAEquipo(Long equipoId, Long usuarioId) {
-        Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + equipoId + " no existe"));
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El usuario con id " + usuarioId + " no existe"));
 
         equipo.addUsuario(usuario);
     }
 
     @Transactional(readOnly = true)
     public List<UsuarioData> usuariosEquipo(Long equipoId) {
-        Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + equipoId + " no existe"));
 
         return equipo.getUsuarios().stream()
                 .map(usuario -> modelMapper.map(usuario, UsuarioData.class))
@@ -75,11 +82,14 @@ public class EquipoService {
 
     @Transactional(readOnly = true)
     public List<EquipoData> equiposUsuario(Long usuarioId) {
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El usuario con id " + usuarioId + " no existe"));
 
         return usuario.getEquipos().stream()
                 .map(equipo -> modelMapper.map(equipo, EquipoData.class))
                 .sorted(Comparator.comparing(EquipoData::getNombre))
                 .collect(Collectors.toList());
     }
+
 }
