@@ -221,4 +221,29 @@ public class EquipoServiceTest {
                 .extracting(EquipoData::getId)
                 .containsExactly(equipoPropio.getId());
     }
+
+    @Test
+    public void impedirCrearEquipoSinNombre() {
+        // Nombre completamente vacío
+        assertThatThrownBy(() ->
+                equipoService.crearEquipo(""))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("nombre");
+
+        // Nombre formado únicamente por espacios
+        assertThatThrownBy(() ->
+                equipoService.crearEquipo("   "))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("nombre");
+
+        // Nombre nulo
+        assertThatThrownBy(() ->
+                equipoService.crearEquipo(null))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("nombre");
+
+        // Ninguno de los intentos debe crear un equipo
+        assertThat(equipoService.findAllOrdenadoPorNombre())
+                .isEmpty();
+    }
 }
