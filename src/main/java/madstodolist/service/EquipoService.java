@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Comparator;
 import java.util.stream.Collectors;
+import java.util.HashSet;
 
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Usuario;
@@ -136,5 +137,21 @@ public class EquipoService {
         equipo.setNombre(nuevoNombre);
 
         return modelMapper.map(equipo, EquipoData.class);
+    }
+
+    @Transactional
+    public void eliminarEquipo(Long equipoId) {
+
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + equipoId + " no existe"));
+
+        // Desvinculamos a todos los participantes.
+        for (Usuario usuario : new HashSet<>(equipo.getUsuarios())) {
+            equipo.removeUsuario(usuario);
+        }
+
+        // Eliminamos el equipo después de limpiar las relaciones.
+        equipoRepository.delete(equipo);
     }
 }
