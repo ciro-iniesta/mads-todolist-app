@@ -142,6 +142,11 @@ public class EquipoService {
     @Transactional
     public void eliminarEquipo(Long equipoId) {
 
+        if (equipoId == null) {
+            throw new EquipoServiceException(
+                    "El identificador del equipo no puede ser nulo");
+        }
+
         Equipo equipo = equipoRepository.findById(equipoId)
                 .orElseThrow(() -> new EquipoServiceException(
                         "El equipo con id " + equipoId + " no existe"));

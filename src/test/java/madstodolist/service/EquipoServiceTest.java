@@ -382,4 +382,25 @@ public class EquipoServiceTest {
 
         assertThat(relacionesRestantes).isZero();
     }
+
+    @Test
+    public void eliminarEquipoRechazaIdentificadoresInvalidos() {
+
+        EquipoData equipo =
+                equipoService.crearEquipo("Proyecto válido");
+
+        assertThatThrownBy(() ->
+                equipoService.eliminarEquipo(999999L))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("no existe");
+
+        assertThatThrownBy(() ->
+                equipoService.eliminarEquipo(null))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("identificador");
+
+        assertThat(equipoService.recuperarEquipo(equipo.getId())
+                .getNombre())
+                .isEqualTo("Proyecto válido");
+    }
 }
