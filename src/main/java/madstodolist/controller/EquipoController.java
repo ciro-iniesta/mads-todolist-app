@@ -189,4 +189,41 @@ public class EquipoController {
 
         return "redirect:/equipos";
     }
+
+    @PostMapping("/equipos/{id}/abandonar")
+    public String abandonarEquipo(@PathVariable("id") Long id,
+                                  RedirectAttributes flash) {
+
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null ||
+                usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // Traducir equipo inexistente a HTTP 404.
+        try {
+            equipoService.recuperarEquipo(id);
+
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Equipo no encontrado",
+                    e);
+        }
+
+        try {
+            // Toda la lógica de eliminación pertenece al servicio.
+            equipoService.eliminarUsuarioDeEquipo(id, idUsuario);
+
+            flash.addFlashAttribute(
+                    "mensaje",
+                    "Has abandonado el equipo correctamente");
+
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos";
+    }
 }

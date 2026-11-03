@@ -67,14 +67,25 @@
 
                     <!-- Tercera columna: pertenencia -->
                     <td>
-
-                        <!-- El usuario ya pertenece al equipo -->
+                        <!-- El usuario pertenece al equipo -->
                         <span class="text-success"
                               th:if="${idsEquiposUsuario.contains(equipo.id)}">
-                            Miembro
-                        </span>
+        Miembro
+    </span>
 
-                        <!-- El usuario todavía no pertenece al equipo -->
+                        <!-- Abandonar: solamente si ya pertenece -->
+                        <form method="post"
+                              class="d-inline ml-2"
+                              th:if="${idsEquiposUsuario.contains(equipo.id)}"
+                              th:action="@{/equipos/{id}/abandonar(id=${equipo.id})}">
+
+                            <button type="submit"
+                                    class="btn btn-outline-danger btn-sm">
+                                Abandonar
+                            </button>
+                        </form>
+
+                        <!-- Unirse: solamente si todavía no pertenece -->
                         <form method="post"
                               class="d-inline"
                               th:unless="${idsEquiposUsuario.contains(equipo.id)}"
@@ -84,9 +95,7 @@
                                     class="btn btn-primary btn-sm">
                                 Unirse
                             </button>
-
                         </form>
-
                     </td>
 
                 </tr>

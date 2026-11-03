@@ -221,4 +221,145 @@ public class EquipoPertenenciaWebTest {
         assertThat(equipoService.equiposUsuario(usuarioId))
                 .isEmpty();
     }
+
+    @Test
+    public void usuarioPuedeAbandonarEquipo() throws Exception {
+        Long usuarioId = autenticarUsuario();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo MADS");
+        Long equipoId = equipo.getId();
+
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+
+        assertThat(equipoService.usuariosEquipo(equipoId))
+                .extracting(UsuarioData::getId)
+                .containsExactly(usuarioId);
+
+        mockMvc.perform(post("/equipos/" + equipoId + "/abandonar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos"))
+                .andExpect(flash().attribute(
+                        "mensaje", "Has abandonado el equipo correctamente"));
+
+        // Comprobar ambos lados de la relación muchos-a-muchos
+        assertThat(equipoService.usuariosEquipo(equipoId)).isEmpty();
+        assertThat(equipoService.equiposUsuario(usuarioId)).isEmpty();
+    }
+
+    @Test
+    public void listadoOfreceAbandonarSoloParaEquiposPropios()
+            throws Exception {
+
+        Long usuarioId = autenticarUsuario();
+
+        EquipoData equipoPropio =
+                equipoService.crearEquipo("Equipo propio");
+
+        EquipoData equipoAjeno =
+                equipoService.crearEquipo("Equipo ajeno");
+
+        equipoService.añadirUsuarioAEquipo(
+                equipoPropio.getId(), usuarioId);
+
+        mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString(
+                                "action=\"/equipos/"
+                                        + equipoPropio.getId()
+                                        + "/abandonar\"")))
+                .andExpect(content().string(
+                        not(containsString(
+                                "action=\"/equipos/"
+                                        + equipoAjeno.getId()
+                                        + "/abandonar\""))))
+                .andExpect(content().string(
+                        containsString("Abandonar")));
+    }
+
+    @Test
+    public void abandonarEquipoAjenoMuestraError() throws Exception {
+        Long usuarioId = autenticarUsuario();
+
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo ajeno");
+
+        mockMvc.perform(post(
+                        "/equipos/" + equipo.getId() + "/abandonar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos"))
+                .andExpect(flash().attribute(
+                        "error", containsString("no pertenece")));
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .isEmpty();
+
+        assertThat(equipoService.equiposUsuario(usuarioId))
+                .isEmpty();
+    }
+
+    @Test
+    public void visitanteNoPuedeAbandonarEquipo() throws Exception {
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo protegido");
+
+        mockMvc.perform(post(
+                        "/equipos/" + equipo.getId() + "/abandonar"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .isEmpty();
+    }
+
+    @Test
+    public void abandonarEquipoInexistenteDevuelve404()
+            throws Exception {
+
+        Long usuarioId = autenticarUsuario();
+
+        mockMvc.perform(post("/equipos/999999/abandonar"))
+                .andExpect(status().isNotFound());
+
+        assertThat(equipoService.equiposUsuario(usuarioId))
+                .isEmpty();
+    }
+
+    @Test
+    public void usuarioPuedeVolverAUnirseTrasAbandonar()
+            throws Exception {
+
+        Long usuarioId = autenticarUsuario();
+
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo temporal");
+
+        Long equipoId = equipo.getId();
+
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+
+        mockMvc.perform(post("/equipos/" + equipoId + "/abandonar"))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString(
+                                "action=\"/equipos/"
+                                        + equipoId
+                                        + "/unirse\"")));
+
+        mockMvc.perform(post("/equipos/" + equipoId + "/unirse"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute(
+                        "mensaje",
+                        "Te has unido al equipo correctamente"));
+
+        assertThat(equipoService.usuariosEquipo(equipoId))
+                .extracting(UsuarioData::getId)
+                .containsExactly(usuarioId);
+
+        assertThat(equipoService.equiposUsuario(usuarioId))
+                .extracting(EquipoData::getId)
+                .containsExactly(equipoId);
+    }
 }
