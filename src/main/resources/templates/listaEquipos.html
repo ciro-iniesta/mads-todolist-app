@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
@@ -11,12 +12,20 @@
     <div class="row mt-3">
         <div class="col">
             <h2>Listado de equipos</h2>
+
             <p>
                 <a class="btn btn-primary" th:href="@{/equipos/nuevo}">
                     Crear equipo
                 </a>
             </p>
 
+            <!-- Mensaje de error -->
+            <div class="alert alert-danger"
+                 th:if="${error != null}"
+                 th:text="${error}">
+            </div>
+
+            <!-- Mensaje de éxito -->
             <div class="alert alert-success"
                  th:if="${mensaje != null}"
                  th:text="${mensaje}">
@@ -33,24 +42,56 @@
 
             <table class="table table-striped"
                    th:unless="${#lists.isEmpty(equipos)}">
+
                 <thead>
                 <tr>
                     <th>Identificador</th>
                     <th>Nombre del equipo</th>
+                    <th>Participación</th>
                 </tr>
                 </thead>
 
                 <tbody>
                 <tr th:each="equipo : ${equipos}">
+
+                    <!-- Primera columna: identificador -->
                     <td th:text="${equipo.id}"></td>
+
+                    <!-- Segunda columna: enlace a participantes -->
                     <td>
                         <a th:href="@{/equipos/{id}/usuarios(id=${equipo.id})}"
                            th:text="${equipo.nombre}">
                             Nombre del equipo
                         </a>
                     </td>
+
+                    <!-- Tercera columna: pertenencia -->
+                    <td>
+
+                        <!-- El usuario ya pertenece al equipo -->
+                        <span class="text-success"
+                              th:if="${idsEquiposUsuario.contains(equipo.id)}">
+                            Miembro
+                        </span>
+
+                        <!-- El usuario todavía no pertenece al equipo -->
+                        <form method="post"
+                              class="d-inline"
+                              th:unless="${idsEquiposUsuario.contains(equipo.id)}"
+                              th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
+
+                            <button type="submit"
+                                    class="btn btn-primary btn-sm">
+                                Unirse
+                            </button>
+
+                        </form>
+
+                    </td>
+
                 </tr>
                 </tbody>
+
             </table>
 
         </div>
@@ -58,5 +99,6 @@
 </div>
 
 <div th:replace="fragments :: javascript"></div>
+
 </body>
 </html>

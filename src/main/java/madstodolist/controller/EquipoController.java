@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Controller
 public class EquipoController {
@@ -50,8 +51,15 @@ public class EquipoController {
         }
 
         model.addAttribute("usuario", usuario);
+
         model.addAttribute("equipos",
                 equipoService.findAllOrdenadoPorNombre());
+
+        model.addAttribute("idsEquiposUsuario",
+                equipoService.equiposUsuario(idUsuario)
+                        .stream()
+                        .map(EquipoData::getId)
+                        .collect(Collectors.toSet()));
 
         return "listaEquipos";
     }
@@ -143,5 +151,42 @@ public class EquipoController {
 
             return "formNuevoEquipo";
         }
+    }
+
+    @PostMapping("/equipos/{id}/unirse")
+    public String unirseAEquipo(@PathVariable("id") Long id,
+                                RedirectAttributes flash) {
+
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null ||
+                usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // Comprobamos que el equipo solicitado existe.
+        try {
+            equipoService.recuperarEquipo(id);
+
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Equipo no encontrado",
+                    e);
+        }
+
+        // El servicio gestiona la pertenencia y sus validaciones.
+        try {
+            equipoService.añadirUsuarioAEquipo(id, idUsuario);
+
+            flash.addFlashAttribute(
+                    "mensaje",
+                    "Te has unido al equipo correctamente");
+
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos";
     }
 }

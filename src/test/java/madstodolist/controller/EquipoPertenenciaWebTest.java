@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -37,7 +38,7 @@ public class EquipoPertenenciaWebTest {
     @MockBean
     private ManagerUserSession managerUserSession;
 
-    private void autenticarUsuario() {
+    private Long autenticarUsuario() {
         UsuarioData usuario = new UsuarioData();
         usuario.setEmail("miembro@ua");
         usuario.setPassword("123");
@@ -47,6 +48,8 @@ public class EquipoPertenenciaWebTest {
 
         when(managerUserSession.usuarioLogeado())
                 .thenReturn(usuario.getId());
+
+        return usuario.getId();
     }
 
     @Test
@@ -109,6 +112,113 @@ public class EquipoPertenenciaWebTest {
                 .andExpect(status().isUnauthorized());
 
         assertThat(equipoService.findAllOrdenadoPorNombre())
+                .isEmpty();
+    }
+
+    @Test
+    public void usuarioPuedeUnirseAEquipo() throws Exception {
+        Long usuarioId = autenticarUsuario();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo MADS");
+        Long equipoId = equipo.getId();
+
+        mockMvc.perform(post("/equipos/" + equipoId + "/unirse"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos"))
+                .andExpect(flash().attribute(
+                        "mensaje", "Te has unido al equipo correctamente"));
+
+        // Comprobamos las dos direcciones de la relación.
+        assertThat(equipoService.usuariosEquipo(equipoId))
+                .extracting(UsuarioData::getId)
+                .containsExactly(usuarioId);
+
+        assertThat(equipoService.equiposUsuario(usuarioId))
+                .extracting(EquipoData::getId)
+                .containsExactly(equipoId);
+    }
+
+    @Test
+    public void listadoOfreceUnirseSoloEnEquiposAjenos()
+            throws Exception {
+
+        Long usuarioId = autenticarUsuario();
+
+        EquipoData equipoPropio =
+                equipoService.crearEquipo("Equipo propio");
+
+        EquipoData equipoAjeno =
+                equipoService.crearEquipo("Equipo ajeno");
+
+        equipoService.añadirUsuarioAEquipo(
+                equipoPropio.getId(), usuarioId);
+
+        mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString(
+                                "action=\"/equipos/"
+                                        + equipoAjeno.getId()
+                                        + "/unirse\"")))
+                .andExpect(content().string(
+                        not(containsString(
+                                "action=\"/equipos/"
+                                        + equipoPropio.getId()
+                                        + "/unirse\""))))
+                .andExpect(content().string(
+                        containsString("Miembro")));
+    }
+
+    @Test
+    public void unionDuplicadaMuestraMensajeDeError()
+            throws Exception {
+
+        Long usuarioId = autenticarUsuario();
+
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo existente");
+
+        Long equipoId = equipo.getId();
+
+        equipoService.añadirUsuarioAEquipo(
+                equipoId, usuarioId);
+
+        mockMvc.perform(post("/equipos/" + equipoId + "/unirse"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos"))
+                .andExpect(flash().attribute(
+                        "error", containsString("ya pertenece")));
+
+        assertThat(equipoService.usuariosEquipo(equipoId))
+                .extracting(UsuarioData::getId)
+                .containsExactly(usuarioId);
+    }
+
+    @Test
+    public void visitanteNoPuedeUnirseAEquipo()
+            throws Exception {
+
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo protegido");
+
+        mockMvc.perform(post(
+                        "/equipos/" + equipo.getId() + "/unirse"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .isEmpty();
+    }
+
+    @Test
+    public void noPuedeUnirseAEquipoInexistente()
+            throws Exception {
+
+        Long usuarioId = autenticarUsuario();
+
+        mockMvc.perform(post("/equipos/999999/unirse"))
+                .andExpect(status().isNotFound());
+
+        assertThat(equipoService.equiposUsuario(usuarioId))
                 .isEmpty();
     }
 }
