@@ -67,7 +67,7 @@ public class Equipo implements Serializable {
     public int hashCode() {
         return Equipo.class.hashCode();
     }
-    
+
     public Set<Usuario> getUsuarios() {
         return usuarios;
     }
