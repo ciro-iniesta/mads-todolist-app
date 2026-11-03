@@ -246,4 +246,30 @@ public class EquipoServiceTest {
         assertThat(equipoService.findAllOrdenadoPorNombre())
                 .isEmpty();
     }
+
+    @Test
+    public void renombrarEquipoActualizaNombrePersistido() {
+        // GIVEN: dos equipos existentes
+        EquipoData equipo = equipoService.crearEquipo("Proyecto Zeta");
+        equipoService.crearEquipo("Proyecto Beta");
+
+        // WHEN: cambiamos el nombre del primero
+        EquipoData actualizado = equipoService.renombrarEquipo(
+                equipo.getId(), "Proyecto Alfa");
+
+        // THEN: conserva su identidad y cambia su nombre
+        assertThat(actualizado.getId()).isEqualTo(equipo.getId());
+        assertThat(actualizado.getNombre())
+                .isEqualTo("Proyecto Alfa");
+
+        // El cambio se ha persistido
+        assertThat(equipoService.recuperarEquipo(equipo.getId())
+                .getNombre())
+                .isEqualTo("Proyecto Alfa");
+
+        // El listado sigue respetando el orden alfabético
+        assertThat(equipoService.findAllOrdenadoPorNombre())
+                .extracting(EquipoData::getNombre)
+                .containsExactly("Proyecto Alfa", "Proyecto Beta");
+    }
 }

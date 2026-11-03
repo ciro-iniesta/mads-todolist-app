@@ -121,4 +121,15 @@ public class EquipoService {
 
         equipo.removeUsuario(usuario);
     }
+
+    @Transactional
+    public EquipoData renombrarEquipo(Long equipoId, String nuevoNombre) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + equipoId + " no existe"));
+
+        equipo.setNombre(nuevoNombre);
+
+        return modelMapper.map(equipo, EquipoData.class);
+    }
 }
