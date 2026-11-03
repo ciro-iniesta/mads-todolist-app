@@ -11,6 +11,16 @@
     <div class="row mt-3">
         <div class="col">
             <h2>Listado de equipos</h2>
+            <p>
+                <a class="btn btn-primary" th:href="@{/equipos/nuevo}">
+                    Crear equipo
+                </a>
+            </p>
+
+            <div class="alert alert-success"
+                 th:if="${mensaje != null}"
+                 th:text="${mensaje}">
+            </div>
         </div>
     </div>
 

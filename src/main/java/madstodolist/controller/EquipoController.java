@@ -17,6 +17,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
 import java.util.List;
 
 @Controller
@@ -84,6 +88,60 @@ public class EquipoController {
                     "Equipo no encontrado",
                     e
             );
+        }
+    }
+
+    @GetMapping("/equipos/nuevo")
+    public String formularioNuevoEquipo(Model model) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("nombre", "");
+
+        return "formNuevoEquipo";
+    }
+
+    @PostMapping("/equipos/nuevo")
+    public String crearEquipo(@RequestParam("nombre") String nombre,
+                              Model model,
+                              RedirectAttributes flash) {
+
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        try {
+            equipoService.crearEquipo(nombre);
+
+            flash.addFlashAttribute(
+                    "mensaje", "Equipo creado correctamente");
+
+            return "redirect:/equipos";
+
+        } catch (EquipoServiceException e) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("nombre", nombre);
+            model.addAttribute("error", e.getMessage());
+
+            return "formNuevoEquipo";
         }
     }
 }
