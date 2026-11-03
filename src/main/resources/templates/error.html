@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Error')"></head>
+
+<body>
+
+<div class="container">
+
+    <div class="row justify-content-center mt-5">
+
+        <main class="col-md-8 col-lg-6">
+
+            <p class="text-muted">
+                Código de error:
+                <strong th:text="${status}">Error</strong>
+            </p>
+
+            <!-- Error 404: ruta o recurso inexistente -->
+            <h1 th:if="${status == 404}">
+                Página no encontrada
+            </h1>
+
+            <p th:if="${status == 404}">
+                La página que buscas no existe o
+                el recurso solicitado no está disponible.
+            </p>
+
+            <!-- Errores de autorización -->
+            <h1 th:if="${status == 401 or status == 403}">
+                Acceso no autorizado
+            </h1>
+
+            <p th:if="${status == 401 or status == 403}">
+                No tienes permisos para acceder
+                a esta página.
+            </p>
+
+            <!-- Otros errores, incluido el 500 -->
+            <h1 th:unless="${status == 404 or status == 401 or status == 403}">
+                Ha ocurrido un error
+            </h1>
+
+            <p th:unless="${status == 404 or status == 401 or status == 403}">
+                No hemos podido completar tu solicitud.
+                Puedes volver y continuar utilizando
+                la aplicación.
+            </p>
+
+            <!-- Navegación accesible con alternativa sin JavaScript -->
+            <a class="btn btn-primary mt-3"
+               th:href="@{/}"
+               onclick="if (window.history.length > 1) {
+                   window.history.back();
+                   return false;
+               }">
+                Volver
+            </a>
+
+        </main>
+    </div>
+</div>
+
+<div th:replace="fragments :: javascript"></div>
+
+</body>
+</html>
