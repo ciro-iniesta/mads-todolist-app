@@ -21,7 +21,7 @@ También puedes generar un `jar` y ejecutarlo:
 
 ```
 $ ./mvnw package
-$ java -jar target/mads-todolist-inicial-0.0.1-SNAPSHOT.jar 
+$ java -jar target/mads-todolist-ciroiniesta-1.2.0.jar
 ```
 
 Una vez lanzada la aplicación puedes abrir un navegador y probar la página de inicio:
