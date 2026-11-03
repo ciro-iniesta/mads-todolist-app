@@ -134,31 +134,57 @@ public class UsuarioWebTest {
         }
     }
 
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    public void registroTransmiteRolAlServicio(boolean administrador) throws Exception {
-        MockHttpServletRequestBuilder peticion = post("/registro")
-                .param("email", "nuevo@ua.es")
-                .param("password", "12345678")
-                .param("nombre", "Usuario nuevo");
+    public void registroTransmiteRolAlServicio(
+            boolean administrador) throws Exception {
 
-        // Una casilla desmarcada no envía el parámetro administrador.
+        // Simulamos el usuario devuelto por la base de datos.
+        when(usuarioService.registrar(any(UsuarioData.class)))
+                .thenAnswer(invocacion -> {
+                    UsuarioData registrado =
+                            invocacion.getArgument(0);
+
+                    registrado.setId(42L);
+                    return registrado;
+                });
+
+        MockHttpServletRequestBuilder peticion =
+                post("/registro")
+                        .param("email", "nuevo@ua.es")
+                        .param("password", "12345678")
+                        .param("nombre", "Usuario nuevo");
+
         if (administrador) {
             peticion.param("administrador", "true");
         }
 
+        String destinoEsperado = administrador
+                ? "/registrados"
+                : "/usuarios/42/tareas";
+
         mockMvc.perform(peticion)
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login"));
+                .andExpect(redirectedUrl(destinoEsperado))
+                .andExpect(request().sessionAttribute(
+                        "idUsuarioLogeado", 42L))
+                .andExpect(request().sessionAttribute(
+                        "usuarioAdministrador", administrador));
 
-        ArgumentCaptor<UsuarioData> captor = ArgumentCaptor.forClass(UsuarioData.class);
+        // Conservamos la comprobación existente.
+        ArgumentCaptor<UsuarioData> captor =
+                ArgumentCaptor.forClass(UsuarioData.class);
+
         verify(usuarioService).registrar(captor.capture());
 
         UsuarioData enviado = captor.getValue();
+
         assertThat(enviado.getEmail()).isEqualTo("nuevo@ua.es");
         assertThat(enviado.getNombre()).isEqualTo("Usuario nuevo");
         assertThat(enviado.isAdministrador()).isEqualTo(administrador);
     }
+
 
     @Test
     public void loginAdministradorRedirigeAlListadoYGuardaSesion() throws Exception {
