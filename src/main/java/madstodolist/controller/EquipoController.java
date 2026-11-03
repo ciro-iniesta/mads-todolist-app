@@ -7,7 +7,7 @@ import madstodolist.service.EquipoService;
 import madstodolist.service.UsuarioService;
 import madstodolist.dto.EquipoData;
 import madstodolist.service.EquipoServiceException;
-
+import madstodolist.controller.exception.UsuarioNoAdministradorException;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -35,6 +35,23 @@ public class EquipoController {
 
     @Autowired
     private ManagerUserSession managerUserSession;
+
+    private UsuarioData exigirAdministrador() {
+        Long usuarioId = managerUserSession.usuarioLogeado();
+
+        if (usuarioId == null ||
+                !managerUserSession.usuarioAdministrador()) {
+            throw new UsuarioNoAdministradorException();
+        }
+
+        UsuarioData usuario = usuarioService.findById(usuarioId);
+
+        if (usuario == null) {
+            throw new UsuarioNoAdministradorException();
+        }
+
+        return usuario;
+    }
 
     @GetMapping("/equipos")
     public String listadoEquipos(Model model) {
@@ -223,6 +240,83 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
+
+        return "redirect:/equipos";
+    }
+
+    @GetMapping("/equipos/{id}/editar")
+    public String formularioEditarEquipo(@PathVariable("id") Long id,
+                                         Model model) {
+
+        UsuarioData usuario = exigirAdministrador();
+
+        try {
+            EquipoData equipo = equipoService.recuperarEquipo(id);
+
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("equipo", equipo);
+
+            return "formEditarEquipo";
+
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Equipo no encontrado", e);
+        }
+    }
+
+    @PostMapping("/equipos/{id}/editar")
+    public String editarEquipo(@PathVariable("id") Long id,
+                               @RequestParam("nombre") String nombre,
+                               Model model,
+                               RedirectAttributes flash) {
+
+        UsuarioData usuario = exigirAdministrador();
+
+        EquipoData equipo;
+
+        try {
+            equipo = equipoService.recuperarEquipo(id);
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Equipo no encontrado", e);
+        }
+
+        try {
+            equipoService.renombrarEquipo(id, nombre);
+
+            flash.addFlashAttribute(
+                    "mensaje", "Nombre del equipo actualizado");
+
+            return "redirect:/equipos";
+
+        } catch (EquipoServiceException e) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("equipo", equipo);
+            model.addAttribute("error", e.getMessage());
+
+            return "formEditarEquipo";
+        }
+    }
+
+    @PostMapping("/equipos/{id}/eliminar")
+    public String eliminarEquipo(@PathVariable("id") Long id,
+                                 RedirectAttributes flash) {
+
+        // Autorización obligatoria antes de eliminar.
+        exigirAdministrador();
+
+        try {
+            equipoService.eliminarEquipo(id);
+
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Equipo no encontrado",
+                    e);
+        }
+
+        flash.addFlashAttribute(
+                "mensaje", "Equipo eliminado correctamente");
 
         return "redirect:/equipos";
     }
