@@ -31,10 +31,7 @@ public class EquipoService {
 
     @Transactional
     public EquipoData crearEquipo(String nombre) {
-        if (nombre == null || nombre.trim().isEmpty()) {
-            throw new EquipoServiceException(
-                    "El nombre del equipo no puede estar vacío");
-        }
+
 
         Equipo equipo = new Equipo(nombre);
         equipoRepository.save(equipo);
@@ -118,7 +115,7 @@ public class EquipoService {
                     "El usuario con id " + usuarioId
                             + " no pertenece al equipo con id " + equipoId);
         }
-        
+
         equipo.removeUsuario(usuario);
     }
 }
