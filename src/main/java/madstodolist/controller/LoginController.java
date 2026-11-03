@@ -100,24 +100,41 @@ public class LoginController {
         usuario.setNombre(registroData.getNombre());
         usuario.setAdministrador(registroData.isAdministrador());
 
-        try {
-            usuarioService.registrar(usuario);
-        } catch (UsuarioServiceException e) {
-            model.addAttribute("error", e.getMessage());
 
-            return prepararFormularioRegistro(model);
-        } catch (DataIntegrityViolationException e) {
-            model.addAttribute(
-                "error",
-                "No se ha podido completar el registro con esos datos. "
-                    + "Revisa el formulario e inténtalo de nuevo."
-            );
+       UsuarioData usuarioRegistrado;
 
-            return prepararFormularioRegistro(model);
-        }
+       try {
+           usuarioRegistrado = usuarioService.registrar(usuario);
 
-        return "redirect:/login";
-    }
+       } catch (UsuarioServiceException e) {
+           model.addAttribute("error", e.getMessage());
+           return prepararFormularioRegistro(model);
+
+       } catch (DataIntegrityViolationException e) {
+           model.addAttribute(
+                   "error",
+                   "No se ha podido completar el registro con esos datos. "
+                           + "Revisa el formulario e inténtalo de nuevo."
+           );
+
+           return prepararFormularioRegistro(model);
+       }
+
+    // Inicio de sesión automático tras el registro correcto.
+       managerUserSession.logearUsuario(
+               usuarioRegistrado.getId(),
+               usuarioRegistrado.isAdministrador()
+       );
+
+       // Redirigir según el rol realmente registrado.
+       if (usuarioRegistrado.isAdministrador()) {
+           return "redirect:/registrados";
+       }
+
+       return "redirect:/usuarios/"
+               + usuarioRegistrado.getId() + "/tareas";
+
+   }
 
    @GetMapping("/logout")
    public String logout(HttpSession session) {
