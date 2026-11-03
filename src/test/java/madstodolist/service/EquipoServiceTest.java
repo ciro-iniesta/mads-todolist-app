@@ -179,4 +179,46 @@ public class EquipoServiceTest {
         assertThat(equipoService.usuariosEquipo(equipoId)).hasSize(1);
         assertThat(equipoService.equiposUsuario(usuarioId)).hasSize(1);
     }
+
+    @Test
+    public void impedirAbandonarEquipoAjeno() {
+        // GIVEN: un usuario y dos equipos
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("miembro-ajeno@ua");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        EquipoData equipoPropio =
+                equipoService.crearEquipo("Proyecto Propio");
+
+        EquipoData equipoAjeno =
+                equipoService.crearEquipo("Proyecto Ajeno");
+
+        Long usuarioId = usuario.getId();
+        Long equipoAjenoId = equipoAjeno.getId();
+
+        // El usuario solo pertenece al primer equipo
+        equipoService.añadirUsuarioAEquipo(
+                equipoPropio.getId(), usuarioId);
+
+        // WHEN / THEN: intenta abandonar un equipo ajeno
+        assertThatThrownBy(() ->
+                equipoService.eliminarUsuarioDeEquipo(
+                        equipoAjenoId, usuarioId))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("no pertenece");
+
+        // Comprobamos que el equipo ajeno sigue vacío
+        assertThat(equipoService.usuariosEquipo(equipoAjenoId))
+                .isEmpty();
+
+        // Comprobamos que conserva su pertenencia original
+        assertThat(equipoService.usuariosEquipo(equipoPropio.getId()))
+                .extracting(UsuarioData::getId)
+                .containsExactly(usuarioId);
+
+        assertThat(equipoService.equiposUsuario(usuarioId))
+                .extracting(EquipoData::getId)
+                .containsExactly(equipoPropio.getId());
+    }
 }
