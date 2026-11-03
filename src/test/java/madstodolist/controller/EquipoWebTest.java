@@ -62,6 +62,8 @@ public class EquipoWebTest {
 
         when(equipoService.findAllOrdenadoPorNombre())
                 .thenReturn(Arrays.asList(equipo1, equipo2));
+        when(equipoService.equiposUsuario(7L))
+                .thenReturn(Collections.emptyList());
 
         // WHEN / THEN: el HTML muestra ambos equipos
         mockMvc.perform(get("/equipos"))

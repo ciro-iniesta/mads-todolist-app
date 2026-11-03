@@ -17,7 +17,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Controller
 public class EquipoController {
@@ -46,8 +51,15 @@ public class EquipoController {
         }
 
         model.addAttribute("usuario", usuario);
+
         model.addAttribute("equipos",
                 equipoService.findAllOrdenadoPorNombre());
+
+        model.addAttribute("idsEquiposUsuario",
+                equipoService.equiposUsuario(idUsuario)
+                        .stream()
+                        .map(EquipoData::getId)
+                        .collect(Collectors.toSet()));
 
         return "listaEquipos";
     }
@@ -85,5 +97,133 @@ public class EquipoController {
                     e
             );
         }
+    }
+
+    @GetMapping("/equipos/nuevo")
+    public String formularioNuevoEquipo(Model model) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("nombre", "");
+
+        return "formNuevoEquipo";
+    }
+
+    @PostMapping("/equipos/nuevo")
+    public String crearEquipo(@RequestParam("nombre") String nombre,
+                              Model model,
+                              RedirectAttributes flash) {
+
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        try {
+            equipoService.crearEquipo(nombre);
+
+            flash.addFlashAttribute(
+                    "mensaje", "Equipo creado correctamente");
+
+            return "redirect:/equipos";
+
+        } catch (EquipoServiceException e) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("nombre", nombre);
+            model.addAttribute("error", e.getMessage());
+
+            return "formNuevoEquipo";
+        }
+    }
+
+    @PostMapping("/equipos/{id}/unirse")
+    public String unirseAEquipo(@PathVariable("id") Long id,
+                                RedirectAttributes flash) {
+
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null ||
+                usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // Comprobamos que el equipo solicitado existe.
+        try {
+            equipoService.recuperarEquipo(id);
+
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Equipo no encontrado",
+                    e);
+        }
+
+        // El servicio gestiona la pertenencia y sus validaciones.
+        try {
+            equipoService.añadirUsuarioAEquipo(id, idUsuario);
+
+            flash.addFlashAttribute(
+                    "mensaje",
+                    "Te has unido al equipo correctamente");
+
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos";
+    }
+
+    @PostMapping("/equipos/{id}/abandonar")
+    public String abandonarEquipo(@PathVariable("id") Long id,
+                                  RedirectAttributes flash) {
+
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null ||
+                usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // Traducir equipo inexistente a HTTP 404.
+        try {
+            equipoService.recuperarEquipo(id);
+
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Equipo no encontrado",
+                    e);
+        }
+
+        try {
+            // Toda la lógica de eliminación pertenece al servicio.
+            equipoService.eliminarUsuarioDeEquipo(id, idUsuario);
+
+            flash.addFlashAttribute(
+                    "mensaje",
+                    "Has abandonado el equipo correctamente");
+
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos";
     }
 }

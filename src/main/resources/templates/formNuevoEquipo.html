@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Crear equipo')"></head>
+
+<body>
+<div th:replace="fragments :: navbar"></div>
+
+<div class="container-fluid">
+
+    <h2>Crear equipo</h2>
+
+    <div class="alert alert-danger"
+         th:if="${error != null}"
+         th:text="${error}">
+    </div>
+
+    <form method="post" th:action="@{/equipos/nuevo}">
+        <div class="col-6">
+            <div class="form-group">
+                <label for="nombre">Nombre del equipo</label>
+
+                <input type="text"
+                       class="form-control"
+                       id="nombre"
+                       name="nombre"
+                       th:value="${nombre}"
+                       maxlength="120"
+                       required />
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Crear
+            </button>
+
+            <a class="btn btn-link" th:href="@{/equipos}">
+                Cancelar
+            </a>
+        </div>
+    </form>
+
+</div>
+
+<div th:replace="fragments :: javascript"></div>
+</body>
+</html>
