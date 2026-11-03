@@ -114,4 +114,35 @@ public class EquipoTest {
         // THEN: deben recuperarse ambos
         assertThat(equipos).hasSize(2);
     }
+
+    @Test
+    public void renombrarEquipoMantieneRelacionConUsuario() {
+        // GIVEN: un equipo con un usuario asociado
+        Equipo equipo = new Equipo("Proyecto Inicial");
+        Usuario usuario = new Usuario("miembro@ua");
+
+        equipo.addUsuario(usuario);
+
+        assertThat(equipo.getUsuarios().contains(usuario)).isTrue();
+        assertThat(usuario.getEquipos().contains(equipo)).isTrue();
+
+        // WHEN: cambiamos el nombre del equipo
+        equipo.setNombre("Proyecto Renombrado");
+
+        // THEN: la relación debe seguir siendo válida
+        assertThat(equipo.getNombre())
+                .isEqualTo("Proyecto Renombrado");
+
+        assertThat(usuario.getEquipos().contains(equipo))
+                .isTrue();
+
+        assertThat(equipo.getUsuarios().contains(usuario))
+                .isTrue();
+
+        // Y debe seguir siendo posible eliminar la relación
+        equipo.removeUsuario(usuario);
+
+        assertThat(equipo.getUsuarios()).isEmpty();
+        assertThat(usuario.getEquipos()).isEmpty();
+    }
 }

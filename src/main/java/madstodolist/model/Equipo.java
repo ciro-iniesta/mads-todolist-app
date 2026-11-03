@@ -65,9 +65,9 @@ public class Equipo implements Serializable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(nombre);
+        return Equipo.class.hashCode();
     }
-
+    
     public Set<Usuario> getUsuarios() {
         return usuarios;
     }
