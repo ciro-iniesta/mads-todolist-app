@@ -72,4 +72,9 @@ public class Equipo implements Serializable {
         this.usuarios.add(usuario);
         usuario.getEquipos().add(this);
     }
+
+    public void removeUsuario(Usuario usuario) {
+        this.usuarios.remove(usuario);
+        usuario.getEquipos().remove(this);
+    }
 }
