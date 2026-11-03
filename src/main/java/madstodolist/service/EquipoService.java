@@ -66,6 +66,12 @@ public class EquipoService {
                 .orElseThrow(() -> new EquipoServiceException(
                         "El usuario con id " + usuarioId + " no existe"));
 
+        if (equipo.getUsuarios().contains(usuario)) {
+            throw new EquipoServiceException(
+                    "El usuario con id " + usuarioId
+                            + " ya pertenece al equipo con id " + equipoId);
+        }
+
         equipo.addUsuario(usuario);
     }
 

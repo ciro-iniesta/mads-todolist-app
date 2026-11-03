@@ -150,4 +150,33 @@ public class EquipoServiceTest {
         assertThat(equipoService.usuariosEquipo(equipoId)).isEmpty();
         assertThat(equipoService.equiposUsuario(usuarioId)).isEmpty();
     }
+
+    @Test
+    public void impedirUsuarioDuplicadoEnEquipo() {
+        // GIVEN: un usuario y un equipo existentes
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("duplicado@ua");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto P3");
+
+        Long usuarioId = usuario.getId();
+        Long equipoId = equipo.getId();
+
+        // El usuario se incorpora por primera vez
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+
+        assertThat(equipoService.usuariosEquipo(equipoId)).hasSize(1);
+
+        // WHEN / THEN: intenta incorporarse por segunda vez
+        assertThatThrownBy(() ->
+                equipoService.añadirUsuarioAEquipo(equipoId, usuarioId))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("ya pertenece");
+
+        // La relación continúa siendo válida y sin duplicados
+        assertThat(equipoService.usuariosEquipo(equipoId)).hasSize(1);
+        assertThat(equipoService.equiposUsuario(usuarioId)).hasSize(1);
+    }
 }
