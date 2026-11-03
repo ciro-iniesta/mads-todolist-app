@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Participantes del equipo')"></head>
+
+<body>
+
+<div th:replace="fragments :: navbar"></div>
+
+<div class="container-fluid">
+
+    <div class="row mt-3">
+        <div class="col">
+            <h2>
+                Participantes de
+                <span th:text="${equipo.nombre}">Equipo</span>
+            </h2>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col">
+
+            <p th:if="${#lists.isEmpty(miembros)}">
+                Todavía no hay integrantes en este equipo.
+            </p>
+
+            <table class="table table-striped"
+                   th:unless="${#lists.isEmpty(miembros)}">
+
+                <thead>
+                <tr>
+                    <th>Identificador</th>
+                    <th>Nombre</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="miembro : ${miembros}">
+                    <td th:text="${miembro.id}"></td>
+                    <td th:text="${#strings.isEmpty(miembro.nombre)
+                        ? 'Sin nombre indicado'
+                        : miembro.nombre}"></td>
+                </tr>
+                </tbody>
+
+            </table>
+
+            <a class="btn btn-secondary" th:href="@{/equipos}">
+                Volver
+            </a>
+
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments :: javascript"></div>
+
+</body>
+</html>
