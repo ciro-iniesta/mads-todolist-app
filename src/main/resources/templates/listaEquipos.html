@@ -36,10 +36,12 @@
     <div class="row mt-3">
         <div class="col">
 
+            <!-- Mensaje cuando no hay equipos -->
             <p th:if="${#lists.isEmpty(equipos)}">
                 Todavía no hay equipos registrados.
             </p>
 
+            <!-- Tabla de equipos -->
             <table class="table table-striped"
                    th:unless="${#lists.isEmpty(equipos)}">
 
@@ -48,6 +50,11 @@
                     <th>Identificador</th>
                     <th>Nombre del equipo</th>
                     <th>Participación</th>
+
+                    <!-- Solo visible para administradores -->
+                    <th th:if="${usuario.administrador}">
+                        Administración
+                    </th>
                 </tr>
                 </thead>
 
@@ -65,15 +72,16 @@
                         </a>
                     </td>
 
-                    <!-- Tercera columna: pertenencia -->
+                    <!-- Tercera columna: participación -->
                     <td>
-                        <!-- El usuario pertenece al equipo -->
+
+                        <!-- Usuario que ya pertenece al equipo -->
                         <span class="text-success"
                               th:if="${idsEquiposUsuario.contains(equipo.id)}">
-        Miembro
-    </span>
+                            Miembro
+                        </span>
 
-                        <!-- Abandonar: solamente si ya pertenece -->
+                        <!-- Botón Abandonar: solo para miembros -->
                         <form method="post"
                               class="d-inline ml-2"
                               th:if="${idsEquiposUsuario.contains(equipo.id)}"
@@ -83,9 +91,10 @@
                                     class="btn btn-outline-danger btn-sm">
                                 Abandonar
                             </button>
+
                         </form>
 
-                        <!-- Unirse: solamente si todavía no pertenece -->
+                        <!-- Botón Unirse: solo para no miembros -->
                         <form method="post"
                               class="d-inline"
                               th:unless="${idsEquiposUsuario.contains(equipo.id)}"
@@ -95,7 +104,20 @@
                                     class="btn btn-primary btn-sm">
                                 Unirse
                             </button>
+
                         </form>
+
+                    </td>
+
+                    <!-- Cuarta columna: administración -->
+                    <!-- Solo visible para administradores -->
+                    <td th:if="${usuario.administrador}">
+
+                        <a class="btn btn-outline-primary btn-sm"
+                           th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
+                            Renombrar
+                        </a>
+
                     </td>
 
                 </tr>
@@ -105,6 +127,7 @@
 
         </div>
     </div>
+
 </div>
 
 <div th:replace="fragments :: javascript"></div>
