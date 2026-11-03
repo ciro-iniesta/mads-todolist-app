@@ -123,4 +123,31 @@ public class EquipoServiceTest {
                 equipoService.añadirUsuarioAEquipo(equipo.getId(), 1L))
                 .isInstanceOf(EquipoServiceException.class);
     }
+
+    @Test
+    public void eliminarUsuarioDeEquipo() {
+        // GIVEN: usuario perteneciente a un equipo
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("miembro@ua");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto P3");
+
+        equipoService.añadirUsuarioAEquipo(
+                equipo.getId(), usuario.getId());
+
+        Long equipoId = equipo.getId();
+        Long usuarioId = usuario.getId();
+
+        assertThat(equipoService.usuariosEquipo(equipoId)).hasSize(1);
+        assertThat(equipoService.equiposUsuario(usuarioId)).hasSize(1);
+
+        // WHEN: abandonamos el equipo
+        equipoService.eliminarUsuarioDeEquipo(equipoId, usuarioId);
+
+        // THEN: desaparece de ambos lados de la relación
+        assertThat(equipoService.usuariosEquipo(equipoId)).isEmpty();
+        assertThat(equipoService.equiposUsuario(usuarioId)).isEmpty();
+    }
 }
