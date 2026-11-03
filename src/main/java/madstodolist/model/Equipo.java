@@ -41,6 +41,10 @@ public class Equipo implements Serializable {
         return nombre;
     }
 
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
     public void setId(Long id) {
         this.id = id;
     }
@@ -61,7 +65,7 @@ public class Equipo implements Serializable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(nombre);
+        return Equipo.class.hashCode();
     }
 
     public Set<Usuario> getUsuarios() {

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
@@ -23,6 +24,9 @@ public class EquipoServiceTest {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     public void crearRecuperarEquipo() {
@@ -245,5 +249,158 @@ public class EquipoServiceTest {
         // Ninguno de los intentos debe crear un equipo
         assertThat(equipoService.findAllOrdenadoPorNombre())
                 .isEmpty();
+    }
+
+    @Test
+    public void renombrarEquipoActualizaNombrePersistido() {
+        // GIVEN: dos equipos existentes
+        EquipoData equipo = equipoService.crearEquipo("Proyecto Zeta");
+        equipoService.crearEquipo("Proyecto Beta");
+
+        // WHEN: cambiamos el nombre del primero
+        EquipoData actualizado = equipoService.renombrarEquipo(
+                equipo.getId(), "Proyecto Alfa");
+
+        // THEN: conserva su identidad y cambia su nombre
+        assertThat(actualizado.getId()).isEqualTo(equipo.getId());
+        assertThat(actualizado.getNombre())
+                .isEqualTo("Proyecto Alfa");
+
+        // El cambio se ha persistido
+        assertThat(equipoService.recuperarEquipo(equipo.getId())
+                .getNombre())
+                .isEqualTo("Proyecto Alfa");
+
+        // El listado sigue respetando el orden alfabético
+        assertThat(equipoService.findAllOrdenadoPorNombre())
+                .extracting(EquipoData::getNombre)
+                .containsExactly("Proyecto Alfa", "Proyecto Beta");
+    }
+    @Test
+    public void renombrarEquipoRechazaNombresInvalidos() {
+        // GIVEN: un equipo existente
+        EquipoData equipo =
+                equipoService.crearEquipo("Proyecto Original");
+
+        Long equipoId = equipo.getId();
+
+        // Nombre vacío
+        assertThatThrownBy(() ->
+                equipoService.renombrarEquipo(equipoId, ""))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("nombre");
+
+        // Solo espacios
+        assertThatThrownBy(() ->
+                equipoService.renombrarEquipo(equipoId, "   "))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("nombre");
+
+        // Nombre nulo
+        assertThatThrownBy(() ->
+                equipoService.renombrarEquipo(equipoId, null))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("nombre");
+
+        // El nombre original debe conservarse
+        assertThat(equipoService.recuperarEquipo(equipoId).getNombre())
+                .isEqualTo("Proyecto Original");
+    }
+
+    @Test
+    public void eliminarEquipoConUsuariosConservaRestoDeDatos() {
+
+        // GIVEN: dos usuarios y dos equipos
+        UsuarioData ana = new UsuarioData();
+        ana.setEmail("ana-hu010@ua");
+        ana.setPassword("123");
+        ana = usuarioService.registrar(ana);
+
+        UsuarioData luis = new UsuarioData();
+        luis.setEmail("luis-hu010@ua");
+        luis.setPassword("123");
+        luis = usuarioService.registrar(luis);
+
+        EquipoData equipoEliminar =
+                equipoService.crearEquipo("Proyecto a eliminar");
+
+        EquipoData equipoConservar =
+                equipoService.crearEquipo("Proyecto a conservar");
+
+        Long anaId = ana.getId();
+        Long luisId = luis.getId();
+        Long eliminarId = equipoEliminar.getId();
+        Long conservarId = equipoConservar.getId();
+
+        // Ana participa en los dos equipos.
+        equipoService.añadirUsuarioAEquipo(eliminarId, anaId);
+        equipoService.añadirUsuarioAEquipo(conservarId, anaId);
+
+        // Luis solo participa en el equipo que eliminaremos.
+        equipoService.añadirUsuarioAEquipo(eliminarId, luisId);
+
+        assertThat(equipoService.usuariosEquipo(eliminarId))
+                .hasSize(2);
+
+        // WHEN: eliminamos el primer equipo
+        equipoService.eliminarEquipo(eliminarId);
+
+        // THEN: el equipo eliminado ya no existe
+        assertThatThrownBy(() ->
+                equipoService.recuperarEquipo(eliminarId))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("no existe");
+
+        // El otro equipo permanece intacto
+        assertThat(equipoService.findAllOrdenadoPorNombre())
+                .extracting(EquipoData::getNombre)
+                .containsExactly("Proyecto a conservar");
+
+        // Ana conserva su pertenencia al otro equipo
+        assertThat(equipoService.equiposUsuario(anaId))
+                .extracting(EquipoData::getId)
+                .containsExactly(conservarId);
+
+        // Luis ya no pertenece a ningún equipo
+        assertThat(equipoService.equiposUsuario(luisId))
+                .isEmpty();
+
+        // El otro equipo sigue teniendo a Ana
+        assertThat(equipoService.usuariosEquipo(conservarId))
+                .extracting(UsuarioData::getId)
+                .containsExactly(anaId);
+
+        // Ninguno de los dos usuarios ha sido eliminado
+        assertThat(usuarioService.findById(anaId)).isNotNull();
+        assertThat(usuarioService.findById(luisId)).isNotNull();
+
+        // No quedan registros huérfanos en la tabla intermedia
+        Integer relacionesRestantes = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM equipo_usuario WHERE fk_equipo = ?",
+                Integer.class,
+                eliminarId);
+
+        assertThat(relacionesRestantes).isZero();
+    }
+
+    @Test
+    public void eliminarEquipoRechazaIdentificadoresInvalidos() {
+
+        EquipoData equipo =
+                equipoService.crearEquipo("Proyecto válido");
+
+        assertThatThrownBy(() ->
+                equipoService.eliminarEquipo(999999L))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("no existe");
+
+        assertThatThrownBy(() ->
+                equipoService.eliminarEquipo(null))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("identificador");
+
+        assertThat(equipoService.recuperarEquipo(equipo.getId())
+                .getNombre())
+                .isEqualTo("Proyecto válido");
     }
 }
