@@ -113,10 +113,24 @@
                     <!-- Solo visible para administradores -->
                     <td th:if="${usuario.administrador}">
 
+                        <!-- Renombrar equipo -->
                         <a class="btn btn-outline-primary btn-sm"
                            th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
                             Renombrar
                         </a>
+
+                        <!-- Eliminar equipo -->
+                        <form method="post"
+                              class="d-inline ml-2"
+                              th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
+                              onsubmit="return confirm('¿Seguro que deseas eliminar este equipo?');">
+
+                            <button type="submit"
+                                    class="btn btn-outline-danger btn-sm">
+                                Eliminar
+                            </button>
+
+                        </form>
 
                     </td>
 

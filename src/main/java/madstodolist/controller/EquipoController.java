@@ -297,4 +297,27 @@ public class EquipoController {
             return "formEditarEquipo";
         }
     }
+
+    @PostMapping("/equipos/{id}/eliminar")
+    public String eliminarEquipo(@PathVariable("id") Long id,
+                                 RedirectAttributes flash) {
+
+        // Autorización obligatoria antes de eliminar.
+        exigirAdministrador();
+
+        try {
+            equipoService.eliminarEquipo(id);
+
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Equipo no encontrado",
+                    e);
+        }
+
+        flash.addFlashAttribute(
+                "mensaje", "Equipo eliminado correctamente");
+
+        return "redirect:/equipos";
+    }
 }

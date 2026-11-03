@@ -21,6 +21,11 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import madstodolist.service.EquipoServiceException;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.not;
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @Sql(scripts = "/clean-db.sql")
@@ -43,6 +48,7 @@ public class EquipoAdministracionWebTest {
         usuario.setEmail("usuario-admin-test@ua");
         usuario.setPassword("123");
         usuario.setNombre("Usuario de prueba");
+        usuario.setAdministrador(administrador);
 
         usuario = usuarioService.registrar(usuario);
 
@@ -156,5 +162,129 @@ public class EquipoAdministracionWebTest {
         mockMvc.perform(post(ruta)
                         .param("nombre", "Nombre alterado"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void administradorPuedeEliminarEquipoConParticipantes()
+            throws Exception {
+
+        autenticar(true);
+
+        UsuarioData participante = new UsuarioData();
+        participante.setEmail("participante-hu010@ua");
+        participante.setPassword("123");
+        participante = usuarioService.registrar(participante);
+
+        Long participanteId = participante.getId();
+
+        EquipoData equipoEliminar =
+                equipoService.crearEquipo("Equipo a eliminar");
+
+        EquipoData equipoConservar =
+                equipoService.crearEquipo("Equipo a conservar");
+
+        Long eliminarId = equipoEliminar.getId();
+        Long conservarId = equipoConservar.getId();
+
+        equipoService.añadirUsuarioAEquipo(eliminarId, participanteId);
+        equipoService.añadirUsuarioAEquipo(conservarId, participanteId);
+
+        mockMvc.perform(post("/equipos/" + eliminarId + "/eliminar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos"))
+                .andExpect(flash().attribute(
+                        "mensaje", "Equipo eliminado correctamente"));
+
+        assertThatThrownBy(() -> equipoService.recuperarEquipo(eliminarId))
+                .isInstanceOf(EquipoServiceException.class);
+
+        assertThat(equipoService.recuperarEquipo(conservarId)
+                .getNombre())
+                .isEqualTo("Equipo a conservar");
+
+        assertThat(equipoService.equiposUsuario(participanteId))
+                .extracting(EquipoData::getId)
+                .containsExactly(conservarId);
+
+        assertThat(usuarioService.findById(participanteId)).isNotNull();
+    }
+
+    @Test
+    public void usuarioNormalNoPuedeEliminarEquipo() throws Exception {
+
+        autenticar(false);
+
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo protegido");
+
+        Long equipoId = equipo.getId();
+
+        mockMvc.perform(post("/equipos/" + equipoId + "/eliminar"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(equipoService.recuperarEquipo(equipoId)
+                .getNombre())
+                .isEqualTo("Equipo protegido");
+    }
+
+    @Test
+    public void visitanteNoPuedeEliminarEquipo() throws Exception {
+
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo protegido");
+
+        Long equipoId = equipo.getId();
+
+        mockMvc.perform(post("/equipos/" + equipoId + "/eliminar"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(equipoService.recuperarEquipo(equipoId))
+                .isNotNull();
+    }
+
+    @Test
+    public void eliminarEquipoInexistenteDevuelve404() throws Exception {
+
+        autenticar(true);
+
+        mockMvc.perform(post("/equipos/999999/eliminar"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void administradorVeBotonEliminarEquipo() throws Exception {
+
+        autenticar(true);
+
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo administrable");
+
+        mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString(
+                                "action=\"/equipos/"
+                                        + equipo.getId()
+                                        + "/eliminar\"")))
+                .andExpect(content().string(
+                        containsString("Eliminar")));
+    }
+
+    @Test
+    public void usuarioNormalNoVeBotonEliminarEquipo()
+            throws Exception {
+
+        autenticar(false);
+
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo protegido");
+
+        mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        not(containsString(
+                                "action=\"/equipos/"
+                                        + equipo.getId()
+                                        + "/eliminar\""))));
     }
 }
