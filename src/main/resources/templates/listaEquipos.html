@@ -33,7 +33,12 @@
                 <tbody>
                 <tr th:each="equipo : ${equipos}">
                     <td th:text="${equipo.id}"></td>
-                    <td th:text="${equipo.nombre}"></td>
+                    <td>
+                        <a th:href="@{/equipos/{id}/usuarios(id=${equipo.id})}"
+                           th:text="${equipo.nombre}">
+                            Nombre del equipo
+                        </a>
+                    </td>
                 </tr>
                 </tbody>
             </table>
