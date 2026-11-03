@@ -1,0 +1,36 @@
+
+services:
+
+  postgres:
+    image: postgres:13
+    environment:
+      POSTGRES_DB: mads
+      POSTGRES_USER: mads
+      POSTGRES_PASSWORD: mads
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mads -d mads"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: mads-todolist:dev
+    ports:
+      - "127.0.0.1:8085:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mads
+      SPRING_DATASOURCE_USERNAME: mads
+      SPRING_DATASOURCE_PASSWORD: mads
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
