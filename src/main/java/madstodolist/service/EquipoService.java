@@ -128,6 +128,11 @@ public class EquipoService {
                 .orElseThrow(() -> new EquipoServiceException(
                         "El equipo con id " + equipoId + " no existe"));
 
+        if (nuevoNombre == null || nuevoNombre.trim().isEmpty()) {
+            throw new EquipoServiceException(
+                    "El nombre del equipo no puede estar vacío");
+        }
+
         equipo.setNombre(nuevoNombre);
 
         return modelMapper.map(equipo, EquipoData.class);

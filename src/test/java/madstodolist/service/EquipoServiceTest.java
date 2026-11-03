@@ -272,4 +272,34 @@ public class EquipoServiceTest {
                 .extracting(EquipoData::getNombre)
                 .containsExactly("Proyecto Alfa", "Proyecto Beta");
     }
+    @Test
+    public void renombrarEquipoRechazaNombresInvalidos() {
+        // GIVEN: un equipo existente
+        EquipoData equipo =
+                equipoService.crearEquipo("Proyecto Original");
+
+        Long equipoId = equipo.getId();
+
+        // Nombre vacío
+        assertThatThrownBy(() ->
+                equipoService.renombrarEquipo(equipoId, ""))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("nombre");
+
+        // Solo espacios
+        assertThatThrownBy(() ->
+                equipoService.renombrarEquipo(equipoId, "   "))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("nombre");
+
+        // Nombre nulo
+        assertThatThrownBy(() ->
+                equipoService.renombrarEquipo(equipoId, null))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("nombre");
+
+        // El nombre original debe conservarse
+        assertThat(equipoService.recuperarEquipo(equipoId).getNombre())
+                .isEqualTo("Proyecto Original");
+    }
 }
