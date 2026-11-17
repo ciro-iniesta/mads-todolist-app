@@ -170,4 +170,30 @@ public class TareaServiceTest {
 
     }
 
+    @Test
+    public void testReabrirTarea() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(usuarioId, tareaId);
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isTrue();
+
+        // WHEN
+        // reabrimos la tarea correspondiente al identificador,
+
+        tareaService.reabreTarea(usuarioId, tareaId);
+
+        // THEN
+        // al buscar por el identificador en la base de datos se devuelve la tarea reabierta
+
+        TareaData tareaBDReabierta = tareaService.findById(tareaId);
+        assertThat(tareaBDReabierta.isCompletada()).isFalse();
+    }
+
+
 }
