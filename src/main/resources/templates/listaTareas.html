@@ -15,25 +15,59 @@
 
     <div class="row mt-3">
         <div class="col">
-            <table class="table table-striped">
-                <thead>
-                <tr>
-                    <th>Id</th>
-                    <th>Tarea</th>
-                    <th>Acción</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="tarea: ${tareas}">
-                    <td th:text="${tarea.id}"></td>
-                    <td th:text="${tarea.titulo}"></td>
-                    <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"/>editar</a>
-                        <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
-                           th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
+            <section id="pendientes">
+                <h3>Pendientes</h3>
+                <table class="table table-striped">
+                    <thead>
+                    <tr>
+                        <th>Id</th>
+                        <th>Tarea</th>
+                        <th>Acción</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tarea: ${pendientes}">
+                        <td th:text="${tarea.id}"></td>
+                        <td th:text="${tarea.titulo}"></td>
+                        <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
+                            <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
+                               th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                            <form method="post" th:action="@{/tareas/{id}/completar(id=${tarea.id})}"
+                                  class="d-inline">
+                                <button class="btn btn-success btn-xs" type="submit">Completar</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <details id="completadas">
+                <summary class="font-weight-bold">Completadas</summary>
+                <table class="table table-striped">
+                    <thead>
+                    <tr>
+                        <th>Id</th>
+                        <th>Tarea</th>
+                        <th>Acción</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tarea: ${completadas}">
+                        <td th:text="${tarea.id}"></td>
+                        <td th:text="${tarea.titulo}"></td>
+                        <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
+                            <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
+                               th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                            <form method="post" th:action="@{/tareas/{id}/reabrir(id=${tarea.id})}"
+                                  class="d-inline">
+                                <button class="btn btn-primary btn-xs" type="submit">Reabrir</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </details>
             <p><a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
             <a class="btn btn-link" href="/logout">Salir</a></p>
         </div>
@@ -48,9 +82,6 @@
             </div>
         </div>
     </div>
-</div>
-
-
 </div>
 
 <div th:replace="fragments::javascript"/>

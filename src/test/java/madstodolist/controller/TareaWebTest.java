@@ -12,9 +12,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.hamcrest.Matchers.*;
 import static org.mockito.Mockito.when;
@@ -200,4 +203,177 @@ public class TareaWebTest {
         this.mockMvc.perform(get(urlListado))
                 .andExpect(content().string(containsString("Limpiar cristales coche")));
     }
+
+    @Test
+    public void completarTareaActualizaLaTarea() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas en la BD
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaLavarCocheId = ids.get("tareaId");
+
+        // Ver el comentario en el primer test
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // realizamos una petición POST al endpoint para completar una tarea
+
+        String urlCompletar = "/tareas/" + tareaLavarCocheId + "/completar";
+        String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(post(urlCompletar))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(urlRedirect));
+
+        // Y si realizamos un listado de las tareas del usuario
+        // la tarea modificada aparece como completada
+
+        TareaData tareaBD = tareaService.findById(tareaLavarCocheId);
+        assertThat(tareaBD.isCompletada()).isTrue();
+    }
+
+    @Test
+    public void completarTareaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+        // GIVEN
+        // Una tarea pendiente y una sesión de otro usuario
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        otroUsuario = usuarioService.registrar(otroUsuario);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
+
+        // WHEN, THEN
+        // El POST para completar una tarea ajena devuelve acceso no autorizado
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/completar"))
+                .andExpect(status().isUnauthorized());
+
+        // La tarea continúa pendiente en la base de datos
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isFalse();
+    }
+
+    @Test
+    public void reabrirTareaActualizaLaTarea() throws Exception {
+        // GIVEN
+        // Una tarea completada y una sesión de su propietario
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(usuarioId, tareaId);
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // El POST para reabrir la tarea redirige al listado del propietario
+        String urlReabrir = "/tareas/" + tareaId + "/reabrir";
+        String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(post(urlReabrir))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(urlRedirect));
+
+        // Al consultar de nuevo la tarea en la BD, está pendiente
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isFalse();
+    }
+
+    @Test
+    public void reabrirTareaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+        // GIVEN
+        // Una tarea completada y una sesión de otro usuario
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(usuarioId, tareaId);
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        otroUsuario = usuarioService.registrar(otroUsuario);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
+
+        // WHEN, THEN
+        // El POST para reabrir una tarea ajena devuelve acceso no autorizado
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/reabrir"))
+                .andExpect(status().isUnauthorized());
+
+        // La tarea continúa completada en la base de datos
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isTrue();
+    }
+
+    @Test
+    public void listaTareasMuestraFormularioCompletar() throws Exception {
+        // GIVEN
+        // Una tarea pendiente y una sesión de su propietario
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // El listado contiene un formulario POST para completar la tarea
+        String urlListado = "/usuarios/" + usuarioId + "/tareas";
+        String urlAction = "action=\"/tareas/" + tareaId + "/completar\"";
+
+        this.mockMvc.perform(get(urlListado))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("form method=\"post\""),
+                        containsString(urlAction)
+                )));
+    }
+
+
+    @Test
+    public void listaTareasSeparaPendientesYCompletadas() throws Exception {
+        // GIVEN
+        // Un usuario con una tarea completada y otra pendiente
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(usuarioId, tareaId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // El listado incluye cada tarea únicamente en la lista de su estado
+        String urlListado = "/usuarios/" + usuarioId + "/tareas";
+
+        String html = this.mockMvc.perform(get(urlListado))
+                .andExpect(status().isOk())
+                .andExpect(view().name("listaTareas"))
+                .andExpect(model().attribute("pendientes",
+                        contains(hasProperty("titulo", is("Renovar DNI")))))
+                .andExpect(model().attribute("completadas",
+                        contains(hasProperty("titulo", is("Lavar coche")))))
+                .andReturn().getResponse().getContentAsString();
+
+        // Cada apartado del HTML muestra únicamente las tareas de su estado
+        Matcher pendientes = Pattern.compile(
+                "<section id=\"pendientes\">(.*?)</section>", Pattern.DOTALL).matcher(html);
+        assertThat(pendientes.find()).isTrue();
+        assertThat(pendientes.group(1))
+                .contains("Pendientes", "Renovar DNI", "/completar")
+                .doesNotContain("Lavar coche", "/reabrir");
+
+        // El bloque plegable empieza cerrado: la etiqueta details no tiene open
+        Matcher completadas = Pattern.compile(
+                "<details id=\"completadas\">(.*?)</details>", Pattern.DOTALL).matcher(html);
+        assertThat(completadas.find()).isTrue();
+        assertThat(completadas.group(1))
+                .containsPattern("<summary\\b[^>]*>Completadas</summary>")
+                .contains("Completadas", "Lavar coche", "form method=\"post\"",
+                        "action=\"/tareas/" + tareaId + "/reabrir\"", "Reabrir")
+                .doesNotContain("Renovar DNI", "/completar");
+    }
+
 }
