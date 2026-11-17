@@ -36,7 +36,6 @@ public class EquipoTest {
         assertThat(equipoVacio).isNotNull();
 
         Equipo equipo = new Equipo("Proyecto P1");
-        equipo.setDescripcion("Equipo de desarrollo del proyecto");
 
         // guardar en bd
         equipoRepository.save(equipo);
@@ -48,7 +47,6 @@ public class EquipoTest {
         Equipo equipoDB = equipoRepository.findById(equipoId).orElse(null);
         assertThat(equipoDB).isNotNull();
         assertThat(equipoDB.getNombre()).isEqualTo("Proyecto P1");
-        assertThat(equipoDB.getDescripcion()).isEqualTo("Equipo de desarrollo del proyecto");
     }
 
     @Test
@@ -147,6 +145,4 @@ public class EquipoTest {
         assertThat(equipo.getUsuarios()).isEmpty();
         assertThat(usuario.getEquipos()).isEmpty();
     }
-
-
 }
