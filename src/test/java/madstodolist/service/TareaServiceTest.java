@@ -90,6 +90,23 @@ public class TareaServiceTest {
         assertThat(lavarCoche.getTitulo()).isEqualTo("Lavar coche");
     }
 
+
+    @Test
+    public void buscarTareasPorTituloFiltraParcialSinDistinguirMayusculas() {
+        // GIVEN: usuario con "Lavar coche" y "Renovar DNI"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos "lAV" (coincidencia parcial)
+        List<TareaData> resultado =
+                tareaService.buscarTareasUsuario(usuarioId, "lAV");
+
+        // THEN: solo aparece "Lavar coche"
+        assertThat(resultado)
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche");
+    }
+
+
     @Test
     public void testModificarTarea() {
         // GIVEN

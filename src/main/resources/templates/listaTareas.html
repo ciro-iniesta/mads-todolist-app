@@ -13,8 +13,44 @@
         </div>
     </div>
 
+
+    <!-- Buscador de tareas -->
     <div class="row mt-3">
         <div class="col">
+            <form method="get"
+                  th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}"
+                  class="form-inline mb-3">
+
+                <label for="busquedaTareas" class="mr-2">
+                    Buscar tareas
+                </label>
+
+                <input type="search"
+                       id="busquedaTareas"
+                       name="q"
+                       class="form-control mr-2"
+                       placeholder="Buscar por título"
+                       th:value="${q}">
+
+                <button type="submit" class="btn btn-primary mr-2">
+                    Buscar
+                </button>
+
+                <a class="btn btn-secondary"
+                   th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+                    Limpiar
+                </a>
+            </form>
+
+            <p class="alert alert-info"
+               th:if="${!#strings.isEmpty(#strings.trim(q)) and #lists.isEmpty(tareas)}">
+                No se encontraron tareas para la búsqueda.
+            </p>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class = "col">
             <section id="pendientes">
                 <h3>Pendientes</h3>
                 <table class="table table-striped">

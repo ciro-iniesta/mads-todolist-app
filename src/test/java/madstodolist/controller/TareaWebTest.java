@@ -376,4 +376,95 @@ public class TareaWebTest {
                 .doesNotContain("Renovar DNI", "/completar");
     }
 
+    @Test
+    public void busquedaWebFiltraTareasPorTitulo() throws Exception {
+        // GIVEN: usuario con "Lavar coche" y "Renovar DNI"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN: buscamos "lAV"
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        // THEN: solo aparece la tarea coincidente
+        this.mockMvc.perform(get(url).param("q", "lAV"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI"))
+                )));
+    }
+
+    @Test
+    public void listadoMuestraBuscadorYMensajeSinCoincidencias() throws Exception {
+        // GIVEN: un usuario con dos tareas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        // WHEN: busca un texto que no coincide con ninguna tarea
+        // THEN: aparecen el formulario y el mensaje informativo
+        this.mockMvc.perform(get(url).param("q", "imposible"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("name=\"q\""),
+                        containsString("value=\"imposible\""),
+                        containsString("Limpiar"),
+                        containsString("No se encontraron tareas"),
+                        not(containsString("<td>Lavar coche</td>")),
+                        not(containsString("<td>Renovar DNI</td>"))
+                )));
+    }
+
+    @Test
+    public void busquedaVaciaMuestraTodasLasTareas() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("q", "   "))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("<td>Lavar coche</td>"),
+                        containsString("<td>Renovar DNI</td>"),
+                        not(containsString("No se encontraron tareas"))
+                )));
+    }
+
+    @Test
+    public void busquedaRespetaUsuarioYEstadoCompletado() throws Exception {
+        // GIVEN: usuario con dos tareas, una completada
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        tareaService.completaTarea(usuarioId, ids.get("tareaId"));
+
+        // Otro usuario tiene una tarea que también coincide
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        otro = usuarioService.registrar(otro);
+
+        tareaService.nuevaTareaUsuario(otro.getId(), "Lavar moto");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN: el primer usuario busca "lav"
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("q", "lav"))
+                .andExpect(status().isOk())
+
+                // THEN: su tarea aparece como completada
+                .andExpect(model().attribute("pendientes", empty()))
+                .andExpect(model().attribute("completadas",
+                        contains(hasProperty("titulo", is("Lavar coche")))))
+
+                // Nunca aparecen tareas ajenas ni otras sin coincidencia
+                .andExpect(content().string(allOf(
+                        containsString("<td>Lavar coche</td>"),
+                        not(containsString("<td>Lavar moto</td>")),
+                        not(containsString("<td>Renovar DNI</td>"))
+                )));
+    }
+
 }
