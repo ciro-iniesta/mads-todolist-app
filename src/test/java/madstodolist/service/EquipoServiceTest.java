@@ -67,6 +67,29 @@ public class EquipoServiceTest {
     }
 
     @Test
+    public void crearEquipoRechazaDescripcionDemasiadoLarga() {
+        // GIVEN: una descripción de 256 caracteres
+        String descripcionLarga = new String(new char[256]).replace('\0', 'x');
+
+        // WHEN / THEN: se rechaza con un mensaje que menciona la descripción
+        EquipoServiceException ex = assertThrows(EquipoServiceException.class,
+             () -> equipoService.crearEquipo("Proyecto P1", descripcionLarga));
+        assertThat(ex.getMessage()).contains("descripción");
+    }
+
+    @Test
+    public void crearEquipoAceptaDescripcionDeLongitudMaxima() {
+        // GIVEN: una descripción de exactamente 255 caracteres
+        String descripcionLimite = new String(new char[255]).replace('\0', 'x');
+
+        // WHEN: creamos el equipo
+        EquipoData equipo = equipoService.crearEquipo("Proyecto P1", descripcionLimite);
+
+        // THEN: se guarda completa
+        assertThat(equipoService.recuperarEquipo(equipo.getId()).getDescripcion()).hasSize(255);
+    }
+
+    @Test
     public void listadoEquiposOrdenAlfabetico() {
         // GIVEN: dos equipos creados en orden inverso
         equipoService.crearEquipo("Proyecto BBB");
