@@ -33,10 +33,10 @@ public class EquipoTest {
     public void grabarYBuscarEquipo(){
         // Equipo nuevo
         Equipo equipoVacio = new Equipo();
-        equipoVacio.setDescripcion("Equipo de desarrollo del proyecto");
         assertThat(equipoVacio).isNotNull();
 
         Equipo equipo = new Equipo("Proyecto P1");
+        equipo.setDescripcion("Equipo de desarrollo del proyecto");
 
         // guardar en bd
         equipoRepository.save(equipo);

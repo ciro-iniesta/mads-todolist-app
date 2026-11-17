@@ -11,6 +11,7 @@ import java.util.HashSet;
 public class Equipo implements Serializable {
 
     private static final long serialVersionUID = 1L;
+    private String descripcion;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,6 +44,14 @@ public class Equipo implements Serializable {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
+    }
+
+    public String getDescripcion() {
+    return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public void setId(Long id) {
