@@ -132,6 +132,7 @@ public class EquipoController {
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("nombre", "");
+        model.addAttribute("descripcion", "");
 
         return "formNuevoEquipo";
     }
@@ -165,6 +166,7 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             model.addAttribute("usuario", usuario);
             model.addAttribute("nombre", nombre);
+            model.addAttribute("descripcion", descripcion);
             model.addAttribute("error", e.getMessage());
 
             return "formNuevoEquipo";
