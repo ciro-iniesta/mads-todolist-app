@@ -29,442 +29,439 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Sql(scripts = "/clean-db.sql")
 public class TareaWebTest {
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    // Declaramos los servicios como Autowired
-    @Autowired
-    private TareaService tareaService;
-
-    @Autowired
-    private UsuarioService usuarioService;
-
-    // Moqueamos el managerUserSession para poder moquear el usuario logeado
-    @MockBean
-    private ManagerUserSession managerUserSession;
-
-    // Método para inicializar los datos de prueba en la BD
-    // Devuelve un mapa con los identificadores del usuario y de la primera tarea añadida
-
-    Map<String, Long> addUsuarioTareasBD() {
-        // Añadimos un usuario a la base de datos
-        UsuarioData usuario = new UsuarioData();
-        usuario.setEmail("user@ua");
-        usuario.setPassword("123");
-        usuario = usuarioService.registrar(usuario);
-
-        // Y añadimos dos tareas asociadas a ese usuario
-        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuario.getId(), "Lavar coche");
-        tareaService.nuevaTareaUsuario(usuario.getId(), "Renovar DNI");
-
-        // Devolvemos los ids del usuario y de la primera tarea añadida
-        Map<String, Long> ids = new HashMap<>();
-        ids.put("usuarioId", usuario.getId());
-        ids.put("tareaId", tarea1.getId());
-        return ids;
-
-    }
-
-    @Test
-    public void listaTareas() throws Exception {
-        // GIVEN
-        // Un usuario con dos tareas en la BD
-        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-
-        // Moqueamos el método usuarioLogeado para que devuelva el usuario 1L,
-        // el mismo que se está usando en la petición. De esta forma evitamos
-        // que salte la excepción de que el usuario que está haciendo la
-        // petición no está logeado.
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        // WHEN, THEN
-        // se realiza la petición GET al listado de tareas del usuario,
-        // el HTML devuelto contiene las descripciones de sus tareas.
-
-        String url = "/usuarios/" + usuarioId.toString() + "/tareas";
-
-        this.mockMvc.perform(get(url))
-                .andExpect((content().string(allOf(
-                        containsString("Lavar coche"),
-                        containsString("Renovar DNI")
-                ))));
-    }
-
-    @Test
-    public void getNuevaTareaDevuelveForm() throws Exception {
-        // GIVEN
-        // Un usuario con dos tareas en la BD
-        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-
-        // Ver el comentario en el primer test
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        // WHEN, THEN
-        // si ejecutamos una petición GET para crear una nueva tarea de un usuario,
-        // el HTML resultante contiene un formulario y la ruta con
-        // la acción para crear la nueva tarea.
-
-        String urlPeticion = "/usuarios/" + usuarioId.toString() + "/tareas/nueva";
-        String urlAction = "action=\"/usuarios/" + usuarioId.toString() + "/tareas/nueva\"";
-
-        this.mockMvc.perform(get(urlPeticion))
-                .andExpect((content().string(allOf(
-                        containsString("form method=\"post\""),
-                        containsString(urlAction)
-                ))));
-    }
-
-    @Test
-    public void postNuevaTareaDevuelveRedirectYAñadeTarea() throws Exception {
-        // GIVEN
-        // Un usuario con dos tareas en la BD
-        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-
-        // Ver el comentario en el primer test
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        // WHEN, THEN
-        // realizamos la petición POST para añadir una nueva tarea,
-        // el estado HTTP que se devuelve es un REDIRECT al listado
-        // de tareas.
-
-        String urlPost = "/usuarios/" + usuarioId.toString() + "/tareas/nueva";
-        String urlRedirect = "/usuarios/" + usuarioId.toString() + "/tareas";
+        @Autowired
+        private MockMvc mockMvc;
+
+        // Declaramos los servicios como Autowired
+        @Autowired
+        private TareaService tareaService;
+
+        @Autowired
+        private UsuarioService usuarioService;
+
+        // Moqueamos el managerUserSession para poder moquear el usuario logeado
+        @MockBean
+        private ManagerUserSession managerUserSession;
+
+        // Método para inicializar los datos de prueba en la BD
+        // Devuelve un mapa con los identificadores del usuario y de la primera tarea
+        // añadida
+
+        Map<String, Long> addUsuarioTareasBD() {
+                // Añadimos un usuario a la base de datos
+                UsuarioData usuario = new UsuarioData();
+                usuario.setEmail("user@ua");
+                usuario.setPassword("123");
+                usuario = usuarioService.registrar(usuario);
+
+                // Y añadimos dos tareas asociadas a ese usuario
+                TareaData tarea1 = tareaService.nuevaTareaUsuario(usuario.getId(), "Lavar coche");
+                tareaService.nuevaTareaUsuario(usuario.getId(), "Renovar DNI");
+
+                // Devolvemos los ids del usuario y de la primera tarea añadida
+                Map<String, Long> ids = new HashMap<>();
+                ids.put("usuarioId", usuario.getId());
+                ids.put("tareaId", tarea1.getId());
+                return ids;
+
+        }
+
+        @Test
+        public void listaTareas() throws Exception {
+                // GIVEN
+                // Un usuario con dos tareas en la BD
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+                // Moqueamos el método usuarioLogeado para que devuelva el usuario 1L,
+                // el mismo que se está usando en la petición. De esta forma evitamos
+                // que salte la excepción de que el usuario que está haciendo la
+                // petición no está logeado.
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                // se realiza la petición GET al listado de tareas del usuario,
+                // el HTML devuelto contiene las descripciones de sus tareas.
+
+                String url = "/usuarios/" + usuarioId.toString() + "/tareas";
+
+                this.mockMvc.perform(get(url))
+                                .andExpect((content().string(allOf(
+                                                containsString("Lavar coche"),
+                                                containsString("Renovar DNI")))));
+        }
+
+        @Test
+        public void getNuevaTareaDevuelveForm() throws Exception {
+                // GIVEN
+                // Un usuario con dos tareas en la BD
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+                // Ver el comentario en el primer test
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                // si ejecutamos una petición GET para crear una nueva tarea de un usuario,
+                // el HTML resultante contiene un formulario y la ruta con
+                // la acción para crear la nueva tarea.
+
+                String urlPeticion = "/usuarios/" + usuarioId.toString() + "/tareas/nueva";
+                String urlAction = "action=\"/usuarios/" + usuarioId.toString() + "/tareas/nueva\"";
+
+                this.mockMvc.perform(get(urlPeticion))
+                                .andExpect((content().string(allOf(
+                                                containsString("form method=\"post\""),
+                                                containsString(urlAction)))));
+        }
+
+        @Test
+        public void postNuevaTareaDevuelveRedirectYAñadeTarea() throws Exception {
+                // GIVEN
+                // Un usuario con dos tareas en la BD
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+                // Ver el comentario en el primer test
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                // realizamos la petición POST para añadir una nueva tarea,
+                // el estado HTTP que se devuelve es un REDIRECT al listado
+                // de tareas.
+
+                String urlPost = "/usuarios/" + usuarioId.toString() + "/tareas/nueva";
+                String urlRedirect = "/usuarios/" + usuarioId.toString() + "/tareas";
+
+                this.mockMvc.perform(post(urlPost)
+                                .param("titulo", "Estudiar examen MADS"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlRedirect));
 
-        this.mockMvc.perform(post(urlPost)
-                        .param("titulo", "Estudiar examen MADS"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(urlRedirect));
+                // y si después consultamos el listado de tareas con una petición
+                // GET el HTML contiene la tarea añadida.
 
-        // y si después consultamos el listado de tareas con una petición
-        // GET el HTML contiene la tarea añadida.
-
-        this.mockMvc.perform(get(urlRedirect))
-                .andExpect((content().string(containsString("Estudiar examen MADS"))));
-    }
-
-    @Test
-    public void deleteTareaDevuelveOKyBorraTarea() throws Exception {
-        // GIVEN
-        // Un usuario con dos tareas en la BD
-        Map<String, Long> ids = addUsuarioTareasBD();
-        Long usuarioId = ids.get("usuarioId");
-        Long tareaLavarCocheId = ids.get("tareaId");
-
-        // Ver el comentario en el primer test
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+                this.mockMvc.perform(get(urlRedirect))
+                                .andExpect((content().string(containsString("Estudiar examen MADS"))));
+        }
 
-        // WHEN, THEN
-        // realizamos la petición DELETE para borrar una tarea,
-        // se devuelve el estado HTTP que se devuelve es OK,
+        @Test
+        public void deleteTareaDevuelveOKyBorraTarea() throws Exception {
+                // GIVEN
+                // Un usuario con dos tareas en la BD
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaLavarCocheId = ids.get("tareaId");
 
-        String urlDelete = "/tareas/" + tareaLavarCocheId.toString();
-
-        this.mockMvc.perform(delete(urlDelete))
-                .andExpect(status().isOk());
-
-        // y cuando se pide un listado de tareas del usuario, la tarea borrada ya no aparece.
-
-        String urlListado = "/usuarios/" + usuarioId + "/tareas";
-
-        this.mockMvc.perform(get(urlListado))
-                .andExpect(content().string(
-                        allOf(not(containsString("Lavar coche")),
-                                containsString("Renovar DNI"))));
-    }
-
-    @Test
-    public void editarTareaActualizaLaTarea() throws Exception {
-        // GIVEN
-        // Un usuario con dos tareas en la BD
-        Map<String, Long> ids = addUsuarioTareasBD();
-        Long usuarioId = ids.get("usuarioId");
-        Long tareaLavarCocheId = ids.get("tareaId");
-
-        // Ver el comentario en el primer test
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        // WHEN, THEN
-        // realizamos una petición POST al endpoint para editar una tarea
-
-        String urlEditar = "/tareas/" + tareaLavarCocheId + "/editar";
-        String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
-
-        this.mockMvc.perform(post(urlEditar)
-                        .param("titulo", "Limpiar cristales coche"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(urlRedirect));
-
-        // Y si realizamos un listado de las tareas del usuario
-        // ha cambiado el título de la tarea modificada
-
-        String urlListado = "/usuarios/" + usuarioId + "/tareas";
-
-        this.mockMvc.perform(get(urlListado))
-                .andExpect(content().string(containsString("Limpiar cristales coche")));
-    }
-
-    @Test
-    public void completarTareaActualizaLaTarea() throws Exception {
-        // GIVEN
-        // Un usuario con dos tareas en la BD
-        Map<String, Long> ids = addUsuarioTareasBD();
-        Long usuarioId = ids.get("usuarioId");
-        Long tareaLavarCocheId = ids.get("tareaId");
-
-        // Ver el comentario en el primer test
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        // WHEN, THEN
-        // realizamos una petición POST al endpoint para completar una tarea
-
-        String urlCompletar = "/tareas/" + tareaLavarCocheId + "/completar";
-        String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
-
-        this.mockMvc.perform(post(urlCompletar))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(urlRedirect));
-
-        // Y si realizamos un listado de las tareas del usuario
-        // la tarea modificada aparece como completada
-
-        TareaData tareaBD = tareaService.findById(tareaLavarCocheId);
-        assertThat(tareaBD.isCompletada()).isTrue();
-    }
-
-    @Test
-    public void completarTareaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
-        // GIVEN
-        // Una tarea pendiente y una sesión de otro usuario
-        Map<String, Long> ids = addUsuarioTareasBD();
-        Long tareaId = ids.get("tareaId");
-
-        UsuarioData otroUsuario = new UsuarioData();
-        otroUsuario.setEmail("otro@ua");
-        otroUsuario.setPassword("123");
-        otroUsuario = usuarioService.registrar(otroUsuario);
-
-        when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
-
-        // WHEN, THEN
-        // El POST para completar una tarea ajena devuelve acceso no autorizado
-        this.mockMvc.perform(post("/tareas/" + tareaId + "/completar"))
-                .andExpect(status().isUnauthorized());
-
-        // La tarea continúa pendiente en la base de datos
-        TareaData tareaBD = tareaService.findById(tareaId);
-        assertThat(tareaBD.isCompletada()).isFalse();
-    }
-
-    @Test
-    public void reabrirTareaActualizaLaTarea() throws Exception {
-        // GIVEN
-        // Una tarea completada y una sesión de su propietario
-        Map<String, Long> ids = addUsuarioTareasBD();
-        Long usuarioId = ids.get("usuarioId");
-        Long tareaId = ids.get("tareaId");
-        tareaService.completaTarea(usuarioId, tareaId);
-        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
-
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        // WHEN, THEN
-        // El POST para reabrir la tarea redirige al listado del propietario
-        String urlReabrir = "/tareas/" + tareaId + "/reabrir";
-        String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
-
-        this.mockMvc.perform(post(urlReabrir))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(urlRedirect));
-
-        // Al consultar de nuevo la tarea en la BD, está pendiente
-        TareaData tareaBD = tareaService.findById(tareaId);
-        assertThat(tareaBD.isCompletada()).isFalse();
-    }
-
-    @Test
-    public void reabrirTareaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
-        // GIVEN
-        // Una tarea completada y una sesión de otro usuario
-        Map<String, Long> ids = addUsuarioTareasBD();
-        Long usuarioId = ids.get("usuarioId");
-        Long tareaId = ids.get("tareaId");
-        tareaService.completaTarea(usuarioId, tareaId);
-        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
-
-        UsuarioData otroUsuario = new UsuarioData();
-        otroUsuario.setEmail("otro@ua");
-        otroUsuario.setPassword("123");
-        otroUsuario = usuarioService.registrar(otroUsuario);
-
-        when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
-
-        // WHEN, THEN
-        // El POST para reabrir una tarea ajena devuelve acceso no autorizado
-        this.mockMvc.perform(post("/tareas/" + tareaId + "/reabrir"))
-                .andExpect(status().isUnauthorized());
-
-        // La tarea continúa completada en la base de datos
-        TareaData tareaBD = tareaService.findById(tareaId);
-        assertThat(tareaBD.isCompletada()).isTrue();
-    }
-
-    @Test
-    public void listaTareasMuestraFormularioCompletar() throws Exception {
-        // GIVEN
-        // Una tarea pendiente y una sesión de su propietario
-        Map<String, Long> ids = addUsuarioTareasBD();
-        Long usuarioId = ids.get("usuarioId");
-        Long tareaId = ids.get("tareaId");
-
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        // WHEN, THEN
-        // El listado contiene un formulario POST para completar la tarea
-        String urlListado = "/usuarios/" + usuarioId + "/tareas";
-        String urlAction = "action=\"/tareas/" + tareaId + "/completar\"";
-
-        this.mockMvc.perform(get(urlListado))
-                .andExpect(status().isOk())
-                .andExpect(content().string(allOf(
-                        containsString("form method=\"post\""),
-                        containsString(urlAction)
-                )));
-    }
-
-
-    @Test
-    public void listaTareasSeparaPendientesYCompletadas() throws Exception {
-        // GIVEN
-        // Un usuario con una tarea completada y otra pendiente
-        Map<String, Long> ids = addUsuarioTareasBD();
-        Long usuarioId = ids.get("usuarioId");
-        Long tareaId = ids.get("tareaId");
-        tareaService.completaTarea(usuarioId, tareaId);
-
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        // WHEN, THEN
-        // El listado incluye cada tarea únicamente en la lista de su estado
-        String urlListado = "/usuarios/" + usuarioId + "/tareas";
-
-        String html = this.mockMvc.perform(get(urlListado))
-                .andExpect(status().isOk())
-                .andExpect(view().name("listaTareas"))
-                .andExpect(model().attribute("pendientes",
-                        contains(hasProperty("titulo", is("Renovar DNI")))))
-                .andExpect(model().attribute("completadas",
-                        contains(hasProperty("titulo", is("Lavar coche")))))
-                .andReturn().getResponse().getContentAsString();
-
-        // Cada apartado del HTML muestra únicamente las tareas de su estado
-        Matcher pendientes = Pattern.compile(
-                "<section id=\"pendientes\">(.*?)</section>", Pattern.DOTALL).matcher(html);
-        assertThat(pendientes.find()).isTrue();
-        assertThat(pendientes.group(1))
-                .contains("Pendientes", "Renovar DNI", "/completar")
-                .doesNotContain("Lavar coche", "/reabrir");
-
-        // El bloque plegable empieza cerrado: la etiqueta details no tiene open
-        Matcher completadas = Pattern.compile(
-                "<details id=\"completadas\">(.*?)</details>", Pattern.DOTALL).matcher(html);
-        assertThat(completadas.find()).isTrue();
-        assertThat(completadas.group(1))
-                .containsPattern("<summary\\b[^>]*>Completadas</summary>")
-                .contains("Completadas", "Lavar coche", "form method=\"post\"",
-                        "action=\"/tareas/" + tareaId + "/reabrir\"", "Reabrir")
-                .doesNotContain("Renovar DNI", "/completar");
-    }
-
-    @Test
-    public void busquedaWebFiltraTareasPorTitulo() throws Exception {
-        // GIVEN: usuario con "Lavar coche" y "Renovar DNI"
-        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        // WHEN: buscamos "lAV"
-        String url = "/usuarios/" + usuarioId + "/tareas";
-
-        // THEN: solo aparece la tarea coincidente
-        this.mockMvc.perform(get(url).param("q", "lAV"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(allOf(
-                        containsString("Lavar coche"),
-                        not(containsString("Renovar DNI"))
-                )));
-    }
-
-    @Test
-    public void listadoMuestraBuscadorYMensajeSinCoincidencias() throws Exception {
-        // GIVEN: un usuario con dos tareas
-        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        String url = "/usuarios/" + usuarioId + "/tareas";
-
-        // WHEN: busca un texto que no coincide con ninguna tarea
-        // THEN: aparecen el formulario y el mensaje informativo
-        this.mockMvc.perform(get(url).param("q", "imposible"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(allOf(
-                        containsString("name=\"q\""),
-                        containsString("value=\"imposible\""),
-                        containsString("Limpiar"),
-                        containsString("No se encontraron tareas"),
-                        not(containsString("<td>Lavar coche</td>")),
-                        not(containsString("<td>Renovar DNI</td>"))
-                )));
-    }
-
-    @Test
-    public void busquedaVaciaMuestraTodasLasTareas() throws Exception {
-        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
-                        .param("q", "   "))
-                .andExpect(status().isOk())
-                .andExpect(content().string(allOf(
-                        containsString("<td>Lavar coche</td>"),
-                        containsString("<td>Renovar DNI</td>"),
-                        not(containsString("No se encontraron tareas"))
-                )));
-    }
-
-    @Test
-    public void busquedaRespetaUsuarioYEstadoCompletado() throws Exception {
-        // GIVEN: usuario con dos tareas, una completada
-        Map<String, Long> ids = addUsuarioTareasBD();
-        Long usuarioId = ids.get("usuarioId");
-
-        tareaService.completaTarea(usuarioId, ids.get("tareaId"));
-
-        // Otro usuario tiene una tarea que también coincide
-        UsuarioData otro = new UsuarioData();
-        otro.setEmail("otro@ua");
-        otro.setPassword("123");
-        otro = usuarioService.registrar(otro);
-
-        tareaService.nuevaTareaUsuario(otro.getId(), "Lavar moto");
-
-        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
-
-        // WHEN: el primer usuario busca "lav"
-        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
-                        .param("q", "lav"))
-                .andExpect(status().isOk())
-
-                // THEN: su tarea aparece como completada
-                .andExpect(model().attribute("pendientes", empty()))
-                .andExpect(model().attribute("completadas",
-                        contains(hasProperty("titulo", is("Lavar coche")))))
-
-                // Nunca aparecen tareas ajenas ni otras sin coincidencia
-                .andExpect(content().string(allOf(
-                        containsString("<td>Lavar coche</td>"),
-                        not(containsString("<td>Lavar moto</td>")),
-                        not(containsString("<td>Renovar DNI</td>"))
-                )));
-    }
+                // Ver el comentario en el primer test
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                // realizamos la petición DELETE para borrar una tarea,
+                // se devuelve el estado HTTP que se devuelve es OK,
+
+                String urlDelete = "/tareas/" + tareaLavarCocheId.toString();
+
+                this.mockMvc.perform(delete(urlDelete))
+                                .andExpect(status().isOk());
+
+                // y cuando se pide un listado de tareas del usuario, la tarea borrada ya no
+                // aparece.
+
+                String urlListado = "/usuarios/" + usuarioId + "/tareas";
+
+                this.mockMvc.perform(get(urlListado))
+                                .andExpect(content().string(
+                                                allOf(not(containsString("Lavar coche")),
+                                                                containsString("Renovar DNI"))));
+        }
+
+        @Test
+        public void editarTareaActualizaLaTarea() throws Exception {
+                // GIVEN
+                // Un usuario con dos tareas en la BD
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaLavarCocheId = ids.get("tareaId");
+
+                // Ver el comentario en el primer test
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                // realizamos una petición POST al endpoint para editar una tarea
+
+                String urlEditar = "/tareas/" + tareaLavarCocheId + "/editar";
+                String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
+
+                this.mockMvc.perform(post(urlEditar)
+                                .param("titulo", "Limpiar cristales coche"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlRedirect));
+
+                // Y si realizamos un listado de las tareas del usuario
+                // ha cambiado el título de la tarea modificada
+
+                String urlListado = "/usuarios/" + usuarioId + "/tareas";
+
+                this.mockMvc.perform(get(urlListado))
+                                .andExpect(content().string(containsString("Limpiar cristales coche")));
+        }
+
+        @Test
+        public void completarTareaActualizaLaTarea() throws Exception {
+                // GIVEN
+                // Un usuario con dos tareas en la BD
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaLavarCocheId = ids.get("tareaId");
+
+                // Ver el comentario en el primer test
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                // realizamos una petición POST al endpoint para completar una tarea
+
+                String urlCompletar = "/tareas/" + tareaLavarCocheId + "/completar";
+                String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
+
+                this.mockMvc.perform(post(urlCompletar))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlRedirect));
+
+                // Y si realizamos un listado de las tareas del usuario
+                // la tarea modificada aparece como completada
+
+                TareaData tareaBD = tareaService.findById(tareaLavarCocheId);
+                assertThat(tareaBD.isCompletada()).isTrue();
+        }
+
+        @Test
+        public void completarTareaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+                // GIVEN
+                // Una tarea pendiente y una sesión de otro usuario
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long tareaId = ids.get("tareaId");
+
+                UsuarioData otroUsuario = new UsuarioData();
+                otroUsuario.setEmail("otro@ua");
+                otroUsuario.setPassword("123");
+                otroUsuario = usuarioService.registrar(otroUsuario);
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
+
+                // WHEN, THEN
+                // El POST para completar una tarea ajena devuelve acceso no autorizado
+                this.mockMvc.perform(post("/tareas/" + tareaId + "/completar"))
+                                .andExpect(status().isUnauthorized());
+
+                // La tarea continúa pendiente en la base de datos
+                TareaData tareaBD = tareaService.findById(tareaId);
+                assertThat(tareaBD.isCompletada()).isFalse();
+        }
+
+        @Test
+        public void reabrirTareaActualizaLaTarea() throws Exception {
+                // GIVEN
+                // Una tarea completada y una sesión de su propietario
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                tareaService.completaTarea(usuarioId, tareaId);
+                assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                // El POST para reabrir la tarea redirige al listado del propietario
+                String urlReabrir = "/tareas/" + tareaId + "/reabrir";
+                String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
+
+                this.mockMvc.perform(post(urlReabrir))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlRedirect));
+
+                // Al consultar de nuevo la tarea en la BD, está pendiente
+                TareaData tareaBD = tareaService.findById(tareaId);
+                assertThat(tareaBD.isCompletada()).isFalse();
+        }
+
+        @Test
+        public void reabrirTareaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+                // GIVEN
+                // Una tarea completada y una sesión de otro usuario
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                tareaService.completaTarea(usuarioId, tareaId);
+                assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+
+                UsuarioData otroUsuario = new UsuarioData();
+                otroUsuario.setEmail("otro@ua");
+                otroUsuario.setPassword("123");
+                otroUsuario = usuarioService.registrar(otroUsuario);
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
+
+                // WHEN, THEN
+                // El POST para reabrir una tarea ajena devuelve acceso no autorizado
+                this.mockMvc.perform(post("/tareas/" + tareaId + "/reabrir"))
+                                .andExpect(status().isUnauthorized());
+
+                // La tarea continúa completada en la base de datos
+                TareaData tareaBD = tareaService.findById(tareaId);
+                assertThat(tareaBD.isCompletada()).isTrue();
+        }
+
+        @Test
+        public void listaTareasMuestraFormularioCompletar() throws Exception {
+                // GIVEN
+                // Una tarea pendiente y una sesión de su propietario
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                // El listado contiene un formulario POST para completar la tarea
+                String urlListado = "/usuarios/" + usuarioId + "/tareas";
+                String urlAction = "action=\"/tareas/" + tareaId + "/completar\"";
+
+                this.mockMvc.perform(get(urlListado))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string(allOf(
+                                                containsString("form method=\"post\""),
+                                                containsString(urlAction))));
+        }
+
+        @Test
+        public void listaTareasSeparaPendientesYCompletadas() throws Exception {
+                // GIVEN
+                // Un usuario con una tarea completada y otra pendiente
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                tareaService.completaTarea(usuarioId, tareaId);
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                // El listado incluye cada tarea únicamente en la lista de su estado
+                String urlListado = "/usuarios/" + usuarioId + "/tareas";
+
+                String html = this.mockMvc.perform(get(urlListado))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("listaTareas"))
+                                .andExpect(model().attribute("pendientes",
+                                                contains(hasProperty("titulo", is("Renovar DNI")))))
+                                .andExpect(model().attribute("completadas",
+                                                contains(hasProperty("titulo", is("Lavar coche")))))
+                                .andReturn().getResponse().getContentAsString();
+
+                // Cada apartado del HTML muestra únicamente las tareas de su estado
+                Matcher pendientes = Pattern.compile(
+                                "<section id=\"pendientes\">(.*?)</section>", Pattern.DOTALL).matcher(html);
+                assertThat(pendientes.find()).isTrue();
+                assertThat(pendientes.group(1))
+                                .contains("Pendientes", "Renovar DNI", "/completar")
+                                .doesNotContain("Lavar coche", "/reabrir");
+
+                // Extraemos desde el inicio de la sección completadas hasta el final de la
+                // página.
+                // Así evitamos el problema de la expresión regular al tener etiquetas <details>
+                // anidadas.
+                String bloqueCompletadas = html.substring(html.indexOf("<details id=\"completadas\">"));
+
+                assertThat(bloqueCompletadas)
+                                .containsPattern("<summary\\b[^>]*>Completadas</summary>")
+                                .contains("Completadas", "Lavar coche", "form method=\"post\"",
+                                                "action=\"/tareas/" + tareaId + "/reabrir\"", "Reabrir")
+                                .doesNotContain("Renovar DNI", "/completar");
+        }
+
+        @Test
+        public void busquedaWebFiltraTareasPorTitulo() throws Exception {
+                // GIVEN: usuario con "Lavar coche" y "Renovar DNI"
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN: buscamos "lAV"
+                String url = "/usuarios/" + usuarioId + "/tareas";
+
+                // THEN: solo aparece la tarea coincidente
+                this.mockMvc.perform(get(url).param("q", "lAV"))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string(allOf(
+                                                containsString("Lavar coche"),
+                                                not(containsString("Renovar DNI")))));
+        }
+
+        @Test
+        public void listadoMuestraBuscadorYMensajeSinCoincidencias() throws Exception {
+                // GIVEN: un usuario con dos tareas
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                String url = "/usuarios/" + usuarioId + "/tareas";
+
+                // WHEN: busca un texto que no coincide con ninguna tarea
+                // THEN: aparecen el formulario y el mensaje informativo
+                this.mockMvc.perform(get(url).param("q", "imposible"))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string(allOf(
+                                                containsString("name=\"q\""),
+                                                containsString("value=\"imposible\""),
+                                                containsString("Limpiar"),
+                                                containsString("No se encontraron tareas"),
+                                                not(containsString("Lavar coche")),
+                                                not(containsString("Renovar DNI")))));
+        }
+
+        @Test
+        public void busquedaVaciaMuestraTodasLasTareas() throws Exception {
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                                .param("q", "   "))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string(allOf(
+                                                containsString("Lavar coche"),
+                                                containsString("Renovar DNI"),
+                                                not(containsString("No se encontraron tareas")))));
+        }
+
+        @Test
+        public void busquedaRespetaUsuarioYEstadoCompletado() throws Exception {
+                // GIVEN: usuario con dos tareas, una completada
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+
+                tareaService.completaTarea(usuarioId, ids.get("tareaId"));
+
+                // Otro usuario tiene una tarea que también coincide
+                UsuarioData otro = new UsuarioData();
+                otro.setEmail("otro@ua");
+                otro.setPassword("123");
+                otro = usuarioService.registrar(otro);
+
+                tareaService.nuevaTareaUsuario(otro.getId(), "Lavar moto");
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN: el primer usuario busca "lav"
+                this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                                .param("q", "lav"))
+                                .andExpect(status().isOk())
+
+                                // THEN: su tarea aparece como completada
+                                .andExpect(model().attribute("pendientes", empty()))
+                                .andExpect(model().attribute("completadas",
+                                                contains(hasProperty("titulo", is("Lavar coche")))))
+
+                                // Nunca aparecen tareas ajenas ni otras sin coincidencia (quitamos los <td> del
+                                // test)
+                                .andExpect(content().string(allOf(
+                                                containsString("Lavar coche"),
+                                                not(containsString("Lavar moto")),
+                                                not(containsString("Renovar DNI")))));
+        }
 
 }
