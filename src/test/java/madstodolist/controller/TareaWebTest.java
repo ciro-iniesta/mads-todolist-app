@@ -375,5 +375,22 @@ public class TareaWebTest {
                         "action=\"/tareas/" + tareaId + "/reabrir\"", "Reabrir")
                 .doesNotContain("Renovar DNI", "/completar");
     }
+    
+    @Test
+    public void busquedaWebFiltraTareasPorTitulo() throws Exception {
+        // GIVEN: usuario con "Lavar coche" y "Renovar DNI"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
+        // WHEN: buscamos "lAV"
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        // THEN: solo aparece la tarea coincidente
+        this.mockMvc.perform(get(url).param("q", "lAV"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI"))
+                )));
+    }
 }
