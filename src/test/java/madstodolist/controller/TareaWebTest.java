@@ -306,4 +306,28 @@ public class TareaWebTest {
         TareaData tareaBD = tareaService.findById(tareaId);
         assertThat(tareaBD.isCompletada()).isTrue();
     }
+
+    @Test
+    public void listaTareasMuestraFormularioCompletar() throws Exception {
+        // GIVEN
+        // Una tarea pendiente y una sesión de su propietario
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // El listado contiene un formulario POST para completar la tarea
+        String urlListado = "/usuarios/" + usuarioId + "/tareas";
+        String urlAction = "action=\"/tareas/" + tareaId + "/completar\"";
+
+        this.mockMvc.perform(get(urlListado))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("form method=\"post\""),
+                        containsString(urlAction)
+                )));
+    }
+
 }

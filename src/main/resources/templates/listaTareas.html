@@ -30,6 +30,10 @@
                     <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"/>editar</a>
                         <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
                            th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                        <form method="post" th:action="@{/tareas/{id}/completar(id=${tarea.id})}"
+                              th:if="${!tarea.completada}" class="d-inline">
+                            <button class="btn btn-success btn-xs" type="submit">Completar</button>
+                        </form>
                     </td>
                 </tr>
                 </tbody>
