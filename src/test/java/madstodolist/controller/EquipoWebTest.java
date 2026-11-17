@@ -193,4 +193,20 @@ public class EquipoWebTest {
         EquipoData equipo = equipoService.findAllOrdenadoPorNombre().get(0);
         assertThat(equipo.getDescripcion()).isEqualTo("Equipo de desarrollo");
     }
+
+    @Test
+    public void crearEquipoConDescripcionLargaMuestraErrorYConservaDatos() throws Exception {
+        // GIVEN: usuario logueado y una descripción de 256 caracteres
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        String larga = new String(new char[256]).replace('\0', 'x');
+
+        // WHEN / THEN: vuelve al formulario con el error y los datos escritos
+        mockMvc.perform(post("/equipos/nuevo")
+                    .param("nombre", "Proyecto P1")
+                    .param("descripcion", larga))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formNuevoEquipo"))
+                .andExpect(model().attributeExists("error"))
+                .andExpect(model().attribute("descripcion", larga));
+    }
 }
