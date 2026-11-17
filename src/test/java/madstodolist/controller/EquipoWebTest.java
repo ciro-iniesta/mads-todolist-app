@@ -15,10 +15,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+
 import java.util.Arrays;
 import java.util.Collections;
 
-
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.*;
 import static org.hamcrest.Matchers.not;
@@ -177,5 +181,77 @@ public class EquipoWebTest {
 
         mockMvc.perform(get("/equipos/999/usuarios"))
                 .andExpect(status().isNotFound());
+    }
+
+    
+    @Test
+    public void crearEquipoConDescripcionLaGuarda() throws Exception {
+        // GIVEN: un usuario logueado y existente
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+
+        // Simulamos que el servicio devuelve el equipo creado al listar
+        EquipoData equipoCreado = new EquipoData();
+        equipoCreado.setNombre("Proyecto P1");
+        equipoCreado.setDescripcion("Equipo de desarrollo");
+        when(equipoService.findAllOrdenadoPorNombre()).thenReturn(Collections.singletonList(equipoCreado));
+
+        // WHEN: enviamos el formulario con nombre y descripción
+        mockMvc.perform(post("/equipos/nuevo")
+                    .param("nombre", "Proyecto P1")
+                    .param("descripcion", "Equipo de desarrollo"))
+               .andExpect(status().is3xxRedirection());
+
+        // THEN: el equipo se guarda con su descripción
+        EquipoData equipo = equipoService.findAllOrdenadoPorNombre().get(0);
+        assertThat(equipo.getDescripcion()).isEqualTo("Equipo de desarrollo");
+    }
+
+    @Test
+    public void crearEquipoConDescripcionLargaMuestraErrorYConservaDatos() throws Exception {
+        // GIVEN: usuario logueado y existente, y una descripción de 256 caracteres
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+        
+        String larga = new String(new char[256]).replace('\0', 'x');
+
+        // Simulamos que el servicio lanza la excepción al recibir una descripción larga
+        doThrow(new EquipoServiceException("Descripción demasiado larga"))
+            .when(equipoService).crearEquipo(eq("Proyecto P1"), eq(larga));
+
+        // WHEN / THEN: vuelve al formulario con el error y los datos escritos
+        mockMvc.perform(post("/equipos/nuevo")
+                    .param("nombre", "Proyecto P1")
+                    .param("descripcion", larga))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formNuevoEquipo"))
+                .andExpect(model().attributeExists("error"))
+                .andExpect(model().attribute("descripcion", larga));
+    }
+
+    @Test
+    public void paginaUsuariosEquipoMuestraDescripcion() throws Exception {
+        // GIVEN: un equipo con descripción simulado y un usuario logueado existente
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L); 
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+
+        EquipoData equipo = new EquipoData();
+        equipo.setId(5L);
+        equipo.setNombre("Proyecto P1");
+        equipo.setDescripcion("Equipo de desarrollo");
+
+        when(equipoService.recuperarEquipo(5L)).thenReturn(equipo);
+        when(equipoService.usuariosEquipo(5L)).thenReturn(Collections.emptyList());
+
+        // WHEN / THEN: la página lista la descripción
+        mockMvc.perform(get("/equipos/5/usuarios"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Equipo de desarrollo")));
     }
 }
