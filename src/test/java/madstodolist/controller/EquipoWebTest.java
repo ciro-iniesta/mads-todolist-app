@@ -178,4 +178,19 @@ public class EquipoWebTest {
         mockMvc.perform(get("/equipos/999/usuarios"))
                 .andExpect(status().isNotFound());
     }
+    @Test
+    public void crearEquipoConDescripcionLaGuarda() throws Exception {
+        // GIVEN: un usuario logueado
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+
+        // WHEN: enviamos el formulario con nombre y descripción
+        mockMvc.perform(post("/equipos/nuevo")
+                    .param("nombre", "Proyecto P1")
+                    .param("descripcion", "Equipo de desarrollo"))
+               .andExpect(status().is3xxRedirection());
+
+        // THEN: el equipo se guarda con su descripción
+        EquipoData equipo = equipoService.findAllOrdenadoPorNombre().get(0);
+        assertThat(equipo.getDescripcion()).isEqualTo("Equipo de desarrollo");
+    }
 }
