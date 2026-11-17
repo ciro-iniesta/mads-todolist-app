@@ -42,4 +42,24 @@ public class NotaService {
 
         return modelMapper.map(nota, NotaData.class);
     }
+
+    @Transactional
+    public NotaData modificarNota(Long idNota, Long idUsuario, String nuevoTexto) {
+
+        Nota nota = notaRepository.findById(idNota)
+                .orElseThrow(() -> new NotaServiceException("No existe la nota con id " + idNota));
+
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new NotaServiceException("No existe el usuario con id " + idUsuario));
+
+        // Comprobar autorización: solo el autor o un administrador pueden modificar
+        if (!nota.getAutor().getId().equals(usuario.getId()) && !usuario.isAdministrador()) {
+            throw new NotaServiceException("Usuario no autorizado para modificar esta nota");
+        }
+
+        nota.setTexto(nuevoTexto);
+        nota = notaRepository.save(nota);
+
+        return modelMapper.map(nota, NotaData.class);
+    }
 }

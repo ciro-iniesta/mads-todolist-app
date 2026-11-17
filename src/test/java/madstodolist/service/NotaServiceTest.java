@@ -10,6 +10,8 @@ import org.springframework.test.context.jdbc.Sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
 public class NotaServiceTest {
@@ -43,5 +45,46 @@ public class NotaServiceTest {
         assertThat(nuevaNota.getTexto()).isEqualTo("Revisar esto mañana");
         assertThat(nuevaNota.getTareaId()).isEqualTo(tarea.getId());
         assertThat(nuevaNota.getAutorId()).isEqualTo(usuarioNuevo.getId());
+    }
+
+    @Test
+    public void testModificarNotaAutorizacion() {
+        // GIVEN: Creamos autor, intruso y administrador sin reasignar variables
+        UsuarioData autorBase = new UsuarioData();
+        autorBase.setEmail("autor_mod@ua");
+        autorBase.setPassword("123");
+        UsuarioData autor = usuarioService.registrar(autorBase);
+
+        UsuarioData intrusoBase = new UsuarioData();
+        intrusoBase.setEmail("intruso@ua");
+        intrusoBase.setPassword("123");
+        UsuarioData intruso = usuarioService.registrar(intrusoBase);
+
+        UsuarioData adminBase = new UsuarioData();
+        adminBase.setEmail("admin_mod@ua");
+        adminBase.setPassword("123");
+        adminBase.setAdministrador(true);
+        UsuarioData admin = usuarioService.registrar(adminBase);
+
+        // Creamos la tarea y la nota original
+        TareaData tarea = tareaService.nuevaTareaUsuario(autor.getId(), "Tarea para modificar");
+        NotaData nota = notaService.nuevaNota(tarea.getId(), autor.getId(), "Texto original");
+
+        // WHEN: El autor modifica su propia nota (ÉXITO)
+        NotaData notaModificada = notaService.modificarNota(nota.getId(), autor.getId(), "Texto editado");
+
+        // THEN
+        assertThat(notaModificada.getTexto()).isEqualTo("Texto editado");
+
+        // WHEN / THEN: El intruso intenta modificar la nota y lanza excepción
+        assertThatThrownBy(() -> {
+            notaService.modificarNota(nota.getId(), intruso.getId(), "Hack");
+        }).isInstanceOf(NotaServiceException.class).hasMessageContaining("no autorizado");
+
+        // WHEN: El admin modifica la nota del autor (ÉXITO)
+        NotaData notaAdmin = notaService.modificarNota(nota.getId(), admin.getId(), "Editado por admin");
+
+        // THEN
+        assertThat(notaAdmin.getTexto()).isEqualTo("Editado por admin");
     }
 }
