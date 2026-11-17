@@ -416,4 +416,55 @@ public class TareaWebTest {
                 )));
     }
 
+    @Test
+    public void busquedaVaciaMuestraTodasLasTareas() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("q", "   "))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("<td>Lavar coche</td>"),
+                        containsString("<td>Renovar DNI</td>"),
+                        not(containsString("No se encontraron tareas"))
+                )));
+    }
+
+    @Test
+    public void busquedaRespetaUsuarioYEstadoCompletado() throws Exception {
+        // GIVEN: usuario con dos tareas, una completada
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        tareaService.completaTarea(usuarioId, ids.get("tareaId"));
+
+        // Otro usuario tiene una tarea que también coincide
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        otro = usuarioService.registrar(otro);
+
+        tareaService.nuevaTareaUsuario(otro.getId(), "Lavar moto");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN: el primer usuario busca "lav"
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("q", "lav"))
+                .andExpect(status().isOk())
+
+                // THEN: su tarea aparece como completada
+                .andExpect(model().attribute("pendientes", empty()))
+                .andExpect(model().attribute("completadas",
+                        contains(hasProperty("titulo", is("Lavar coche")))))
+
+                // Nunca aparecen tareas ajenas ni otras sin coincidencia
+                .andExpect(content().string(allOf(
+                        containsString("<td>Lavar coche</td>"),
+                        not(containsString("<td>Lavar moto</td>")),
+                        not(containsString("<td>Renovar DNI</td>"))
+                )));
+    }
+
 }
