@@ -32,14 +32,17 @@ public class EquipoService {
 
     @Transactional
     public EquipoData crearEquipo(String nombre) {
+        return crearEquipo(nombre, null);
+    }
+
+    @Transactional
+    public EquipoData crearEquipo(String nombre, String descripcion) {
         if (nombre == null || nombre.trim().isEmpty()) {
-            throw new EquipoServiceException(
-                    "El nombre del equipo no puede estar vacío");
+                throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
         }
-
         Equipo equipo = new Equipo(nombre);
+        equipo.setDescripcion(descripcion);
         equipoRepository.save(equipo);
-
         return modelMapper.map(equipo, EquipoData.class);
     }
 
