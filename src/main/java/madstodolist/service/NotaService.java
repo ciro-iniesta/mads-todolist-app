@@ -62,4 +62,30 @@ public class NotaService {
 
         return modelMapper.map(nota, NotaData.class);
     }
+
+    @Transactional(readOnly = true)
+    public NotaData findById(Long idNota) {
+        Nota nota = notaRepository.findById(idNota).orElse(null);
+        if (nota == null) {
+            return null;
+        }
+        return modelMapper.map(nota, NotaData.class);
+    }
+
+    @Transactional
+    public void borrarNota(Long idNota, Long idUsuario) {
+
+        Nota nota = notaRepository.findById(idNota)
+                .orElseThrow(() -> new NotaServiceException("No existe la nota con id " + idNota));
+
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new NotaServiceException("No existe el usuario con id " + idUsuario));
+
+        // Comprobar autorización: solo el autor o un administrador pueden borrar
+        if (!nota.getAutor().getId().equals(usuario.getId()) && !usuario.isAdministrador()) {
+            throw new NotaServiceException("Usuario no autorizado para borrar esta nota");
+        }
+
+        notaRepository.delete(nota);
+    }
 }

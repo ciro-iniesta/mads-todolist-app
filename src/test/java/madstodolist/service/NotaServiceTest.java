@@ -87,4 +87,47 @@ public class NotaServiceTest {
         // THEN
         assertThat(notaAdmin.getTexto()).isEqualTo("Editado por admin");
     }
+
+    @Test
+    public void testBorrarNotaAutorizacion() {
+        // GIVEN: Creamos autor, intruso y administrador
+        UsuarioData autorBase = new UsuarioData();
+        autorBase.setEmail("autor_borrado@ua");
+        autorBase.setPassword("123");
+        UsuarioData autor = usuarioService.registrar(autorBase);
+
+        UsuarioData intrusoBase = new UsuarioData();
+        intrusoBase.setEmail("intruso_borrado@ua");
+        intrusoBase.setPassword("123");
+        UsuarioData intruso = usuarioService.registrar(intrusoBase);
+
+        UsuarioData adminBase = new UsuarioData();
+        adminBase.setEmail("admin_borrado@ua");
+        adminBase.setPassword("123");
+        adminBase.setAdministrador(true);
+        UsuarioData admin = usuarioService.registrar(adminBase);
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(autor.getId(), "Tarea para borrar notas");
+        NotaData nota1 = notaService.nuevaNota(tarea.getId(), autor.getId(), "Nota a borrar por autor");
+        NotaData nota2 = notaService.nuevaNota(tarea.getId(), autor.getId(), "Nota a borrar por admin");
+
+        // WHEN / THEN: El intruso intenta borrar y lanza excepción
+        assertThatThrownBy(() -> {
+            notaService.borrarNota(nota1.getId(), intruso.getId());
+        }).isInstanceOf(NotaServiceException.class).hasMessageContaining("no autorizado");
+
+        // WHEN: El autor borra su propia nota (ÉXITO)
+        notaService.borrarNota(nota1.getId(), autor.getId());
+
+        // THEN: La nota ya no existe en la base de datos
+        NotaData notaBorrada = notaService.findById(nota1.getId());
+        assertThat(notaBorrada).isNull();
+
+        // WHEN: El admin borra la otra nota del autor (ÉXITO)
+        notaService.borrarNota(nota2.getId(), admin.getId());
+
+        // THEN: La nota 2 ya no existe
+        NotaData notaBorrada2 = notaService.findById(nota2.getId());
+        assertThat(notaBorrada2).isNull();
+    }
 }
