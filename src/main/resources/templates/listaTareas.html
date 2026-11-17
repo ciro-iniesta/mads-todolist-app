@@ -67,35 +67,38 @@
                         <td>
                             <strong th:text="${tarea.titulo}"></strong>
                         
-                            <div class="mt-2">
-                                <ul class="list-unstyled mb-1">
-                                    <li th:each="nota : ${tarea.notas}" class="mb-2 p-1 border rounded" style="background-color: #fcfcfc;">
+                            <details class="mt-2" style="cursor: pointer;">
+                                <summary class="text-muted small">Notas (<span th:text="${#lists.size(tarea.notas)}">0</span>)</summary>
                         
-                                        <div th:if="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
-                                            <form method="post" th:action="@{/notas/{id}/editar(id=${nota.id})}" class="d-inline">
-                                                <input type="text" name="texto" th:value="${nota.texto}"
-                                                    class="form-control form-control-sm d-inline" style="width: 70%" required>
-                                                <button type="submit" class="btn btn-sm btn-outline-primary py-0" title="Editar">✎</button>
-                                            </form>
-                                            <form method="post" th:action="@{/notas/{id}/borrar(id=${nota.id})}" class="d-inline">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Borrar"
-                                                    onclick="return confirm('¿Borrar nota?')">🗑</button>
-                                            </form>
-                                        </div>
+                                <div class="mt-2 pl-2 border-left">
+                                    <ul class="list-unstyled mb-1">
+                                        <li th:each="nota : ${tarea.notas}" class="mb-2 p-1 border rounded" style="background-color: #fcfcfc;">
                         
-                                        <div th:unless="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
-                                            <span class="text-muted" th:text="${nota.texto}" style="font-size: 0.9em;"></span>
-                                        </div>
+                                            <div th:if="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
+                                                <form method="post" th:action="@{/notas/{id}/editar(id=${nota.id})}" class="d-inline">
+                                                    <input type="text" name="texto" th:value="${nota.texto}"
+                                                        class="form-control form-control-sm d-inline" style="width: 70%" required>
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary py-0" title="Editar">✎</button>
+                                                </form>
+                                                <form method="post" th:action="@{/notas/{id}/borrar(id=${nota.id})}" class="d-inline">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Borrar">🗑</button>
+                                                </form>
+                                            </div>
                         
-                                    </li>
-                                </ul>
+                                            <div th:unless="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
+                                                <span class="text-muted" th:text="${nota.texto}" style="font-size: 0.9em;"></span>
+                                            </div>
                         
-                                <form method="post" th:action="@{/tareas/{id}/notas(id=${tarea.id})}" class="form-inline mt-1">
-                                    <input type="text" name="texto" class="form-control form-control-sm mr-1" placeholder="Añadir nota..."
-                                        style="width: 70%" required>
-                                    <button type="submit" class="btn btn-sm btn-secondary py-0">+</button>
-                                </form>
-                            </div>
+                                        </li>
+                                    </ul>
+                        
+                                    <form method="post" th:action="@{/tareas/{id}/notas(id=${tarea.id})}" class="form-inline mt-1">
+                                        <input type="text" name="texto" class="form-control form-control-sm mr-1" placeholder="Añadir nota..."
+                                            style="width: 70%" required>
+                                        <button type="submit" class="btn btn-sm btn-secondary py-0">+</button>
+                                    </form>
+                                </div>
+                            </details>
                         </td>
                         <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
                             <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
@@ -126,38 +129,38 @@
                         <td>
                             <strong th:text="${tarea.titulo}"></strong>
                         
-                            <div class="mt-2">
-                                <ul class="list-unstyled mb-1">
-                                    <li th:each="nota : ${tarea.notas}" class="mb-2 p-1 border rounded" style="background-color: #fcfcfc;">
+                            <details class="mt-2" style="cursor: pointer;">
+                                <summary class="text-muted small">Notas (<span th:text="${#lists.size(tarea.notas)}">0</span>)</summary>
                         
-                                        <!-- Modo edición (Solo autor o admin) -->
-                                        <div th:if="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
-                                            <form method="post" th:action="@{/notas/{id}/editar(id=${nota.id})}" class="d-inline">
-                                                <input type="text" name="texto" th:value="${nota.texto}"
-                                                    class="form-control form-control-sm d-inline" style="width: 70%" required>
-                                                <button type="submit" class="btn btn-sm btn-outline-primary py-0" title="Editar">✎</button>
-                                            </form>
-                                            <form method="post" th:action="@{/notas/{id}/borrar(id=${nota.id})}" class="d-inline">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Borrar"
-                                                    onclick="return confirm('¿Borrar nota?')">🗑</button>
-                                            </form>
-                                        </div>
+                                <div class="mt-2 pl-2 border-left">
+                                    <ul class="list-unstyled mb-1">
+                                        <li th:each="nota : ${tarea.notas}" class="mb-2 p-1 border rounded" style="background-color: #fcfcfc;">
                         
-                                        <!-- Modo lectura (Intrusos) -->
-                                        <div th:unless="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
-                                            <span class="text-muted" th:text="${nota.texto}" style="font-size: 0.9em;"></span>
-                                        </div>
+                                            <div th:if="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
+                                                <form method="post" th:action="@{/notas/{id}/editar(id=${nota.id})}" class="d-inline">
+                                                    <input type="text" name="texto" th:value="${nota.texto}"
+                                                        class="form-control form-control-sm d-inline" style="width: 70%" required>
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary py-0" title="Editar">✎</button>
+                                                </form>
+                                                <form method="post" th:action="@{/notas/{id}/borrar(id=${nota.id})}" class="d-inline">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Borrar">🗑</button>
+                                                </form>
+                                            </div>
+                    
+                                            <div th:unless="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
+                                                <span class="text-muted" th:text="${nota.texto}" style="font-size: 0.9em;"></span>
+                                            </div>
                         
-                                    </li>
-                                </ul>
+                                        </li>
+                                    </ul>
                         
-                                <!-- Formulario Añadir Nota -->
-                                <form method="post" th:action="@{/tareas/{id}/notas(id=${tarea.id})}" class="form-inline mt-1">
-                                    <input type="text" name="texto" class="form-control form-control-sm mr-1" placeholder="Añadir nota..."
-                                        style="width: 70%" required>
-                                    <button type="submit" class="btn btn-sm btn-secondary py-0">+</button>
-                                </form>
-                            </div>
+                                    <form method="post" th:action="@{/tareas/{id}/notas(id=${tarea.id})}" class="form-inline mt-1">
+                                        <input type="text" name="texto" class="form-control form-control-sm mr-1" placeholder="Añadir nota..."
+                                            style="width: 70%" required>
+                                        <button type="submit" class="btn btn-sm btn-secondary py-0">+</button>
+                                    </form>
+                                </div>
+                            </details>
                         </td>
                         <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
                             <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
