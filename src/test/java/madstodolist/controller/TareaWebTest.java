@@ -393,4 +393,27 @@ public class TareaWebTest {
                         not(containsString("Renovar DNI"))
                 )));
     }
+    
+    @Test
+    public void listadoMuestraBuscadorYMensajeSinCoincidencias() throws Exception {
+        // GIVEN: un usuario con dos tareas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        // WHEN: busca un texto que no coincide con ninguna tarea
+        // THEN: aparecen el formulario y el mensaje informativo
+        this.mockMvc.perform(get(url).param("q", "imposible"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("name=\"q\""),
+                        containsString("value=\"imposible\""),
+                        containsString("Limpiar"),
+                        containsString("No se encontraron tareas"),
+                        not(containsString("<td>Lavar coche</td>")),
+                        not(containsString("<td>Renovar DNI</td>"))
+                )));
+    }
+
 }
