@@ -60,8 +60,21 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public List<TareaData> buscarTareasUsuario(Long idUsuario, String texto) {
-        return allTareasUsuario(idUsuario);
+        List<TareaData> tareas = allTareasUsuario(idUsuario);
+
+        if (texto == null || texto.trim().isEmpty()) {
+            return tareas;
+        }
+
+        String filtro = texto.trim().toLowerCase(java.util.Locale.ROOT);
+
+        return tareas.stream()
+                .filter(tarea -> tarea.getTitulo()
+                        .toLowerCase(java.util.Locale.ROOT)
+                        .contains(filtro))
+                .collect(Collectors.toList());
     }
+
 
     @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
