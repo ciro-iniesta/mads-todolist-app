@@ -4,6 +4,8 @@ import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Objects;
+import java.util.Set;
+import java.util.HashSet;
 
 @Entity
 @Table(name = "tareas")
@@ -28,9 +30,13 @@ public class Tarea implements Serializable {
     @Column(nullable = false)
     private boolean completada = false; // Nuevo atributo para indicar si la tarea está completada
 
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Nota> notas = new HashSet<>();
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
-    public Tarea() {}
+    public Tarea() {
+    }
 
     // Al crear una tarea la asociamos automáticamente a un usuario
     public Tarea(Usuario usuario, String titulo) {
@@ -66,7 +72,7 @@ public class Tarea implements Serializable {
 
     public void setUsuario(Usuario usuario) {
         // Comprueba si el usuario ya está establecido
-        if(this.usuario != usuario) {
+        if (this.usuario != usuario) {
             this.usuario = usuario;
             // Añade la tarea a la lista de tareas del usuario
             usuario.addTarea(this);
@@ -81,10 +87,25 @@ public class Tarea implements Serializable {
         return completada;
     }
 
+    public Set<Nota> getNotas() {
+        return notas;
+    }
+
+    public void addNota(Nota nota) {
+        if (notas.contains(nota))
+            return;
+        notas.add(nota);
+        if (nota.getTarea() != this) {
+            nota.setTarea(this);
+        }
+    }
+
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
         Tarea tarea = (Tarea) o;
         if (id != null && tarea.id != null)
             // Si tenemos los ID, comparamos por ID
