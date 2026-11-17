@@ -138,6 +138,7 @@ public class EquipoController {
 
     @PostMapping("/equipos/nuevo")
     public String crearEquipo(@RequestParam("nombre") String nombre,
+                              @RequestParam(value = "descripcion", required = false) String descripcion,
                               Model model,
                               RedirectAttributes flash) {
 
@@ -154,7 +155,7 @@ public class EquipoController {
         }
 
         try {
-            equipoService.crearEquipo(nombre);
+            equipoService.crearEquipo(nombre, descripcion);
 
             flash.addFlashAttribute(
                     "mensaje", "Equipo creado correctamente");
