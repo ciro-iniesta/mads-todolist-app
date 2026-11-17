@@ -147,4 +147,27 @@ public class TareaServiceTest {
         assertThat(tareaService.usuarioContieneTarea(usuarioId,tareaId)).isTrue();
     }
 
+    @Test
+    public void testCompletarTarea() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // WHEN
+        // completamos la tarea correspondiente al identificador,
+
+        tareaService.completaTarea(usuarioId, tareaId);
+
+        // THEN
+        // al buscar por el identificador en la base de datos se devuelve la tarea completada
+
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isTrue();
+
+    }
+
 }
