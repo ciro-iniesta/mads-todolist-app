@@ -60,12 +60,12 @@ public class TareaController {
      }
 
     @GetMapping("/usuarios/{id}/tareas")
-    public String listadoTareas(@PathVariable(value="id") Long idUsuario, Model model, HttpSession session) {
+    public String listadoTareas(@PathVariable(value="id") Long idUsuario, @RequestParam(value = "q", required = false, defaultValue = "") String q, Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario);
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(idUsuario, q);
         List<TareaData> pendientes = tareas.stream()
                 .filter(tarea -> !tarea.isCompletada())
                 .collect(Collectors.toList());
@@ -76,6 +76,9 @@ public class TareaController {
         model.addAttribute("tareas", tareas);
         model.addAttribute("pendientes", pendientes);
         model.addAttribute("completadas", completadas);
+
+        model.addAttribute("q", q);
+        
         return "listaTareas";
     }
 
