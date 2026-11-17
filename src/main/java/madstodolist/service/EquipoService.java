@@ -40,6 +40,9 @@ public class EquipoService {
         if (nombre == null || nombre.trim().isEmpty()) {
                 throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
         }
+        if (descripcion != null && descripcion.length() > 255) {
+                throw new EquipoServiceException("La descripción no puede superar los 255 caracteres");
+        }
         Equipo equipo = new Equipo(nombre);
         equipo.setDescripcion(descripcion);
         equipoRepository.save(equipo);
