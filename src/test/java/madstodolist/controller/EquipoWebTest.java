@@ -209,4 +209,15 @@ public class EquipoWebTest {
                 .andExpect(model().attributeExists("error"))
                 .andExpect(model().attribute("descripcion", larga));
     }
+
+    @Test
+    public void paginaUsuariosEquipoMuestraDescripcion() throws Exception {
+        // GIVEN: un equipo con descripción y un usuario logueado
+        EquipoData equipo = equipoService.crearEquipo("Proyecto P1", "Equipo de desarrollo");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN / THEN: la página lista la descripción
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/usuarios"))
+        .andExpect(content().string(containsString("Equipo de desarrollo")));
+    }
 }
