@@ -1,0 +1,45 @@
+package madstodolist.service;
+
+import madstodolist.dto.NotaData;
+import madstodolist.model.Nota;
+import madstodolist.model.Tarea;
+import madstodolist.model.Usuario;
+import madstodolist.repository.NotaRepository;
+import madstodolist.repository.TareaRepository;
+import madstodolist.repository.UsuarioRepository;
+import org.modelmapper.ModelMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class NotaService {
+
+    Logger logger = LoggerFactory.getLogger(NotaService.class);
+
+    @Autowired
+    private NotaRepository notaRepository;
+    @Autowired
+    private TareaRepository tareaRepository;
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+    @Autowired
+    private ModelMapper modelMapper;
+
+    @Transactional
+    public NotaData nuevaNota(Long idTarea, Long idAutor, String texto) {
+
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new NotaServiceException("No existe la tarea con id " + idTarea));
+
+        Usuario autor = usuarioRepository.findById(idAutor)
+                .orElseThrow(() -> new NotaServiceException("No existe el usuario con id " + idAutor));
+
+        Nota nota = new Nota(texto, tarea, autor);
+        nota = notaRepository.save(nota);
+
+        return modelMapper.map(nota, NotaData.class);
+    }
+}
