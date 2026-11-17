@@ -45,6 +45,28 @@ public class EquipoServiceTest {
     }
 
     @Test
+    public void crearEquipoConDescripcion() {
+        // GIVEN: un nombre y una descripción
+        // WHEN: creamos el equipo con descripción
+        EquipoData equipo = equipoService.crearEquipo("Proyecto P1", "Equipo de desarrollo del proyecto");
+
+        // THEN: la descripción queda guardada y se recupera
+        assertThat(equipo.getId()).isNotNull();
+        EquipoData equipoBD = equipoService.recuperarEquipo(equipo.getId());
+        assertThat(equipoBD.getNombre()).isEqualTo("Proyecto P1");
+        assertThat(equipoBD.getDescripcion()).isEqualTo("Equipo de desarrollo del proyecto");
+    }
+
+    @Test
+    public void crearEquipoSinDescripcionDejaDescripcionVacia() {
+        // GIVEN / WHEN: creamos el equipo sin descripción
+        EquipoData equipo = equipoService.crearEquipo("Proyecto P2");
+
+        // THEN: la descripción es null
+        assertThat(equipo.getDescripcion()).isNull();
+    }
+
+    @Test
     public void listadoEquiposOrdenAlfabetico() {
         // GIVEN: dos equipos creados en orden inverso
         equipoService.crearEquipo("Proyecto BBB");
