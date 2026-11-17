@@ -375,7 +375,7 @@ public class TareaWebTest {
                         "action=\"/tareas/" + tareaId + "/reabrir\"", "Reabrir")
                 .doesNotContain("Renovar DNI", "/completar");
     }
-    
+
     @Test
     public void busquedaWebFiltraTareasPorTitulo() throws Exception {
         // GIVEN: usuario con "Lavar coche" y "Renovar DNI"
