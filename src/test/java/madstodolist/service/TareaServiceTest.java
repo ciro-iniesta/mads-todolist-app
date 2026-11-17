@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Hemos eliminado todos los @Transactional de los tests
 // y usado un script para limpiar la BD de test después de
@@ -195,5 +196,56 @@ public class TareaServiceTest {
         assertThat(tareaBDReabierta.isCompletada()).isFalse();
     }
 
+    @Test
+    public void testCompletarTareaDeOtroUsuario() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        UsuarioData usuarioNuevo = usuarioService.registrar(otroUsuario);
+        Long otroUsuarioId = usuarioNuevo.getId();
+
+        // WHEN
+        // intentamos completar la tarea correspondiente al identificador con otro usuario,
+
+        assertThatThrownBy(() -> tareaService.completaTarea(otroUsuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(tareaId).isCompletada()).isFalse();
+    }
+
+    @Test
+    public void testReabrirTareaDeOtroUsuario() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.completaTarea(usuarioId, tareaId);
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isTrue();
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        UsuarioData usuarioNuevo = usuarioService.registrar(otroUsuario);
+        Long otroUsuarioId = usuarioNuevo.getId();
+
+        // WHEN
+        // intentamos reabrir la tarea correspondiente al identificador con otro usuario,
+
+        assertThatThrownBy(() -> tareaService.reabreTarea(otroUsuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+    }
 
 }
