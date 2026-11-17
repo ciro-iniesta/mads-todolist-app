@@ -118,5 +118,31 @@ public class TareaController {
         tareaService.borraTarea(idTarea);
         return "";
     }
+
+    @PostMapping("/tareas/{id}/completar")
+    public String completarTarea(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        tareaService.completaTarea(managerUserSession.usuarioLogeado(), idTarea);
+        flash.addFlashAttribute("mensaje", "Tarea completada correctamente");
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    @PostMapping("/tareas/{id}/reabrir")
+    public String reabrirTarea(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        tareaService.reabreTarea(managerUserSession.usuarioLogeado(), idTarea);
+        flash.addFlashAttribute("mensaje", "Tarea reabierta correctamente");
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
 }
 

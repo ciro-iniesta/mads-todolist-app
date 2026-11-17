@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -199,5 +200,110 @@ public class TareaWebTest {
 
         this.mockMvc.perform(get(urlListado))
                 .andExpect(content().string(containsString("Limpiar cristales coche")));
+    }
+
+    @Test
+    public void completarTareaActualizaLaTarea() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas en la BD
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaLavarCocheId = ids.get("tareaId");
+
+        // Ver el comentario en el primer test
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // realizamos una petición POST al endpoint para completar una tarea
+
+        String urlCompletar = "/tareas/" + tareaLavarCocheId + "/completar";
+        String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(post(urlCompletar))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(urlRedirect));
+
+        // Y si realizamos un listado de las tareas del usuario
+        // la tarea modificada aparece como completada
+
+        TareaData tareaBD = tareaService.findById(tareaLavarCocheId);
+        assertThat(tareaBD.isCompletada()).isTrue();
+    }
+
+    @Test
+    public void completarTareaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+        // GIVEN
+        // Una tarea pendiente y una sesión de otro usuario
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        otroUsuario = usuarioService.registrar(otroUsuario);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
+
+        // WHEN, THEN
+        // El POST para completar una tarea ajena devuelve acceso no autorizado
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/completar"))
+                .andExpect(status().isUnauthorized());
+
+        // La tarea continúa pendiente en la base de datos
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isFalse();
+    }
+
+    @Test
+    public void reabrirTareaActualizaLaTarea() throws Exception {
+        // GIVEN
+        // Una tarea completada y una sesión de su propietario
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(usuarioId, tareaId);
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // El POST para reabrir la tarea redirige al listado del propietario
+        String urlReabrir = "/tareas/" + tareaId + "/reabrir";
+        String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(post(urlReabrir))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(urlRedirect));
+
+        // Al consultar de nuevo la tarea en la BD, está pendiente
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isFalse();
+    }
+
+    @Test
+    public void reabrirTareaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+        // GIVEN
+        // Una tarea completada y una sesión de otro usuario
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(usuarioId, tareaId);
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        otroUsuario = usuarioService.registrar(otroUsuario);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
+
+        // WHEN, THEN
+        // El POST para reabrir una tarea ajena devuelve acceso no autorizado
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/reabrir"))
+                .andExpect(status().isUnauthorized());
+
+        // La tarea continúa completada en la base de datos
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isTrue();
     }
 }
