@@ -393,7 +393,7 @@ public class TareaWebTest {
                         not(containsString("Renovar DNI"))
                 )));
     }
-    
+
     @Test
     public void listadoMuestraBuscadorYMensajeSinCoincidencias() throws Exception {
         // GIVEN: un usuario con dos tareas
