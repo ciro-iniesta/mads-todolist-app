@@ -15,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Controller
 public class TareaController {
@@ -65,8 +66,16 @@ public class TareaController {
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario);
+        List<TareaData> pendientes = tareas.stream()
+                .filter(tarea -> !tarea.isCompletada())
+                .collect(Collectors.toList());
+        List<TareaData> completadas = tareas.stream()
+                .filter(TareaData::isCompletada)
+                .collect(Collectors.toList());
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
+        model.addAttribute("pendientes", pendientes);
+        model.addAttribute("completadas", completadas);
         return "listaTareas";
     }
 

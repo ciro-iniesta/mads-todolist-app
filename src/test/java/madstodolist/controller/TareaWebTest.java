@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.hamcrest.Matchers.*;
 import static org.mockito.Mockito.when;
@@ -328,6 +330,50 @@ public class TareaWebTest {
                         containsString("form method=\"post\""),
                         containsString(urlAction)
                 )));
+    }
+
+
+    @Test
+    public void listaTareasSeparaPendientesYCompletadas() throws Exception {
+        // GIVEN
+        // Un usuario con una tarea completada y otra pendiente
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(usuarioId, tareaId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // El listado incluye cada tarea únicamente en la lista de su estado
+        String urlListado = "/usuarios/" + usuarioId + "/tareas";
+
+        String html = this.mockMvc.perform(get(urlListado))
+                .andExpect(status().isOk())
+                .andExpect(view().name("listaTareas"))
+                .andExpect(model().attribute("pendientes",
+                        contains(hasProperty("titulo", is("Renovar DNI")))))
+                .andExpect(model().attribute("completadas",
+                        contains(hasProperty("titulo", is("Lavar coche")))))
+                .andReturn().getResponse().getContentAsString();
+
+        // Cada apartado del HTML muestra únicamente las tareas de su estado
+        Matcher pendientes = Pattern.compile(
+                "<section id=\"pendientes\">(.*?)</section>", Pattern.DOTALL).matcher(html);
+        assertThat(pendientes.find()).isTrue();
+        assertThat(pendientes.group(1))
+                .contains("Pendientes", "Renovar DNI", "/completar")
+                .doesNotContain("Lavar coche", "/reabrir");
+
+        // El bloque plegable empieza cerrado: la etiqueta details no tiene open
+        Matcher completadas = Pattern.compile(
+                "<details id=\"completadas\">(.*?)</details>", Pattern.DOTALL).matcher(html);
+        assertThat(completadas.find()).isTrue();
+        assertThat(completadas.group(1))
+                .containsPattern("<summary\\b[^>]*>Completadas</summary>")
+                .contains("Completadas", "Lavar coche", "form method=\"post\"",
+                        "action=\"/tareas/" + tareaId + "/reabrir\"", "Reabrir")
+                .doesNotContain("Renovar DNI", "/completar");
     }
 
 }
