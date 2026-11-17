@@ -6,6 +6,7 @@ public class EquipoData {
 
     private Long id;
     private String nombre;
+    private String descripcion;
 
     public Long getId() {
         return id;
@@ -22,6 +23,14 @@ public class EquipoData {
     public void setNombre(String nombre) {
         this.nombre = nombre;
     }
+
+    public String getDescripcion() { 
+        return descripcion; 
+    }
+    
+    public void setDescripcion(String descripcion) { 
+        this.descripcion = descripcion; 
+    }  
 
     @Override
     public boolean equals(Object o) {

@@ -15,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Controller
 public class TareaController {
@@ -59,14 +60,25 @@ public class TareaController {
      }
 
     @GetMapping("/usuarios/{id}/tareas")
-    public String listadoTareas(@PathVariable(value="id") Long idUsuario, Model model, HttpSession session) {
+    public String listadoTareas(@PathVariable(value="id") Long idUsuario, @RequestParam(value = "q", required = false, defaultValue = "") String q, Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario);
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(idUsuario, q);
+        List<TareaData> pendientes = tareas.stream()
+                .filter(tarea -> !tarea.isCompletada())
+                .collect(Collectors.toList());
+        List<TareaData> completadas = tareas.stream()
+                .filter(TareaData::isCompletada)
+                .collect(Collectors.toList());
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
+        model.addAttribute("pendientes", pendientes);
+        model.addAttribute("completadas", completadas);
+
+        model.addAttribute("q", q);
+        
         return "listaTareas";
     }
 
@@ -117,6 +129,32 @@ public class TareaController {
 
         tareaService.borraTarea(idTarea);
         return "";
+    }
+
+    @PostMapping("/tareas/{id}/completar")
+    public String completarTarea(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        tareaService.completaTarea(managerUserSession.usuarioLogeado(), idTarea);
+        flash.addFlashAttribute("mensaje", "Tarea completada correctamente");
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    @PostMapping("/tareas/{id}/reabrir")
+    public String reabrirTarea(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        tareaService.reabreTarea(managerUserSession.usuarioLogeado(), idTarea);
+        flash.addFlashAttribute("mensaje", "Tarea reabierta correctamente");
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 }
 

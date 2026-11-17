@@ -59,6 +59,24 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public List<TareaData> buscarTareasUsuario(Long idUsuario, String texto) {
+        List<TareaData> tareas = allTareasUsuario(idUsuario);
+
+        if (texto == null || texto.trim().isEmpty()) {
+            return tareas;
+        }
+
+        String filtro = texto.trim().toLowerCase(java.util.Locale.ROOT);
+
+        return tareas.stream()
+                .filter(tarea -> tarea.getTitulo()
+                        .toLowerCase(java.util.Locale.ROOT)
+                        .contains(filtro))
+                .collect(Collectors.toList());
+    }
+
+
+    @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
@@ -96,5 +114,33 @@ public class TareaService {
             throw new TareaServiceException("No existe tarea o usuario id");
         }
         return usuario.getTareas().contains(tarea);
+    }
+
+    @Transactional
+    public void completaTarea(Long usuarioId, Long tareaId) {
+        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
+        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+        if (tarea == null || usuario == null) {
+            throw new TareaServiceException("No existe tarea o usuario id");
+        }
+        if (!usuario.getTareas().contains(tarea)) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+        tarea.setCompletada(true);
+        tareaRepository.save(tarea);
+    }
+
+    @Transactional
+    public void reabreTarea(Long usuarioId, Long tareaId) {
+        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
+        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+        if (tarea == null || usuario == null) {
+            throw new TareaServiceException("No existe tarea o usuario id");
+        }
+        if (!usuario.getTareas().contains(tarea)) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+        tarea.setCompletada(false);
+        tareaRepository.save(tarea);
     }
 }

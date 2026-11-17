@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Hemos eliminado todos los @Transactional de los tests
 // y usado un script para limpiar la BD de test después de
@@ -89,6 +90,23 @@ public class TareaServiceTest {
         assertThat(lavarCoche.getTitulo()).isEqualTo("Lavar coche");
     }
 
+
+    @Test
+    public void buscarTareasPorTituloFiltraParcialSinDistinguirMayusculas() {
+        // GIVEN: usuario con "Lavar coche" y "Renovar DNI"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos "lAV" (coincidencia parcial)
+        List<TareaData> resultado =
+                tareaService.buscarTareasUsuario(usuarioId, "lAV");
+
+        // THEN: solo aparece "Lavar coche"
+        assertThat(resultado)
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche");
+    }
+
+
     @Test
     public void testModificarTarea() {
         // GIVEN
@@ -145,6 +163,106 @@ public class TareaServiceTest {
         Long tareaId = ids.get("tareaId");
 
         assertThat(tareaService.usuarioContieneTarea(usuarioId,tareaId)).isTrue();
+    }
+
+    @Test
+    public void testCompletarTarea() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // WHEN
+        // completamos la tarea correspondiente al identificador,
+
+        tareaService.completaTarea(usuarioId, tareaId);
+
+        // THEN
+        // al buscar por el identificador en la base de datos se devuelve la tarea completada
+
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isTrue();
+
+    }
+
+    @Test
+    public void testReabrirTarea() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(usuarioId, tareaId);
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isTrue();
+
+        // WHEN
+        // reabrimos la tarea correspondiente al identificador,
+
+        tareaService.reabreTarea(usuarioId, tareaId);
+
+        // THEN
+        // al buscar por el identificador en la base de datos se devuelve la tarea reabierta
+
+        TareaData tareaBDReabierta = tareaService.findById(tareaId);
+        assertThat(tareaBDReabierta.isCompletada()).isFalse();
+    }
+
+    @Test
+    public void testCompletarTareaDeOtroUsuario() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        UsuarioData usuarioNuevo = usuarioService.registrar(otroUsuario);
+        Long otroUsuarioId = usuarioNuevo.getId();
+
+        // WHEN
+        // intentamos completar la tarea correspondiente al identificador con otro usuario,
+
+        assertThatThrownBy(() -> tareaService.completaTarea(otroUsuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(tareaId).isCompletada()).isFalse();
+    }
+
+    @Test
+    public void testReabrirTareaDeOtroUsuario() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.completaTarea(usuarioId, tareaId);
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.isCompletada()).isTrue();
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        UsuarioData usuarioNuevo = usuarioService.registrar(otroUsuario);
+        Long otroUsuarioId = usuarioNuevo.getId();
+
+        // WHEN
+        // intentamos reabrir la tarea correspondiente al identificador con otro usuario,
+
+        assertThatThrownBy(() -> tareaService.reabreTarea(otroUsuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
     }
 
 }

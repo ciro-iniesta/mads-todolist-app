@@ -132,12 +132,14 @@ public class EquipoController {
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("nombre", "");
+        model.addAttribute("descripcion", "");
 
         return "formNuevoEquipo";
     }
 
     @PostMapping("/equipos/nuevo")
     public String crearEquipo(@RequestParam("nombre") String nombre,
+                              @RequestParam(value = "descripcion", required = false) String descripcion,
                               Model model,
                               RedirectAttributes flash) {
 
@@ -154,7 +156,7 @@ public class EquipoController {
         }
 
         try {
-            equipoService.crearEquipo(nombre);
+            equipoService.crearEquipo(nombre, descripcion);
 
             flash.addFlashAttribute(
                     "mensaje", "Equipo creado correctamente");
@@ -164,6 +166,7 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             model.addAttribute("usuario", usuario);
             model.addAttribute("nombre", nombre);
+            model.addAttribute("descripcion", descripcion);
             model.addAttribute("error", e.getMessage());
 
             return "formNuevoEquipo";

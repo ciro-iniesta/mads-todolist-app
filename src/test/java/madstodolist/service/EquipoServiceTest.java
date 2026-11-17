@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
@@ -42,6 +43,51 @@ public class EquipoServiceTest {
         // THEN: tiene el nombre correcto
         assertThat(equipoBD).isNotNull();
         assertThat(equipoBD.getNombre()).isEqualTo("Proyecto 1");
+    }
+
+    @Test
+    public void crearEquipoConDescripcion() {
+        // GIVEN: un nombre y una descripción
+        // WHEN: creamos el equipo con descripción
+        EquipoData equipo = equipoService.crearEquipo("Proyecto P1", "Equipo de desarrollo del proyecto");
+
+        // THEN: la descripción queda guardada y se recupera
+        assertThat(equipo.getId()).isNotNull();
+        EquipoData equipoBD = equipoService.recuperarEquipo(equipo.getId());
+        assertThat(equipoBD.getNombre()).isEqualTo("Proyecto P1");
+        assertThat(equipoBD.getDescripcion()).isEqualTo("Equipo de desarrollo del proyecto");
+    }
+
+    @Test
+    public void crearEquipoSinDescripcionDejaDescripcionVacia() {
+        // GIVEN / WHEN: creamos el equipo sin descripción
+        EquipoData equipo = equipoService.crearEquipo("Proyecto P2");
+
+        // THEN: la descripción es null
+        assertThat(equipo.getDescripcion()).isNull();
+    }
+
+    @Test
+    public void crearEquipoRechazaDescripcionDemasiadoLarga() {
+        // GIVEN: una descripción de 256 caracteres
+        String descripcionLarga = new String(new char[256]).replace('\0', 'x');
+
+        // WHEN / THEN: se rechaza con un mensaje que menciona la descripción
+        EquipoServiceException ex = assertThrows(EquipoServiceException.class,
+             () -> equipoService.crearEquipo("Proyecto P1", descripcionLarga));
+        assertThat(ex.getMessage()).contains("descripción");
+    }
+
+    @Test
+    public void crearEquipoAceptaDescripcionDeLongitudMaxima() {
+        // GIVEN: una descripción de exactamente 255 caracteres
+        String descripcionLimite = new String(new char[255]).replace('\0', 'x');
+
+        // WHEN: creamos el equipo
+        EquipoData equipo = equipoService.crearEquipo("Proyecto P1", descripcionLimite);
+
+        // THEN: se guarda completa
+        assertThat(equipoService.recuperarEquipo(equipo.getId()).getDescripcion()).hasSize(255);
     }
 
     @Test

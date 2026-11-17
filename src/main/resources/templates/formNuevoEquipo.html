@@ -28,6 +28,11 @@
                        maxlength="120"
                        required />
             </div>
+            <div class="form-group">
+                <label for="descripcion">Descripción (opcional)</label>
+                <textarea class="form-control" id="descripcion" name="descripcion"
+                    maxlength="255" th:text="${descripcion}"></textarea>
+            </div>
 
             <button type="submit" class="btn btn-primary">
                 Crear

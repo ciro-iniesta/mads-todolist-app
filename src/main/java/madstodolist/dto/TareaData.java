@@ -2,6 +2,8 @@ package madstodolist.dto;
 
 import java.io.Serializable;
 import java.util.Objects;
+import java.util.List;
+import java.util.ArrayList;
 
 // Data Transfer Object para la clase Tarea
 public class TareaData implements Serializable {
@@ -10,7 +12,9 @@ public class TareaData implements Serializable {
 
     private Long id;
     private String titulo;
-    private Long usuarioId;  // Esta es la ID del usuario asociado
+    private Long usuarioId; // Esta es la ID del usuario asociado
+    private boolean completada;
+    private List<NotaData> notas = new ArrayList<>();
 
     // Getters y setters
 
@@ -38,13 +42,31 @@ public class TareaData implements Serializable {
         this.usuarioId = usuarioId;
     }
 
+    public boolean isCompletada() {
+        return completada;
+    }
+
+    public void setCompletada(boolean completada) {
+        this.completada = completada;
+    }
+
+    public List<NotaData> getNotas() {
+        return notas;
+    }
+
+    public void setNotas(List<NotaData> notas) {
+        this.notas = notas;
+    }
+
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof TareaData)) return false;
+        if (this == o)
+            return true;
+        if (!(o instanceof TareaData))
+            return false;
         TareaData tareaData = (TareaData) o;
         return Objects.equals(id, tareaData.id);
     }
