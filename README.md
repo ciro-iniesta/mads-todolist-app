@@ -54,6 +54,32 @@ docker compose stop
 
 No utilizar `docker compose down -v` si se quiere conservar el volumen PostgreSQL.
 
+## Imagen Docker oficial — versión 1.3.0
+
+La imagen Docker de la aplicación ToDoList 1.3.0 está publicada en Docker Hub:
+
+**[Ver imagen en Docker Hub](## Imagen Docker oficial — versión 1.3.0
+
+La imagen Docker de la aplicación ToDoList 1.3.0 está publicada en Docker Hub:
+
+**[Ver imagen en Docker Hub]([https://hub.docker.com/r/ciroiniesta05/mads-todolist-app/tags](https://hub.docker.com/layers/ciroiniesta05/mads-todolist-app/1.3.0/images/sha256-5944e2c6e4db8360ac69af52d7ab0ac9fce2eb13142525c9b793e47da1875b73?utm_source=chatgpt.com))**
+
+Para descargarla:
+
+```bash
+docker pull ciroiniesta05/mads-todolist-app:1.3.0
+```
+
+La imagen contiene la aplicación Spring Boot 1.3.0. Para ejecutarla es necesario configurar una base de datos PostgreSQL 13 y las variables de entorno correspondientes al perfil `postgres-prod`.)**
+
+Para descargarla:
+
+```bash
+docker pull ciroiniesta05/mads-todolist-app:1.3.0
+```
+
+La imagen contiene la aplicación Spring Boot 1.3.0. Para ejecutarla es necesario configurar una base de datos PostgreSQL 13 y las variables de entorno correspondientes al perfil `postgres-prod`.
+
 ## Producción y migración de datos
 
 La versión 1.3.0 utiliza el perfil `postgres-prod`, configurado con `spring.jpa.hibernate.ddl-auto=validate`. **Este perfil no crea ni actualiza tablas**: primero debe existir el esquema 1.3.0. En una actualización de una base 1.2.0 se restaura su copia de seguridad y se aplica `sql/schema-1.2.0-1.3.0.sql`.
