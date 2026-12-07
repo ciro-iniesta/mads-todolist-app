@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
+import madstodolist.model.Prioridad;
+import java.time.LocalDate;
 
 import java.util.Collections;
 import java.util.List;
@@ -32,15 +34,24 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, null, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea,
+                                       LocalDate fechaLimite, Prioridad prioridad) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
         }
         Tarea tarea = new Tarea(usuario, tituloTarea);
+        tarea.setFechaLimite(fechaLimite);
+        tarea.setPrioridad(prioridad);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
+
 
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuario(Long idUsuario) {
