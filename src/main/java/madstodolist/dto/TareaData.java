@@ -81,6 +81,16 @@ public class TareaData implements Serializable {
         this.notas = notas;
     }
 
+    // Una tarea está vencida si está pendiente y su fecha límite ya ha pasado
+    public boolean isVencidaEn(LocalDate hoy) {
+        return !completada && fechaLimite != null && fechaLimite.isBefore(hoy);
+    }
+
+    public boolean isVencida() {
+        return isVencidaEn(LocalDate.now());
+    }
+
+
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)
 
