@@ -108,6 +108,22 @@ public class TareaService {
     }
 
     @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo,
+                                   LocalDate nuevaFechaLimite, Prioridad nuevaPrioridad) {
+        logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        tarea.setTitulo(nuevoTitulo);
+        tarea.setFechaLimite(nuevaFechaLimite);
+        tarea.setPrioridad(nuevaPrioridad);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+
+    @Transactional
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);

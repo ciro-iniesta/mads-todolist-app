@@ -300,5 +300,34 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaLimite()).isNull();
         assertThat(tareaBD.getPrioridad()).isEqualTo(Prioridad.MEDIA);
     }
+    @Test
+    public void modificarTareaCambiaFechaLimiteYPrioridad() {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica 5",
+                LocalDate.of(2026, 12, 13), Prioridad.ALTA);
 
+        // WHEN
+        tareaService.modificaTarea(tarea.getId(), "Entregar práctica 5",
+                LocalDate.of(2026, 12, 20), Prioridad.BAJA);
+
+        // THEN
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getFechaLimite()).isEqualTo(LocalDate.of(2026, 12, 20));
+        assertThat(tareaBD.getPrioridad()).isEqualTo(Prioridad.BAJA);
+    }
+
+    @Test
+    public void modificarTareaPuedeQuitarLaFechaLimite() {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica 5",
+                LocalDate.of(2026, 12, 13), Prioridad.ALTA);
+
+        // WHEN
+        tareaService.modificaTarea(tarea.getId(), "Entregar práctica 5", null, Prioridad.ALTA);
+
+        // THEN
+        assertThat(tareaService.findById(tarea.getId()).getFechaLimite()).isNull();
+    }
 }
