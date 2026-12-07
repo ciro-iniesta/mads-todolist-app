@@ -1,5 +1,7 @@
 package madstodolist.controller;
 
+import java.time.LocalDate;
+import madstodolist.model.Prioridad;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
@@ -464,4 +466,92 @@ public class TareaWebTest {
                                                 not(containsString("Renovar DNI")))));
         }
 
+
+        //
+        // HU011 · Fecha límite y prioridad
+        //
+
+        @Test
+        public void postNuevaTareaConFechaYPrioridadSeMuestraEnElListado() throws Exception {
+                // GIVEN
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN
+                // creamos una tarea indicando fecha límite y prioridad
+                String urlPost = "/usuarios/" + usuarioId + "/tareas/nueva";
+                this.mockMvc.perform(post(urlPost)
+                                .param("titulo", "Entregar práctica 5")
+                                .param("fechaLimite", "2099-12-13")
+                                .param("prioridad", "ALTA"))
+                                .andExpect(status().is3xxRedirection());
+
+                // THEN
+                // el listado muestra su fecha (dd/MM/yyyy) y su prioridad
+                this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                                .andExpect(content().string(allOf(
+                                                containsString("Entregar práctica 5"),
+                                                containsString("13/12/2099"),
+                                                containsString("Alta"))));
+        }
+
+        @Test
+        public void formularioNuevaTareaTieneFechaLimiteYPrioridad() throws Exception {
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                                .andExpect(content().string(allOf(
+                                                containsString("name=\"fechaLimite\""),
+                                                containsString("name=\"prioridad\""))));
+        }
+
+        @Test
+        public void editarTareaCambiaFechaLimiteYPrioridad() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN
+                this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                                .param("titulo", "Lavar coche")
+                                .param("fechaLimite", "2099-01-31")
+                                .param("prioridad", "BAJA"))
+                                .andExpect(status().is3xxRedirection());
+
+                // THEN
+                TareaData tarea = tareaService.findById(tareaId);
+                assertThat(tarea.getFechaLimite()).isEqualTo(LocalDate.of(2099, 1, 31));
+                assertThat(tarea.getPrioridad()).isEqualTo(Prioridad.BAJA);
+        }
+
+        @Test
+        public void unaTareaPendienteConFechaPasadaApareceComoVencida() throws Exception {
+                // GIVEN
+                // una tarea pendiente cuya fecha límite fue ayer
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+                tareaService.nuevaTareaUsuario(usuarioId, "Pagar matrícula",
+                                LocalDate.now().minusDays(1), Prioridad.ALTA);
+
+                // WHEN, THEN
+                this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                                .andExpect(content().string(containsString("Vencida")));
+        }
+
+        @Test
+        public void unaTareaCompletadaConFechaPasadaNoApareceComoVencida() throws Exception {
+                // GIVEN
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+                TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Pagar matrícula",
+                                LocalDate.now().minusDays(1), Prioridad.ALTA);
+                tareaService.completaTarea(usuarioId, tarea.getId());
+
+                // WHEN, THEN
+                this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                                .andExpect(content().string(not(containsString("Vencida"))));
+        }
 }

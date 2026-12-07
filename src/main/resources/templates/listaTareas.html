@@ -58,6 +58,8 @@
                     <tr>
                         <th>Id</th>
                         <th>Tarea</th>
+                        <th>Fecha límite</th>
+                        <th>Prioridad</th>
                         <th>Acción</th>
                     </tr>
                     </thead>
@@ -100,6 +102,11 @@
                                 </div>
                             </details>
                         </td>
+                        <td th:classappend="${tarea.vencida} ? 'text-danger font-weight-bold'">
+                            <span th:text="${tarea.fechaLimite != null} ? ${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')} : '—'"></span>
+                            <span class="badge badge-danger" th:if="${tarea.vencida}">Vencida</span>
+                        </td>
+                        <td th:text="${tarea.prioridad.etiqueta}"></td>
                         <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
                             <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
                                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
@@ -120,6 +127,8 @@
                     <tr>
                         <th>Id</th>
                         <th>Tarea</th>
+                        <th>Fecha límite</th>
+                        <th>Prioridad</th>
                         <th>Acción</th>
                     </tr>
                     </thead>
@@ -162,6 +171,11 @@
                                 </div>
                             </details>
                         </td>
+                        <td th:classappend="${tarea.vencida} ? 'text-danger font-weight-bold'">
+                            <span th:text="${tarea.fechaLimite != null} ? ${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')} : '—'"></span>
+                            <span class="badge badge-danger" th:if="${tarea.vencida}">Vencida</span>
+                        </td>
+                        <td th:text="${tarea.prioridad.etiqueta}"></td>
                         <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
                             <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
                                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
