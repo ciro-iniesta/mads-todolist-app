@@ -6,6 +6,7 @@ import java.io.Serializable;
 import java.util.Objects;
 import java.util.Set;
 import java.util.HashSet;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "tareas")
@@ -29,6 +30,14 @@ public class Tarea implements Serializable {
 
     @Column(nullable = false)
     private boolean completada = false; // Nuevo atributo para indicar si la tarea está completada
+
+    @Column(name = "fecha_limite")
+    private LocalDate fechaLimite; // Opcional: null si la tarea no tiene fecha límite
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Prioridad prioridad = Prioridad.MEDIA;
 
     @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Nota> notas = new HashSet<>();
@@ -86,6 +95,24 @@ public class Tarea implements Serializable {
     public boolean isCompletada() {
         return completada;
     }
+
+    public LocalDate getFechaLimite() {
+        return fechaLimite;
+    }
+
+    public void setFechaLimite(LocalDate fechaLimite) {
+        this.fechaLimite = fechaLimite;
+    }
+
+    public Prioridad getPrioridad() {
+        return prioridad;
+    }
+
+    public void setPrioridad(Prioridad prioridad) {
+        // Si no se indica prioridad, se queda en Media
+        this.prioridad = prioridad == null ? Prioridad.MEDIA : prioridad;
+    }
+
 
     public Set<Nota> getNotas() {
         return notas;

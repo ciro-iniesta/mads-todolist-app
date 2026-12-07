@@ -14,6 +14,9 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import madstodolist.model.Prioridad;
+import java.time.LocalDate;
+
 // Hemos eliminado todos los @Transactional de los tests
 // y usado un script para limpiar la BD de test después de
 // cada test
@@ -265,4 +268,66 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
     }
 
+    //
+    // 019 · Fecha límite y prioridad
+    //
+
+    @Test
+    public void nuevaTareaConFechaLimiteYPrioridad() {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica 5",
+                LocalDate.of(2026, 12, 13), Prioridad.ALTA);
+
+        // THEN
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getFechaLimite()).isEqualTo(LocalDate.of(2026, 12, 13));
+        assertThat(tareaBD.getPrioridad()).isEqualTo(Prioridad.ALTA);
+    }
+
+    @Test
+    public void nuevaTareaSinFechaNiPrioridadSeGuardaSinFechaYConPrioridadMedia() {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Leer apuntes", null, null);
+
+        // THEN
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getFechaLimite()).isNull();
+        assertThat(tareaBD.getPrioridad()).isEqualTo(Prioridad.MEDIA);
+    }
+    @Test
+    public void modificarTareaCambiaFechaLimiteYPrioridad() {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica 5",
+                LocalDate.of(2026, 12, 13), Prioridad.ALTA);
+
+        // WHEN
+        tareaService.modificaTarea(tarea.getId(), "Entregar práctica 5",
+                LocalDate.of(2026, 12, 20), Prioridad.BAJA);
+
+        // THEN
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getFechaLimite()).isEqualTo(LocalDate.of(2026, 12, 20));
+        assertThat(tareaBD.getPrioridad()).isEqualTo(Prioridad.BAJA);
+    }
+
+    @Test
+    public void modificarTareaPuedeQuitarLaFechaLimite() {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica 5",
+                LocalDate.of(2026, 12, 13), Prioridad.ALTA);
+
+        // WHEN
+        tareaService.modificaTarea(tarea.getId(), "Entregar práctica 5", null, Prioridad.ALTA);
+
+        // THEN
+        assertThat(tareaService.findById(tarea.getId()).getFechaLimite()).isNull();
+    }
 }

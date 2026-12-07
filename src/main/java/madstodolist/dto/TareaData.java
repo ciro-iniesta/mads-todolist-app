@@ -4,6 +4,10 @@ import java.io.Serializable;
 import java.util.Objects;
 import java.util.List;
 import java.util.ArrayList;
+import madstodolist.model.Prioridad;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
+
 
 // Data Transfer Object para la clase Tarea
 public class TareaData implements Serializable {
@@ -14,6 +18,9 @@ public class TareaData implements Serializable {
     private String titulo;
     private Long usuarioId; // Esta es la ID del usuario asociado
     private boolean completada;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) // el <input type="date"> envía yyyy-MM-dd
+    private LocalDate fechaLimite;
+    private Prioridad prioridad = Prioridad.MEDIA;
     private List<NotaData> notas = new ArrayList<>();
 
     // Getters y setters
@@ -50,6 +57,22 @@ public class TareaData implements Serializable {
         this.completada = completada;
     }
 
+    public LocalDate getFechaLimite() {
+        return fechaLimite;
+    }
+
+    public void setFechaLimite(LocalDate fechaLimite) {
+        this.fechaLimite = fechaLimite;
+    }
+
+    public Prioridad getPrioridad() {
+        return prioridad;
+    }
+
+    public void setPrioridad(Prioridad prioridad) {
+        this.prioridad = prioridad;
+    }
+
     public List<NotaData> getNotas() {
         return notas;
     }
@@ -57,6 +80,16 @@ public class TareaData implements Serializable {
     public void setNotas(List<NotaData> notas) {
         this.notas = notas;
     }
+
+    // Una tarea está vencida si está pendiente y su fecha límite ya ha pasado
+    public boolean isVencidaEn(LocalDate hoy) {
+        return !completada && fechaLimite != null && fechaLimite.isBefore(hoy);
+    }
+
+    public boolean isVencida() {
+        return isVencidaEn(LocalDate.now());
+    }
+
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)

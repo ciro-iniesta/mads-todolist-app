@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
+import madstodolist.model.Prioridad;
+import java.time.LocalDate;
 
 import java.util.Collections;
 import java.util.List;
@@ -32,15 +34,24 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, null, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea,
+                                       LocalDate fechaLimite, Prioridad prioridad) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
         }
         Tarea tarea = new Tarea(usuario, tituloTarea);
+        tarea.setFechaLimite(fechaLimite);
+        tarea.setPrioridad(prioridad);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
+
 
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuario(Long idUsuario) {
@@ -95,6 +106,22 @@ public class TareaService {
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo,
+                                   LocalDate nuevaFechaLimite, Prioridad nuevaPrioridad) {
+        logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        tarea.setTitulo(nuevoTitulo);
+        tarea.setFechaLimite(nuevaFechaLimite);
+        tarea.setPrioridad(nuevaPrioridad);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
 
     @Transactional
     public void borraTarea(Long idTarea) {

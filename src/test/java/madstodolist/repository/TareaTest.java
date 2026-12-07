@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
+import madstodolist.model.Prioridad;
+import java.time.LocalDate;
 
 import java.util.Set;
 
@@ -244,5 +246,37 @@ public class TareaTest {
 
         Tarea tareaBD = tareaRepository.findById(tareaId).orElse(null);
         assertThat(tareaBD.getTitulo()).isEqualTo(tarea.getTitulo());
+    }
+
+    /* 019 Fecha Limite y prioridad en lass tareas */
+    @Test
+    public void unaTareaNuevaNoTieneFechaLimiteYTienePrioridadMedia() {
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        assertThat(tarea.getFechaLimite()).isNull();
+        assertThat(tarea.getPrioridad()).isEqualTo(Prioridad.MEDIA);
+    }
+
+    @Test
+    @Transactional
+    public void guardarTareaConFechaLimiteYPrioridadEnBaseDatos() {
+        // GIVEN
+        // Un usuario en la BD y una tarea suya con fecha límite y prioridad alta
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Entregar práctica 5");
+        tarea.setFechaLimite(LocalDate.of(2026, 12, 13));
+        tarea.setPrioridad(Prioridad.ALTA);
+
+        // WHEN
+        tareaRepository.save(tarea);
+
+        // THEN
+        // al recuperarla de la BD conserva la fecha y la prioridad
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getFechaLimite()).isEqualTo(LocalDate.of(2026, 12, 13));
+        assertThat(tareaBD.getPrioridad()).isEqualTo(Prioridad.ALTA);
     }
 }
