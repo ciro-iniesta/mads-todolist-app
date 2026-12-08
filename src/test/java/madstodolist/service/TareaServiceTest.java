@@ -717,6 +717,78 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void seleccionarTareaInexistenteLanzaExcepcion() {
+
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(usuarioId, -1L))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("No existe tarea o usuario id");
+        assertThat(tareaService.allTareasUsuario(usuarioId)).hasSize(2);
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+
+    }
+
+    @Test
+    public void seleccionarConUsuarioInexistenteNoModificaTarea() {
+
+        // GIVEN
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(-1L, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("No existe tarea o usuario id");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
+
+    }
+
+    @Test
+    public void quitarTareaInexistenteLanzaExcepcion() {
+
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> tareaService.quitarDeMiDia(usuarioId, -1L))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("No existe tarea o usuario id");
+        assertThat(tareaService.allTareasUsuario(usuarioId)).hasSize(2);
+
+    }
+
+    @Test
+    public void quitarConUsuarioInexistenteConservaSeleccion() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(ids.get("usuarioId"), tareaId);
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> tareaService.quitarDeMiDia(-1L, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("No existe tarea o usuario id");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isEqualTo(HOY);
+
+    }
+
+    @Test
+    public void listarMiDiaConUsuarioInexistenteLanzaExcepcion() {
+
+        // GIVEN
+        addUsuarioTareasBD();
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> tareaService.tareasMiDia(-1L))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("no existe");
+
+    }
+
+    @Test
     public void listarMiDiaIncluyeSoloTareasSeleccionadas() {
         // GIVEN
         Map<String, Long> ids = addUsuarioTareasBD();
