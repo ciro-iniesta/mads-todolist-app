@@ -7,3 +7,15 @@ ALTER TABLE public.tareas
 
 ALTER TABLE public.tareas
     ADD COLUMN prioridad character varying(10) NOT NULL DEFAULT 'MEDIA';
+
+
+-- 029 · Verificación de cuenta con código por correo.
+-- Los usuarios que ya existían quedan verificados (DEFAULT true) y pueden seguir entrando.
+ALTER TABLE public.usuarios
+    ADD COLUMN verificado boolean NOT NULL DEFAULT true;
+
+ALTER TABLE public.usuarios
+    ADD COLUMN codigo_verificacion character varying(6);
+
+ALTER TABLE public.usuarios
+    ADD COLUMN codigo_verificacion_expira timestamp without time zone;
