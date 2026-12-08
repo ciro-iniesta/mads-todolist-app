@@ -106,6 +106,7 @@ public class Tarea implements Serializable {
 
     public LocalDate getFechaMiDia() { return  fechaMiDia; }
 
+    public void setFechaMiDia(LocalDate fechaMiDia) { this.fechaMiDia = fechaMiDia; }
 
     public Prioridad getPrioridad() {
         return prioridad;

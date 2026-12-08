@@ -10,6 +10,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 import madstodolist.model.Prioridad;
+
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import java.time.LocalDate;
 
 import java.util.Set;
@@ -25,6 +28,9 @@ public class TareaTest {
 
     @Autowired
     TareaRepository tareaRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     //
     // Tests modelo Tarea en memoria, sin la conexión con la BD
@@ -287,6 +293,28 @@ public class TareaTest {
         Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
 
         assertThat(tarea.getFechaMiDia()).isNull();
+    }
+
+    @Test
+    @Transactional
+    public void guardarYRecuperarFechaMiDia() {
+        // GIVEN
+        // Un usuario en la BD y una tarea suya con fecha Mi Día
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Entregar práctica 5");
+        tarea.setFechaMiDia(LocalDate.of(2026, 12, 8));
+
+        // WHEN
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+
+        // THEN
+        // al recuperarla de la BD conserva la fecha Mi Día
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getFechaMiDia()).isEqualTo(LocalDate.of(2026, 12, 8));
+
     }
 
 }
