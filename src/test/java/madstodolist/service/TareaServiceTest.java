@@ -525,6 +525,118 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void listarMiDiaVacioSinSelecciones() {
+
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN / THEN
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+
+    }
+
+    @Test
+    public void listarMiDiaExcluyeTareasDeOtroUsuario() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        tareaService.añadirAMiDia(ids.get("usuarioId"), ids.get("tareaId"));
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro-dia@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+        TareaData tareaAjena = tareaService.nuevaTareaUsuario(otroId, "Tarea ajena");
+        tareaService.añadirAMiDia(otroId, tareaAjena.getId());
+
+        // WHEN / THEN
+        assertThat(tareaService.tareasMiDia(ids.get("usuarioId")))
+                .extracting(TareaData::getId).containsExactly(ids.get("tareaId"));
+        assertThat(tareaService.tareasMiDia(otroId))
+                .extracting(TareaData::getId).containsExactly(tareaAjena.getId());
+
+    }
+
+    @Test
+    public void listarMiDiaConservaCompletadasDeHoy() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+
+        // WHEN
+        tareaService.completaTarea(usuarioId, tareaId);
+
+        // THEN
+        List<TareaData> tareas = tareaService.tareasMiDia(usuarioId);
+        assertThat(tareas).extracting(TareaData::getId).containsExactly(tareaId);
+        assertThat(tareas.get(0).isCompletada()).isTrue();
+        assertThat(tareas.get(0).getFechaMiDia()).isEqualTo(HOY);
+
+    }
+
+    @Test
+    public void alCambiarDeDiaNoAparecenPendientesNiCompletadasDeAyer() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long pendienteId = ids.get("tareaId");
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Terminar informe");
+        tareaService.añadirAMiDia(usuarioId, pendienteId);
+        tareaService.añadirAMiDia(usuarioId, completada.getId());
+        tareaService.completaTarea(usuarioId, completada.getId());
+        assertThat(tareaService.tareasMiDia(usuarioId)).hasSize(2);
+
+        // WHEN
+        fijarFecha(HOY.plusDays(1));
+
+        // THEN
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+        assertThat(tareaService.findById(pendienteId).getFechaMiDia()).isEqualTo(HOY);
+        assertThat(tareaService.findById(pendienteId).isCompletada()).isFalse();
+        assertThat(tareaService.findById(completada.getId()).isCompletada()).isTrue();
+        assertThat(tareaService.allTareasUsuario(usuarioId)).hasSize(3);
+
+    }
+
+    @Test
+    public void volverASeleccionarPendienteDeAyer() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        fijarFecha(HOY.plusDays(1));
+
+        // WHEN
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+
+        // THEN
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isEqualTo(HOY.plusDays(1));
+        assertThat(tareaService.tareasMiDia(usuarioId))
+                .extracting(TareaData::getId).containsExactly(tareaId);
+
+    }
+
+    @Test
+    public void listarMiDiaExcluyeFechasFuturas() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Tarea tarea = tareaRepository.findById(ids.get("tareaId")).orElse(null);
+        assertThat(tarea).isNotNull();
+        tarea.setFechaMiDia(HOY.plusDays(1));
+        tareaRepository.save(tarea);
+
+        // WHEN / THEN
+        assertThat(tareaService.tareasMiDia(ids.get("usuarioId"))).isEmpty();
+
+    }
+
+    @Test
     public void listarMiDiaIncluyeSoloTareasSeleccionadas() {
         // GIVEN
         Map<String, Long> ids = addUsuarioTareasBD();
