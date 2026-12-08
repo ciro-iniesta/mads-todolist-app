@@ -84,4 +84,93 @@ public class VerificacionServiceTest {
                 .isInstanceOf(UsuarioServiceException.class);
         verify(envioCorreo, never()).enviarCodigoVerificacion(anyString(), anyString());
     }
+
+    //
+    // verificar(): COS 2, 3 y 4
+    //
+
+    private String codigoActual(Long id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(IllegalStateException::new)
+                .getCodigoVerificacion();
+    }
+
+    // Un código distinto del real (si por casualidad el real es 000000, usamos 111111).
+    private String codigoDistintoDe(String codigo) {
+        return codigo.equals("000000") ? "111111" : "000000";
+    }
+
+    @Test
+    public void verificarConCodigoCorrectoMarcaLaCuentaComoVerificada() {
+        // GIVEN un usuario con verificación iniciada a las 12:00
+        Long id = registrarUsuario("nuevo@ua.es");
+        verificacionService.iniciarVerificacion(id, AHORA);
+        String codigo = codigoActual(id);
+
+        // WHEN introduce el código correcto a las 12:10
+        VerificacionService.ResultadoVerificacion resultado =
+                verificacionService.verificar(id, codigo, AHORA.plusMinutes(10));
+
+        // THEN la cuenta queda verificada y el código ya no se guarda
+        assertThat(resultado).isEqualTo(VerificacionService.ResultadoVerificacion.OK);
+        Usuario usuario = usuarioRepository.findById(id).orElseThrow(IllegalStateException::new);
+        assertThat(usuario.isVerificado()).isTrue();
+        assertThat(usuario.getCodigoVerificacion()).isNull();
+        assertThat(usuario.getCodigoVerificacionExpira()).isNull();
+    }
+
+    @Test
+    public void verificarConCodigoIncorrectoNoVerificaLaCuenta() {
+        // GIVEN un usuario con verificación iniciada
+        Long id = registrarUsuario("nuevo@ua.es");
+        verificacionService.iniciarVerificacion(id, AHORA);
+        String codigo = codigoActual(id);
+
+        // WHEN introduce un código que no es el suyo
+        VerificacionService.ResultadoVerificacion resultado =
+                verificacionService.verificar(id, codigoDistintoDe(codigo), AHORA.plusMinutes(1));
+
+        // THEN se rechaza, sigue sin verificar y conserva su código
+        assertThat(resultado).isEqualTo(VerificacionService.ResultadoVerificacion.INCORRECTO);
+        Usuario usuario = usuarioRepository.findById(id).orElseThrow(IllegalStateException::new);
+        assertThat(usuario.isVerificado()).isFalse();
+        assertThat(usuario.getCodigoVerificacion()).isEqualTo(codigo);
+    }
+
+    @Test
+    public void verificarConCodigoDeHaceMasDe15MinutosDevuelveCaducado() {
+        // GIVEN un código generado a las 12:00
+        Long id = registrarUsuario("nuevo@ua.es");
+        verificacionService.iniciarVerificacion(id, AHORA);
+        String codigo = codigoActual(id);
+
+        // WHEN se introduce bien, pero a las 12:16
+        VerificacionService.ResultadoVerificacion resultado =
+                verificacionService.verificar(id, codigo, AHORA.plusMinutes(16));
+
+        // THEN está caducado y la cuenta sigue sin verificar
+        assertThat(resultado).isEqualTo(VerificacionService.ResultadoVerificacion.CADUCADO);
+        assertThat(usuarioRepository.findById(id).orElseThrow(IllegalStateException::new)
+                .isVerificado()).isFalse();
+    }
+
+    @Test
+    public void elCodigoSigueSiendoValidoJustoALos15Minutos() {
+        // GIVEN un código generado a las 12:00
+        Long id = registrarUsuario("nuevo@ua.es");
+        verificacionService.iniciarVerificacion(id, AHORA);
+
+        // WHEN se introduce a las 12:15 en punto (caso límite)
+        VerificacionService.ResultadoVerificacion resultado =
+                verificacionService.verificar(id, codigoActual(id), AHORA.plusMinutes(15));
+
+        // THEN todavía es válido: solo caduca "pasados" 15 minutos
+        assertThat(resultado).isEqualTo(VerificacionService.ResultadoVerificacion.OK);
+    }
+
+    @Test
+    public void verificarUsuarioInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> verificacionService.verificar(999L, "123456", AHORA))
+                .isInstanceOf(UsuarioServiceException.class);
+    }
 }
