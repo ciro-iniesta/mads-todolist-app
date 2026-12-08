@@ -637,6 +637,86 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void quitarTareaCompletadaConservaSuEstado() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        tareaService.completaTarea(usuarioId, tareaId);
+
+        // WHEN
+        tareaService.quitarDeMiDia(usuarioId, tareaId);
+
+        // THEN
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea).isNotNull();
+        assertThat(tarea.getFechaMiDia()).isNull();
+        assertThat(tarea.isCompletada()).isTrue();
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+        assertThat(tareaService.allTareasUsuario(usuarioId)).contains(tarea);
+
+    }
+
+    @Test
+    public void seleccionarMiDiaConservaFechaLimite() {
+
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        LocalDate plazo = HOY.plusDays(5);
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe",
+                plazo, Prioridad.ALTA);
+
+        // WHEN
+        tareaService.añadirAMiDia(usuarioId, tarea.getId());
+
+        // THEN
+        TareaData guardada = tareaService.findById(tarea.getId());
+        assertThat(guardada.getFechaMiDia()).isEqualTo(HOY);
+        assertThat(guardada.getFechaLimite()).isEqualTo(plazo);
+        assertThat(guardada.getPrioridad()).isEqualTo(Prioridad.ALTA);
+
+    }
+
+    @Test
+    public void quitarDeMiDiaConservaFechaLimite() {
+
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        LocalDate plazo = HOY.plusDays(5);
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe",
+                plazo, Prioridad.ALTA);
+        tareaService.añadirAMiDia(usuarioId, tarea.getId());
+
+        // WHEN
+        tareaService.quitarDeMiDia(usuarioId, tarea.getId());
+
+        // THEN
+        TareaData guardada = tareaService.findById(tarea.getId());
+        assertThat(guardada.getFechaMiDia()).isNull();
+        assertThat(guardada.getFechaLimite()).isEqualTo(plazo);
+        assertThat(guardada.getPrioridad()).isEqualTo(Prioridad.ALTA);
+
+    }
+
+    @Test
+    public void seleccionarYQuitarMiDiaConservaAusenciaDeFechaLimite() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // WHEN / THEN
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        assertThat(tareaService.findById(tareaId).getFechaLimite()).isNull();
+        tareaService.quitarDeMiDia(usuarioId, tareaId);
+        assertThat(tareaService.findById(tareaId).getFechaLimite()).isNull();
+
+    }
+
+    @Test
     public void listarMiDiaIncluyeSoloTareasSeleccionadas() {
         // GIVEN
         Map<String, Long> ids = addUsuarioTareasBD();
