@@ -2,6 +2,8 @@ package madstodolist.service;
 
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Tarea;
+import madstodolist.repository.TareaRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,6 +33,10 @@ public class TareaServiceTest {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    TareaRepository tareaRepository;
+
 
     // Método para inicializar los datos de prueba en la BD
     // Devuelve un mapa con los identificadores del usuario y de la primera tarea añadida
@@ -330,4 +336,25 @@ public class TareaServiceTest {
         // THEN
         assertThat(tareaService.findById(tarea.getId()).getFechaLimite()).isNull();
     }
+
+    @Test
+    public void recuperarTareaIncluyendoFechaMiDia() {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica 5",
+                LocalDate.of(2026, 12, 13), Prioridad.ALTA);
+        Tarea tareaEntidad = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaEntidad).isNotNull();
+        tareaEntidad.setFechaMiDia(LocalDate.of(2026, 12, 8));
+        tareaRepository.save(tareaEntidad);
+
+        // WHEN
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+
+        // THEN
+        assertThat(tareaBD.getFechaMiDia()).isEqualTo(LocalDate.of(2026, 12, 8));
+    }
+
+
+
 }
