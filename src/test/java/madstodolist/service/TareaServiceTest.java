@@ -504,4 +504,19 @@ public class TareaServiceTest {
 
     }
 
+    @Test
+    public void listarMiDiaIncluyeSoloTareasSeleccionadas() {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+
+        // WHEN
+        List<TareaData> tareas = tareaService.tareasMiDia(usuarioId);
+
+        // THEN
+        assertThat(tareas).extracting(TareaData::getId).containsExactly(tareaId);
+    }
+
 }

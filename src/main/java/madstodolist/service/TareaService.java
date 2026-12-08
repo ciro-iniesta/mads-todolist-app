@@ -88,6 +88,14 @@ public class TareaService {
 
 
     @Transactional(readOnly = true)
+    public List<TareaData> tareasMiDia(Long usuarioId) {
+        LocalDate hoy = LocalDate.now();
+        return allTareasUsuario(usuarioId).stream()
+                .filter(tarea -> hoy.equals(tarea.getFechaMiDia()))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
