@@ -279,4 +279,14 @@ public class TareaTest {
         assertThat(tareaBD.getFechaLimite()).isEqualTo(LocalDate.of(2026, 12, 13));
         assertThat(tareaBD.getPrioridad()).isEqualTo(Prioridad.ALTA);
     }
+
+    @Test
+    public void unaTareaNuevaNoTieneFechaMiDia() {
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        assertThat(tarea.getFechaMiDia()).isNull();
+    }
+
 }
