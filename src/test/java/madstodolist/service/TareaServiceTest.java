@@ -476,4 +476,32 @@ public class TareaServiceTest {
         assertThat(tareaService.allTareasUsuario(usuarioId)).contains(tareaBD);
     }
 
+    @Test
+    public void quitarTareaAjenaDeMiDiaLanzaExcepcion() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        LocalDate fechaSeleccionada = tareaService.findById(tareaId).getFechaMiDia();
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        UsuarioData usuarioNuevo = usuarioService.registrar(otroUsuario);
+        Long otroUsuarioId = usuarioNuevo.getId();
+
+        // WHEN
+        // intentamos quitar la tarea correspondiente al identificador con otro usuario,
+
+        assertThatThrownBy(() -> tareaService.quitarDeMiDia(otroUsuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isEqualTo(fechaSeleccionada);
+
+    }
+
 }
