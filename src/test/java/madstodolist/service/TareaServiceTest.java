@@ -378,6 +378,29 @@ public class TareaServiceTest {
 
     }
 
+    @Test
+    public void añadirTareaAjenaAMiDiaLanzaExcepcion() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        UsuarioData usuarioNuevo = usuarioService.registrar(otroUsuario);
+        Long otroUsuarioId = usuarioNuevo.getId();
+
+        // WHEN
+        // intentamos añadir la tarea correspondiente al identificador con otro usuario,
+
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(otroUsuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
+    }
 
 
 }
