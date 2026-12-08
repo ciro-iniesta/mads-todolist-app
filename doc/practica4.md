@@ -108,3 +108,35 @@ La aplicación estuvo disponible en `http://localhost:8086`. El perfil `postgres
 6. Enseñar el tag/GitHub Release `1.3.0` y la imagen de Docker Hub.
 
 **Nota:** no eliminar contenedores ni volúmenes del entorno de demostración antes de la evaluación. La versión final del documento debe reflejar el resultado de los PR y publicaciones realmente completados.
+
+## Ampliación para 1.4.0: servicio de «Mi día» (#30 y #34)
+
+Esta ampliación corresponde a la capa de servicio y persistencia de #34. La interfaz se desarrolla en #35, desde `develop` después de integrar el servicio mediante un PR revisado. Los resultados de la release 1.3.0 descritos anteriormente se mantienen como registro histórico.
+
+### Persistencia y operaciones
+
+`Tarea.fechaMiDia` es un `LocalDate` opcional, persistido por JPA en la columna `tareas.fecha_mi_dia`. `TareaData` expone el mismo atributo y ModelMapper lo copia al recuperar la tarea. La ausencia de fecha representa una tarea sin selección.
+
+| Método de `TareaService` | Comportamiento |
+| --- | --- |
+| `añadirAMiDia(usuarioId, tareaId)` | Comprueba existencia y propietario; rechaza tareas completadas o ya seleccionadas para hoy. Guarda la fecha de hoy. |
+| `quitarDeMiDia(usuarioId, tareaId)` | Comprueba existencia y propietario y asigna `null` a la selección, conservando la tarea y su estado. |
+| `tareasMiDia(usuarioId)` | Consulta las tareas del usuario y devuelve las seleccionadas para hoy, incluidas las completadas durante el día. Rechaza usuarios inexistentes. |
+
+Las escrituras son transaccionales y el listado usa `@Transactional(readOnly = true)`. Ninguna operación modifica la fecha límite ni la prioridad. No se necesita un borrado nocturno: al cambiar el día, las selecciones anteriores quedan fuera del filtro y las tareas permanecen en la lista normal. Una pendiente de ayer puede volver a seleccionarse.
+
+### Reloj y pruebas
+
+`ClockConfig` proporciona un `Clock.systemDefaultZone()` y el servicio obtiene hoy con `LocalDate.now(clock)`. Al añadir se calcula la fecha una sola vez. Esta refactorización permite controlar el tiempo en pruebas sin cambiar el comportamiento de producción. La zona de producción es la del sistema; las pruebas fijan explícitamente `Europe/Madrid`.
+
+`TareaServiceTest` sustituye el reloj con `@MockBean` y lo restablece antes de cada test al 9 de diciembre de 2026. Para comprobar el cambio de día adelanta ese reloj. Se mantiene la limpieza con `@Sql`, los bloques GIVEN/WHEN/THEN y los tests de servicio sin `@Transactional`, comprobando los resultados con nuevas lecturas.
+
+El listado se desarrolló con un ciclo rojo-verde: primero falló la compilación por la ausencia de `tareasMiDia()` y después pasó con la consulta mínima. La refactorización del reloj se verificó con las pruebas en verde y se guardó en un commit separado. Las pruebas siguientes se añadieron y ejecutaron una a una como regresión: listado vacío, aislamiento por usuario, completadas de hoy, cambio de día, nueva selección de pendientes de ayer, exclusión de fechas futuras, conservación de plazos y estado y rechazo de identificadores inexistentes. No se atribuye una fase roja a comportamientos que ya estaban implementados.
+
+Verificación final del 09/12/2026, ejecutada en WSL con `./mvnw test`: **195 tests, 0 fallos, 0 errores y 0 omitidos**, `BUILD SUCCESS`. Usa H2 en memoria; este resultado no acredita una migración PostgreSQL ni la futura interfaz de #35.
+
+### Coordinación de la migración
+
+La release objetivo de estas issues es 1.4.0, aunque el `pom.xml` consultado todavía declara 1.3.0. Ya existe `sql/schema-1.3.0-1.4.0.sql`, con los cambios de fecha límite y prioridad. Antes de desplegar «Mi día», se debe coordinar con la release la incorporación de una columna `fecha_mi_dia DATE` que admita `NULL`. Las tareas preexistentes deben quedar con selección nula, conservando sus datos y plazos.
+
+Este trabajo no modifica el script existente ni ejecuta migraciones. Queda pendiente comprobar el esquema real de origen y el estado de aplicación del script, preparar la migración correspondiente y probarla sobre una base PostgreSQL separada restaurada desde una copia. Se debe verificar conservación de datos y arranque con `postgres-prod` y `ddl-auto=validate`. El esquema anterior, sin la nueva columna, no basta para validar esta entidad. No se deben modificar ni eliminar las bases o los volúmenes existentes para esta comprobación.
