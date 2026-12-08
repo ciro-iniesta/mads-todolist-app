@@ -188,17 +188,33 @@ public class TareaService {
         Equipo equipo = equipoRepository.findById(equipoId)
                 .orElseThrow(() -> new TareaServiceException("Equipo no encontrado"));
 
-        boolean esMiembro = equipo.getUsuarios().contains(usuario) || usuario.getEquipos().contains(equipo);
-        if (!esMiembro) {
+        if (!equipo.getUsuarios().contains(usuario)) {
             throw new TareaServiceException("El usuario no pertenece al equipo");
         }
 
         Tarea tarea = new Tarea(usuario, titulo);
         tarea.setEquipo(equipo);
         tareaRepository.save(tarea);
-
         TareaData tareaData = modelMapper.map(tarea, TareaData.class);
-        tareaData.setEquipoId(equipo.getId());
         return tareaData;
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasEquipo(Long equipoId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException(
+                        "El equipo " + equipoId + " no existe al listar tareas"));
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException(
+                        "Usuario " + usuarioId + " no existe al listar tareas del equipo"));
+
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new TareaServiceException(
+                    "El usuario " + usuarioId + " no pertenece al equipo " + equipoId);
+        }
+
+        return tareaRepository.findByEquipoIdOrderByIdAsc(equipoId).stream()
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .collect(Collectors.toList());
     }
 }
