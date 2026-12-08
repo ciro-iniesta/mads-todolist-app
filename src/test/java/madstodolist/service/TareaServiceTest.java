@@ -414,4 +414,36 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Tarea válida"))
                 .isInstanceOf(TareaServiceException.class);
     }
+
+    @Test
+    public void allTareasEquipoDevuelveLasTareasDelEquipoOrdenadas() {
+        // GIVEN: un equipo con dos miembros y dos tareas de equipo
+        Long anaId = registrarUsuario("ana@ua");
+        Long luisId = registrarUsuario("luis@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        TareaData tarea1 = tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar la demo");
+        TareaData tarea2 = tareaService.nuevaTareaEquipo(equipoId, luisId, "Revisar la memoria");
+
+        // WHEN: un miembro lista las tareas del equipo
+        List<TareaData> tareas = tareaService.allTareasEquipo(equipoId, luisId);
+
+        // THEN: ve las dos, ordenadas por id
+        assertThat(tareas).containsExactly(tarea1, tarea2);
+    }
+
+    @Test
+    public void allTareasEquipoRechazaAUnUsuarioQueNoEsMiembro() {
+        // GIVEN: un equipo con una tarea y un usuario que no pertenece a él
+        Long anaId = registrarUsuario("ana@ua");
+        Long noMiembroId = registrarUsuario("noMiembro@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar la demo");
+
+        // WHEN / THEN: no puede listar las tareas del equipo
+        assertThatThrownBy(() -> tareaService.allTareasEquipo(equipoId, noMiembroId))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }
