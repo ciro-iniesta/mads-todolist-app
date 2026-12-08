@@ -1,0 +1,373 @@
+/* ==========================================================================
+   ToDoList · estilos propios (sobre Bootstrap 4)
+   --------------------------------------------------------------------------
+   1. Variables de diseño (colores, radios, sombras): reutilizables en toda
+      la app. Cambiar aquí el color principal lo cambia en todas partes.
+   2. Pantallas de acceso (login, registro, verificación): todo va bajo
+      .auth-page, así no afecta al resto de páginas.
+   ========================================================================== */
+
+/* 1. Variables de diseño ------------------------------------------------- */
+:root {
+    --color-primario: #4f46e5;          /* índigo */
+    --color-primario-oscuro: #4338ca;
+    --color-primario-suave: #eef2ff;
+    --color-acento: #7c3aed;            /* violeta, para degradados */
+    --color-texto: #1e293b;
+    --color-texto-suave: #64748b;
+    --color-borde: #e2e8f0;
+    --color-fondo: #f8fafc;
+    --color-exito: #059669;
+    --color-exito-suave: #ecfdf5;
+    --color-error: #dc2626;
+    --color-error-suave: #fef2f2;
+
+    --radio-sm: 8px;
+    --radio: 12px;
+    --radio-lg: 20px;
+
+    --sombra-sm: 0 1px 2px rgba(15, 23, 42, .06);
+    --sombra: 0 10px 30px -10px rgba(15, 23, 42, .18);
+    --sombra-lg: 0 25px 60px -15px rgba(49, 46, 129, .35);
+
+    --fuente: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+              Arial, "Noto Sans", sans-serif;
+}
+
+body {
+    font-family: var(--fuente);
+    color: var(--color-texto);
+}
+
+/* 2. Pantallas de acceso -------------------------------------------------- */
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    /* Fondo: degradado suave con dos "manchas" de color difuminadas */
+    background:
+        radial-gradient(circle at 15% 20%, rgba(124, 58, 237, .18), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(79, 70, 229, .20), transparent 45%),
+        linear-gradient(135deg, #f5f3ff 0%, #eef2ff 50%, #f8fafc 100%);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border-radius: var(--radio-lg);
+    box-shadow: var(--sombra-lg);
+    padding: 2.5rem 2.25rem 2rem;
+    animation: aparecer .35s ease-out;
+}
+
+.auth-card--ancha {
+    max-width: 480px;
+}
+
+@keyframes aparecer {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Marca: icono + nombre de la app */
+.auth-marca {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--color-texto);
+    margin-bottom: 1.75rem;
+    text-decoration: none;
+}
+
+.auth-marca:hover {
+    color: var(--color-texto);
+    text-decoration: none;
+}
+
+.auth-marca__icono {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 6px 16px -6px rgba(79, 70, 229, .7);
+}
+
+.auth-titulo {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin-bottom: .35rem;
+}
+
+.auth-subtitulo {
+    color: var(--color-texto-suave);
+    margin-bottom: 1.75rem;
+}
+
+/* Campos de formulario */
+.auth-page label {
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--color-texto);
+    margin-bottom: .35rem;
+}
+
+.auth-page .form-control {
+    height: auto;
+    padding: .7rem .9rem;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-sm);
+    box-shadow: var(--sombra-sm);
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.auth-page .form-control:focus {
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, .15);
+}
+
+.auth-page .form-text {
+    color: var(--color-texto-suave);
+}
+
+/* Botones */
+.btn-auth {
+    display: block;
+    width: 100%;
+    padding: .75rem 1rem;
+    border: 0;
+    border-radius: var(--radio-sm);
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 8px 20px -8px rgba(79, 70, 229, .8);
+    transition: transform .1s, box-shadow .15s, filter .15s;
+}
+
+.btn-auth:hover,
+.btn-auth:focus {
+    color: #fff;
+    filter: brightness(1.07);
+    box-shadow: 0 10px 24px -8px rgba(79, 70, 229, .9);
+}
+
+.btn-auth:active {
+    transform: translateY(1px);
+}
+
+.btn-auth-secundario {
+    display: block;
+    width: 100%;
+    padding: .65rem 1rem;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-sm);
+    background: #fff;
+    color: var(--color-texto);
+    font-weight: 600;
+    transition: background .15s, border-color .15s;
+}
+
+.btn-auth-secundario:hover {
+    background: var(--color-fondo);
+    border-color: #cbd5e1;
+}
+
+/* Botón secundario destacado (p. ej. "Reenviar código" cuando el código caducó) */
+.btn-auth-secundario--destacado {
+    border-color: var(--color-primario);
+    color: var(--color-primario);
+    background: var(--color-primario-suave);
+}
+
+/* Avisos */
+.auth-aviso {
+    display: flex;
+    gap: .6rem;
+    align-items: flex-start;
+    padding: .8rem 1rem;
+    border-radius: var(--radio-sm);
+    font-size: .9rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid transparent;
+}
+
+.auth-aviso ul {
+    margin: 0;
+    padding-left: 1rem;
+}
+
+.auth-aviso--error {
+    background: var(--color-error-suave);
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.auth-aviso--exito {
+    background: var(--color-exito-suave);
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+/* Pie de la tarjeta: "¿No tienes cuenta? Regístrate" */
+.auth-pie {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-borde);
+    text-align: center;
+    font-size: .9rem;
+    color: var(--color-texto-suave);
+}
+
+.auth-pie a,
+.auth-enlace {
+    color: var(--color-primario);
+    font-weight: 600;
+}
+
+.auth-pie a:hover,
+.auth-enlace:hover {
+    color: var(--color-primario-oscuro);
+}
+
+/* Casilla de administrador */
+.auth-casilla {
+    padding: .75rem .9rem .75rem 2.2rem;
+    border: 1px dashed var(--color-borde);
+    border-radius: var(--radio-sm);
+    background: var(--color-fondo);
+}
+
+/* --- Verificación del correo (029) -------------------------------------- */
+
+/* Icono grande del sobre */
+.verif-icono {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 1.25rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primario);
+    background: var(--color-primario-suave);
+    box-shadow: 0 0 0 8px rgba(79, 70, 229, .06);
+}
+
+.verif-email {
+    color: var(--color-texto);
+    font-weight: 600;
+    word-break: break-all;
+}
+
+/* Las 6 cajas del código */
+.otp {
+    display: flex;
+    justify-content: center;
+    gap: .5rem;
+    margin: 1.75rem 0 1rem;
+}
+
+.otp__caja {
+    width: 48px;
+    height: 58px;
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--color-texto);
+    border: 1.5px solid var(--color-borde);
+    border-radius: var(--radio);
+    background: #fff;
+    box-shadow: var(--sombra-sm);
+    caret-color: var(--color-primario);
+    transition: border-color .15s, box-shadow .15s, transform .1s;
+}
+
+.otp__caja:focus {
+    outline: none;
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, .15);
+    transform: translateY(-1px);
+}
+
+.otp__caja--llena {
+    border-color: #a5b4fc;
+    background: var(--color-primario-suave);
+}
+
+/* Separación visual entre los 3 primeros y los 3 últimos dígitos */
+.otp__caja:nth-child(3) {
+    margin-right: .6rem;
+}
+
+/* Si hay error, las cajas tiemblan y se marcan en rojo */
+.otp--error .otp__caja {
+    border-color: #fca5a5;
+    animation: temblar .35s ease-in-out;
+}
+
+@keyframes temblar {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-4px); }
+    75%      { transform: translateX(4px); }
+}
+
+/* Cuenta atrás */
+.verif-cuenta {
+    text-align: center;
+    font-size: .875rem;
+    color: var(--color-texto-suave);
+    margin-bottom: 1.5rem;
+}
+
+.verif-cuenta strong {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-texto);
+}
+
+.verif-cuenta--caducada,
+.verif-cuenta--caducada strong {
+    color: var(--color-error);
+}
+
+.verif-separador {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin: 1.25rem 0;
+    font-size: .8rem;
+    color: var(--color-texto-suave);
+}
+
+.verif-separador::before,
+.verif-separador::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-borde);
+}
+
+/* Móviles pequeños */
+@media (max-width: 400px) {
+    .auth-card {
+        padding: 2rem 1.25rem 1.5rem;
+    }
+
+    .otp {
+        gap: .35rem;
+    }
+
+    .otp__caja {
+        width: 40px;
+        height: 50px;
+        font-size: 1.35rem;
+    }
+}

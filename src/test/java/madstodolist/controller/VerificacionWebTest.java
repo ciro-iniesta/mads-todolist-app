@@ -197,4 +197,28 @@ public class VerificacionWebTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/usuarios/" + id + "/tareas"));
     }
+    //
+    // 6b · Vista: cuenta atrás y aviso de código caducado
+    //
+
+    @Test
+    public void laPantallaMuestraLaCuentaAtrasDelCodigo() throws Exception {
+        MockHttpSession sesion = registrar("nuevo@ua.es");
+
+        mockMvc.perform(get("/verificacion").session(sesion))
+                .andExpect(content().string(containsString("El código caduca en")))
+                .andExpect(content().string(containsString("data-segundos=")))
+                .andExpect(content().string(containsString("/js/verificacion.js")));
+    }
+
+    @Test
+    public void conElCodigoCaducadoSeDestacaReenviarCodigo() throws Exception {
+        MockHttpSession sesion = registrar("nuevo@ua.es");
+        Usuario guardado = usuario("nuevo@ua.es");
+        guardado.setCodigoVerificacionExpira(LocalDateTime.now().minusMinutes(1));
+        usuarioRepository.save(guardado);
+
+        mockMvc.perform(get("/verificacion").session(sesion))
+                .andExpect(content().string(containsString("btn-auth-secundario--destacado")));
+    }
 }
