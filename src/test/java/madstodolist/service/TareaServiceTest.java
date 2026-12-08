@@ -355,6 +355,29 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaMiDia()).isEqualTo(LocalDate.of(2026, 12, 8));
     }
 
+    @Test
+    public void añadirTareaPropiaAMiDia() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // WHEN
+        // Añadir tarea a "Mi Día" correspondiente al identificador,
+
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+
+        // THEN
+        // Recuperar fecha Mi Día de la tarea y comprobar que es igual a la fecha actual
+
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.getFechaMiDia()).isEqualTo(LocalDate.now());
+
+    }
+
 
 
 }
