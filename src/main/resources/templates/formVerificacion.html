@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Verifica tu correo')"></head>
+
+<body>
+<div class="container mt-5" style="max-width: 480px">
+    <h2>Verifica tu correo</h2>
+    <p>Hemos enviado un código de 6 dígitos a <strong th:text="${email}">correo@ejemplo.com</strong>.</p>
+    <p class="text-muted" th:if="${segundosRestantes > 0}">
+        El código caduca en <span th:text="${segundosRestantes / 60 + 1}">15</span> min como máximo.
+    </p>
+
+    <div class="alert alert-success" th:if="${mensaje != null}" th:text="${mensaje}"></div>
+    <div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
+
+    <form method="post" th:action="@{/verificacion}">
+        <div class="form-group">
+            <label for="codigo">Código de verificación</label>
+            <input id="codigo" name="codigo" class="form-control" maxlength="6"
+                   inputmode="numeric" autocomplete="one-time-code" required/>
+        </div>
+        <button type="submit" class="btn btn-primary">Verificar</button>
+    </form>
+
+    <form method="post" th:action="@{/verificacion/reenviar}" class="mt-3">
+        <button type="submit" class="btn btn-link p-0">Reenviar código</button>
+    </form>
+</div>
+
+<div th:replace="fragments::javascript"/>
+</body>
+</html>

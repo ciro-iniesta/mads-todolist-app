@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.time.Duration;
 
 // 029 · Verificación de la cuenta con un código enviado por correo.
 @Service
@@ -108,5 +109,20 @@ public class VerificacionService {
         return usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new UsuarioServiceException(
                         "El usuario " + idUsuario + " no existe"));
+    }
+
+    @Transactional(readOnly = true)
+    public long segundosRestantes(Long idUsuario) {
+        return segundosRestantes(idUsuario, LocalDateTime.now());
+    }
+
+    // Segundos hasta que caduque el código (0 si ya caducó o no hay ninguno).
+    @Transactional(readOnly = true)
+    public long segundosRestantes(Long idUsuario, LocalDateTime ahora) {
+        LocalDateTime expira = buscarUsuario(idUsuario).getCodigoVerificacionExpira();
+        if (expira == null || !ahora.isBefore(expira)) {
+            return 0;
+        }
+        return Duration.between(ahora, expira).getSeconds();
     }
 }

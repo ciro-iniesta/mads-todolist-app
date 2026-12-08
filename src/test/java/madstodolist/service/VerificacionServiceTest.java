@@ -238,4 +238,28 @@ public class VerificacionServiceTest {
                 .hasMessageContaining("ya está verificada");
         verify(envioCorreo, never()).enviarCodigoVerificacion(anyString(), anyString());
     }
+
+    //
+    // segundosRestantes(): para la cuenta atrás de la pantalla
+    //
+
+    @Test
+    public void segundosRestantesHastaQueCaduqueElCodigo() {
+        Long id = registrarUsuario("nuevo@ua.es");
+        verificacionService.iniciarVerificacion(id, AHORA);
+
+        // A las 12:05 quedan 10 minutos
+        assertThat(verificacionService.segundosRestantes(id, AHORA.plusMinutes(5)))
+                .isEqualTo(600);
+    }
+
+    @Test
+    public void segundosRestantesEsCeroSiYaHaCaducado() {
+        Long id = registrarUsuario("nuevo@ua.es");
+        verificacionService.iniciarVerificacion(id, AHORA);
+
+        // A las 12:20 ya caducó: nunca devuelve negativos
+        assertThat(verificacionService.segundosRestantes(id, AHORA.plusMinutes(20)))
+                .isZero();
+    }
 }
