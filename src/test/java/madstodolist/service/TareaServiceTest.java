@@ -46,6 +46,9 @@ public class TareaServiceTest {
     @Autowired
     TareaService tareaService;
 
+    @Autowired
+    EquipoService equipoService;
+
     // Método para inicializar los datos de prueba en la BD
     // Devuelve un mapa con los identificadores del usuario y de la primera tarea añadida
     Map<String, Long> addUsuarioTareasBD() {
@@ -65,6 +68,13 @@ public class TareaServiceTest {
         ids.put("usuarioId", usuarioNuevo.getId());
         ids.put("tareaId", tarea1.getId());
         return ids;
+    }
+
+    private Long registrarUsuario(String email) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setPassword("123");
+        return usuarioService.registrar(usuario).getId();
     }
 
     @Test
@@ -346,70 +356,62 @@ public class TareaServiceTest {
     }
 
     @Test
-    @Transactional
-    public void testNuevaTareaEquipo() {
-        // GIVEN: creamos y guardamos un usuario y un equipo
-        Usuario usuario = new Usuario("ana@ua.es");
-        usuarioRepository.save(usuario);
+    public void nuevaTareaEquipo() {
+        // GIVEN: un usuario que es miembro de un equipo
+        Long usuarioId = registrarUsuario("ana@ua.es");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
 
-        Equipo equipo = new Equipo("Proyecto MADS");
-        equipo.getUsuarios().add(usuario);
-        usuario.getEquipos().add(equipo);
-        equipoRepository.save(equipo);
-        usuarioRepository.save(usuario);
+        // WHEN: crea una tarea dentro del equipo
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
 
-        // WHEN: llamamos al servicio para crear una tarea dentro del equipo
-        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), usuario.getId(), "Preparar entrega");
-
-        // THEN: comprobamos que existe, guarda título, usuario y el equipoId correcto
+        // THEN: la tarea guarda título, creador y equipo
         assertThat(tarea).isNotNull();
         assertThat(tarea.getTitulo()).isEqualTo("Preparar entrega");
-        assertThat(tarea.getUsuarioId()).isEqualTo(usuario.getId());
-        assertThat(tarea.getEquipoId()).isEqualTo(equipo.getId());
+        assertThat(tarea.getUsuarioId()).isEqualTo(usuarioId);
+        assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
     }
 
     @Test
-    @Transactional
     public void nuevaTareaEquipoRechazaTituloVacio() {
         // GIVEN: un usuario que pertenece a un equipo
-        Usuario usuario = new Usuario("miembro@ua");
-        usuarioRepository.save(usuario);
+        Long usuarioId = registrarUsuario("miembro@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
 
-        Equipo equipo = new Equipo("Proyecto MADS");
-        equipo.getUsuarios().add(usuario);
-        usuario.getEquipos().add(equipo);
-        equipoRepository.save(equipo);
-        usuarioRepository.save(usuario);
-
-        // WHEN / THEN: falla si el título está vacío o solo tiene espacios
-        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipo.getId(), usuario.getId(), "   "))
+        // WHEN / THEN: falla si el título solo tiene espacios
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipoId, usuarioId, "   "))
                 .isInstanceOf(TareaServiceException.class);
     }
 
     @Test
-    @Transactional
     public void nuevaTareaEquipoRechazaEquipoInexistente() {
-        // GIVEN: un usuario guardado
-        Usuario usuario = new Usuario("usuario@ua");
-        usuarioRepository.save(usuario);
+        // GIVEN: un usuario registrado
+        Long usuarioId = registrarUsuario("usuario@ua");
 
         // WHEN / THEN: falla si el equipo no existe
-        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(999999L, usuario.getId(), "Tarea válida"))
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(999999L, usuarioId, "Tarea válida"))
                 .isInstanceOf(TareaServiceException.class);
     }
 
     @Test
-    @Transactional
+    public void nuevaTareaEquipoRechazaUsuarioInexistente() {
+        // GIVEN: un equipo
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+
+        // WHEN / THEN: falla si el usuario no existe
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipoId, 999999L, "Tarea válida"))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
     public void nuevaTareaEquipoRechazaUsuarioNoMiembro() {
-        // GIVEN: un usuario y un equipo al que el usuario NO pertenece
-        Usuario usuario = new Usuario("no-miembro@ua");
-        usuarioRepository.save(usuario);
+        // GIVEN: un usuario y un equipo al que NO pertenece
+        Long usuarioId = registrarUsuario("no-miembro@ua");
+        Long equipoId = equipoService.crearEquipo("Equipo ajeno").getId();
 
-        Equipo equipo = new Equipo("Equipo ajeno");
-        equipoRepository.save(equipo);
-
-        // WHEN / THEN: falla porque el usuario no es miembro del equipo
-        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipo.getId(), usuario.getId(), "Tarea válida"))
+        // WHEN / THEN: falla porque no es miembro
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Tarea válida"))
                 .isInstanceOf(TareaServiceException.class);
     }
 }
