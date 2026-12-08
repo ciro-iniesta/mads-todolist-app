@@ -425,5 +425,27 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
     }
 
+    @Test
+    public void añadirTareaYaSeleccionadaAMiDiaLanzaExcepcion() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // Añadimos la tarea a "Mi Día"
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        LocalDate fechaSeleccionada = tareaService.findById(tareaId).getFechaMiDia();
+
+        // WHEN
+        // intentamos añadir la misma tarea correspondiente al identificador a "Mi Día" otra vez,
+
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(usuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea ya está añadida a Mi Día");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isEqualTo(fechaSeleccionada);
+    }
 
 }

@@ -186,6 +186,10 @@ public class TareaService {
             throw new TareaServiceException("No se puede añadir a Mi Día una tarea completada");
         }
 
+        if (LocalDate.now().equals(tarea.getFechaMiDia())) {
+            throw new TareaServiceException("La tarea ya está añadida a Mi Día");
+        }
+
         tarea.setFechaMiDia(LocalDate.now());
         tareaRepository.save(tarea);
     }
