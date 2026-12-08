@@ -28,6 +28,11 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
+    // Equipo al que pertenece la tarea. Si es null, la tarea es personal.
+    @ManyToOne
+    @JoinColumn(name = "equipo_id")
+    private Equipo equipo;
+
     @Column(nullable = false)
     private boolean completada = false; // Nuevo atributo para indicar si la tarea está completada
 
@@ -86,6 +91,14 @@ public class Tarea implements Serializable {
             // Añade la tarea a la lista de tareas del usuario
             usuario.addTarea(this);
         }
+    }
+
+    public Equipo getEquipo() { 
+        return equipo; 
+    }
+
+    public void setEquipo(Equipo equipo) { 
+        this.equipo = equipo; 
     }
 
     public void setCompletada(boolean completada) {
