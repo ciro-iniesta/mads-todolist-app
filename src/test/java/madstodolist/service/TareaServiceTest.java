@@ -448,4 +448,32 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaId).getFechaMiDia()).isEqualTo(fechaSeleccionada);
     }
 
+    @Test
+    public void quitarTareaPropiaDeMiDia() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // Añadimos la tarea a "Mi Día"
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        LocalDate fechaSeleccionada = tareaService.findById(tareaId).getFechaMiDia();
+        assertThat(fechaSeleccionada).isEqualTo(LocalDate.now());
+
+        // WHEN
+        // Quitamos la tarea de "Mi Día"
+        tareaService.quitarDeMiDia(usuarioId, tareaId);
+
+        // THEN
+        // Recuperar fecha Mi Día de la tarea y comprobar que es null
+
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getFechaMiDia()).isNull();
+        assertThat(tareaService.allTareasUsuario(usuarioId)).contains(tareaBD);
+    }
+
 }
