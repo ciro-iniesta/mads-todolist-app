@@ -5,6 +5,11 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.Tarea;
 import madstodolist.repository.TareaRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import java.time.Clock;
+import java.time.ZoneId;
+import static org.mockito.Mockito.when;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
@@ -37,6 +42,21 @@ public class TareaServiceTest {
     @Autowired
     TareaRepository tareaRepository;
 
+    @MockBean
+    Clock clock;
+
+    private static final LocalDate HOY = LocalDate.of(2026, 12, 9);
+
+    @BeforeEach
+    public void fijarReloj() {
+        fijarFecha(HOY);
+    }
+
+    private void fijarFecha(LocalDate fecha) {
+        ZoneId zona = ZoneId.of("Europe/Madrid");
+        when(clock.getZone()).thenReturn(zona);
+        when(clock.instant()).thenReturn(fecha.atStartOfDay(zona).toInstant());
+    }
 
     // Método para inicializar los datos de prueba en la BD
     // Devuelve un mapa con los identificadores del usuario y de la primera tarea añadida
@@ -374,7 +394,7 @@ public class TareaServiceTest {
         // Recuperar fecha Mi Día de la tarea y comprobar que es igual a la fecha actual
 
         TareaData tareaBD = tareaService.findById(tareaId);
-        assertThat(tareaBD.getFechaMiDia()).isEqualTo(LocalDate.now());
+        assertThat(tareaBD.getFechaMiDia()).isEqualTo(HOY);
 
     }
 
@@ -461,7 +481,7 @@ public class TareaServiceTest {
         // Añadimos la tarea a "Mi Día"
         tareaService.añadirAMiDia(usuarioId, tareaId);
         LocalDate fechaSeleccionada = tareaService.findById(tareaId).getFechaMiDia();
-        assertThat(fechaSeleccionada).isEqualTo(LocalDate.now());
+        assertThat(fechaSeleccionada).isEqualTo(HOY);
 
         // WHEN
         // Quitamos la tarea de "Mi Día"

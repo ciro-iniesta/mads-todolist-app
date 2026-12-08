@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 import madstodolist.model.Prioridad;
 import java.time.LocalDate;
+import java.time.Clock;
 
 import java.util.Collections;
 import java.util.List;
@@ -31,6 +32,9 @@ public class TareaService {
     private TareaRepository tareaRepository;
     @Autowired
     private ModelMapper modelMapper;
+
+    @Autowired
+    private Clock clock;
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
@@ -89,7 +93,7 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public List<TareaData> tareasMiDia(Long usuarioId) {
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(clock);
         return allTareasUsuario(usuarioId).stream()
                 .filter(tarea -> hoy.equals(tarea.getFechaMiDia()))
                 .collect(Collectors.toList());
@@ -194,11 +198,12 @@ public class TareaService {
             throw new TareaServiceException("No se puede añadir a Mi Día una tarea completada");
         }
 
-        if (LocalDate.now().equals(tarea.getFechaMiDia())) {
+        LocalDate hoy = LocalDate.now(clock);
+        if (hoy.equals(tarea.getFechaMiDia())) {
             throw new TareaServiceException("La tarea ya está añadida a Mi Día");
         }
 
-        tarea.setFechaMiDia(LocalDate.now());
+        tarea.setFechaMiDia(hoy);
         tareaRepository.save(tarea);
     }
 
