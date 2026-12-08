@@ -402,5 +402,28 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
     }
 
+    @Test
+    public void añadirTareaCompletadaAMiDiaLanzaExcepcion() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // Completamos la tarea
+        tareaService.completaTarea(usuarioId, tareaId);
+
+        // WHEN
+        // intentamos añadir la tarea correspondiente al identificador a "Mi Día",
+
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(usuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("No se puede añadir a Mi Día una tarea completada");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+    }
+
 
 }

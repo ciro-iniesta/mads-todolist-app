@@ -181,6 +181,11 @@ public class TareaService {
         if (!usuario.getTareas().contains(tarea)) {
             throw new TareaServiceException("La tarea no pertenece al usuario");
         }
+
+        if (tarea.isCompletada()) {
+            throw new TareaServiceException("No se puede añadir a Mi Día una tarea completada");
+        }
+
         tarea.setFechaMiDia(LocalDate.now());
         tareaRepository.save(tarea);
     }
