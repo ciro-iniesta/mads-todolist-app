@@ -173,4 +173,69 @@ public class VerificacionServiceTest {
         assertThatThrownBy(() -> verificacionService.verificar(999L, "123456", AHORA))
                 .isInstanceOf(UsuarioServiceException.class);
     }
+
+    //
+    // reenviarCodigo(): COS 5
+    //
+
+    @Test
+    public void reenviarCodigoGeneraUnoNuevoYElAnteriorDejaDeFuncionar() {
+        // GIVEN un usuario con un código generado a las 12:00
+        Long id = registrarUsuario("nuevo@ua.es");
+        verificacionService.iniciarVerificacion(id, AHORA);
+        String anterior = codigoActual(id);
+
+        // WHEN pide otro a las 12:05
+        verificacionService.reenviarCodigo(id, AHORA.plusMinutes(5));
+        String nuevo = codigoActual(id);
+
+        // THEN el código ha cambiado, el anterior ya no vale y el nuevo sí
+        assertThat(nuevo).matches("\\d{6}").isNotEqualTo(anterior);
+        assertThat(verificacionService.verificar(id, anterior, AHORA.plusMinutes(6)))
+                .isEqualTo(VerificacionService.ResultadoVerificacion.INCORRECTO);
+        assertThat(verificacionService.verificar(id, nuevo, AHORA.plusMinutes(6)))
+                .isEqualTo(VerificacionService.ResultadoVerificacion.OK);
+    }
+
+    @Test
+    public void reenviarCodigoDaOtros15MinutosDesdeQueSePide() {
+        // GIVEN un código generado a las 12:00 (caducaría a las 12:15)
+        Long id = registrarUsuario("nuevo@ua.es");
+        verificacionService.iniciarVerificacion(id, AHORA);
+
+        // WHEN pide otro a las 12:10
+        verificacionService.reenviarCodigo(id, AHORA.plusMinutes(10));
+
+        // THEN el nuevo caduca a las 12:25 y a las 12:20 sigue valiendo
+        assertThat(usuarioRepository.findById(id).orElseThrow(IllegalStateException::new)
+                .getCodigoVerificacionExpira()).isEqualTo(AHORA.plusMinutes(25));
+        assertThat(verificacionService.verificar(id, codigoActual(id), AHORA.plusMinutes(20)))
+                .isEqualTo(VerificacionService.ResultadoVerificacion.OK);
+    }
+
+    @Test
+    public void reenviarCodigoEnviaElNuevoCodigoPorCorreo() {
+        // GIVEN un usuario con verificación iniciada
+        Long id = registrarUsuario("nuevo@ua.es");
+        verificacionService.iniciarVerificacion(id, AHORA);
+
+        // WHEN pide otro código
+        verificacionService.reenviarCodigo(id, AHORA.plusMinutes(1));
+
+        // THEN se le envía el código nuevo a su correo
+        verify(envioCorreo).enviarCodigoVerificacion("nuevo@ua.es", codigoActual(id));
+    }
+
+    @Test
+    public void reenviarCodigoAUnUsuarioYaVerificadoLanzaExcepcionYNoEnviaNada() {
+        // GIVEN un usuario verificado (los registrados sin iniciar
+        // verificación lo están por defecto)
+        Long id = registrarUsuario("verificado@ua.es");
+
+        // WHEN / THEN no se le puede reenviar código ni enviar correo
+        assertThatThrownBy(() -> verificacionService.reenviarCodigo(id, AHORA))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessageContaining("ya está verificada");
+        verify(envioCorreo, never()).enviarCodigoVerificacion(anyString(), anyString());
+    }
 }

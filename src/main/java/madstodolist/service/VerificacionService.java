@@ -42,7 +42,12 @@ public class VerificacionService {
     public void iniciarVerificacion(Long idUsuario, LocalDateTime ahora) {
         Usuario usuario = buscarUsuario(idUsuario);
 
-        String codigo = generarCodigo();
+        // El código nuevo nunca coincide con el anterior,
+        // así el que se reenvía siempre invalida al viejo (COS 5).
+        String codigo;
+        do {
+            codigo = generarCodigo();
+        } while (codigo.equals(usuario.getCodigoVerificacion()));
         usuario.setVerificado(false);
         usuario.setCodigoVerificacion(codigo);
         usuario.setCodigoVerificacionExpira(ahora.plusMinutes(MINUTOS_VALIDEZ_CODIGO));
@@ -76,6 +81,22 @@ public class VerificacionService {
         usuario.setCodigoVerificacionExpira(null);
         usuarioRepository.save(usuario);
         return ResultadoVerificacion.OK;
+    }
+
+    @Transactional
+    public void reenviarCodigo(Long idUsuario) {
+        reenviarCodigo(idUsuario, LocalDateTime.now());
+    }
+
+    @Transactional
+    public void reenviarCodigo(Long idUsuario, LocalDateTime ahora) {
+        Usuario usuario = buscarUsuario(idUsuario);
+        // Reenviar a una cuenta ya verificada la volvería a bloquear.
+        if (usuario.isVerificado()) {
+            throw new UsuarioServiceException("La cuenta ya está verificada");
+        }
+        // Mismo proceso que al registrarse: código nuevo, 15 min y correo.
+        iniciarVerificacion(idUsuario, ahora);
     }
 
     // Número entre 000000 y 999999, siempre con 6 cifras.
