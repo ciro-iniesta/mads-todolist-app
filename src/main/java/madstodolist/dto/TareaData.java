@@ -22,6 +22,7 @@ public class TareaData implements Serializable {
     private LocalDate fechaLimite;
     private Prioridad prioridad = Prioridad.MEDIA;
     private List<NotaData> notas = new ArrayList<>();
+    private Long equipoId;
 
     // Getters y setters
 
@@ -48,6 +49,10 @@ public class TareaData implements Serializable {
     public void setUsuarioId(Long usuarioId) {
         this.usuarioId = usuarioId;
     }
+
+    public Long getEquipoId() { return equipoId; }
+
+    public void setEquipoId(Long equipoId) { this.equipoId = equipoId; }
 
     public boolean isCompletada() {
         return completada;

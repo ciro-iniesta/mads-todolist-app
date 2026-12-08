@@ -1,6 +1,8 @@
 package madstodolist.service;
 
+import madstodolist.model.Equipo;
 import madstodolist.model.Tarea;
+import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
@@ -30,7 +32,10 @@ public class TareaService {
     @Autowired
     private TareaRepository tareaRepository;
     @Autowired
+    private EquipoRepository equipoRepository;
+    @Autowired
     private ModelMapper modelMapper;
+
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
@@ -169,5 +174,22 @@ public class TareaService {
         }
         tarea.setCompletada(false);
         tareaRepository.save(tarea);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long equipoId, Long usuarioId, String titulo) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException("Equipo no encontrado"));
+
+        Tarea tarea = new Tarea(usuario, titulo);
+        tarea.setEquipo(equipo);
+        tareaRepository.save(tarea);
+
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        tareaData.setEquipoId(equipo.getId());
+        return tareaData;
     }
 }

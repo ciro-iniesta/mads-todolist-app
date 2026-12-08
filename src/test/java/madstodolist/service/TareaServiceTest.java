@@ -5,6 +5,7 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
+import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,13 @@ import java.time.LocalDate;
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
 public class TareaServiceTest {
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+    @Autowired
+    private TareaRepository tareaRepository;
+    @Autowired
+    private EquipoRepository equipoRepository;
 
     @Autowired
     UsuarioService usuarioService;
@@ -341,17 +349,17 @@ public class TareaServiceTest {
     @Transactional
     public void testNuevaTareaEquipo() {
         // GIVEN: creamos y guardamos un usuario y un equipo
-        Usuario usuario = new Usuario("ana@ua.es", "1234");
-        UsuarioRepository.save(usuario);
+        Usuario usuario = new Usuario("ana@ua.es");
+        usuarioRepository.save(usuario);
 
         Equipo equipo = new Equipo("Proyecto MADS");
         equipo.getUsuarios().add(usuario);
         usuario.getEquipos().add(equipo);
-        EquipoRepository.save(equipo);
-        UsuarioRepository.save(usuario);
+        equipoRepository.save(equipo);
+        usuarioRepository.save(usuario);
 
         // WHEN: llamamos al servicio para crear una tarea dentro del equipo
-        TareaData tarea = TareaService.nuevaTareaEquipo(equipo.getId(), usuario.getId(), "Preparar entrega");
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), usuario.getId(), "Preparar entrega");
 
         // THEN: comprobamos que existe, guarda título, usuario y el equipoId correcto
         assertThat(tarea).isNotNull();
