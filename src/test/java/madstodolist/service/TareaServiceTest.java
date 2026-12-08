@@ -367,4 +367,49 @@ public class TareaServiceTest {
         assertThat(tarea.getUsuarioId()).isEqualTo(usuario.getId());
         assertThat(tarea.getEquipoId()).isEqualTo(equipo.getId());
     }
+
+    @Test
+    @Transactional
+    public void nuevaTareaEquipoRechazaTituloVacio() {
+        // GIVEN: un usuario que pertenece a un equipo
+        Usuario usuario = new Usuario("miembro@ua");
+        usuarioRepository.save(usuario);
+
+        Equipo equipo = new Equipo("Proyecto MADS");
+        equipo.getUsuarios().add(usuario);
+        usuario.getEquipos().add(equipo);
+        equipoRepository.save(equipo);
+        usuarioRepository.save(usuario);
+
+        // WHEN / THEN: falla si el título está vacío o solo tiene espacios
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipo.getId(), usuario.getId(), "   "))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    @Transactional
+    public void nuevaTareaEquipoRechazaEquipoInexistente() {
+        // GIVEN: un usuario guardado
+        Usuario usuario = new Usuario("usuario@ua");
+        usuarioRepository.save(usuario);
+
+        // WHEN / THEN: falla si el equipo no existe
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(999999L, usuario.getId(), "Tarea válida"))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    @Transactional
+    public void nuevaTareaEquipoRechazaUsuarioNoMiembro() {
+        // GIVEN: un usuario y un equipo al que el usuario NO pertenece
+        Usuario usuario = new Usuario("no-miembro@ua");
+        usuarioRepository.save(usuario);
+
+        Equipo equipo = new Equipo("Equipo ajeno");
+        equipoRepository.save(equipo);
+
+        // WHEN / THEN: falla porque el usuario no es miembro del equipo
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipo.getId(), usuario.getId(), "Tarea válida"))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }
