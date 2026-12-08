@@ -3,6 +3,7 @@ package madstodolist.repository;
 
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
+import madstodolist.model.Equipo;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +12,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 import madstodolist.model.Prioridad;
 import java.time.LocalDate;
+
 
 import java.util.Set;
 
@@ -26,6 +28,8 @@ public class TareaTest {
     @Autowired
     TareaRepository tareaRepository;
 
+    @Autowired 
+    EquipoRepository equipoRepository;
     //
     // Tests modelo Tarea en memoria, sin la conexión con la BD
     //
@@ -279,4 +283,26 @@ public class TareaTest {
         assertThat(tareaBD.getFechaLimite()).isEqualTo(LocalDate.of(2026, 12, 13));
         assertThat(tareaBD.getPrioridad()).isEqualTo(Prioridad.ALTA);
     }
+
+    @Test
+    @Transactional
+    public void guardarTareaDeEquipoEnBaseDatos() {
+        // GIVEN: un usuario y un equipo guardados
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Equipo equipo = new Equipo("Proyecto P1");
+        equipoRepository.save(equipo);
+
+        // WHEN: guardamos una tarea del usuario asociada al equipo
+        Tarea tarea = new Tarea(usuario, "Preparar la demo");
+        tarea.setEquipo(equipo);
+        tareaRepository.save(tarea);
+
+        // THEN: al recuperarla conserva el equipo
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getEquipo()).isEqualTo(equipo);
+    }
+
+    
 }
