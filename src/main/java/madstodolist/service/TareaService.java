@@ -178,11 +178,20 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaEquipo(Long equipoId, Long usuarioId, String titulo) {
+        if (titulo == null || titulo.trim().isEmpty()) {
+            throw new TareaServiceException("El título de la tarea no puede estar vacío");
+        }
+
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
 
         Equipo equipo = equipoRepository.findById(equipoId)
                 .orElseThrow(() -> new TareaServiceException("Equipo no encontrado"));
+
+        boolean esMiembro = equipo.getUsuarios().contains(usuario) || usuario.getEquipos().contains(equipo);
+        if (!esMiembro) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
 
         Tarea tarea = new Tarea(usuario, titulo);
         tarea.setEquipo(equipo);
