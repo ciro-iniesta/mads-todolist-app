@@ -2,6 +2,10 @@ package madstodolist.service;
 
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Equipo;
+import madstodolist.model.Usuario;
+import madstodolist.repository.EquipoRepository;
+import madstodolist.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import madstodolist.model.Prioridad;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDate;
 
 // Hemos eliminado todos los @Transactional de los tests
@@ -329,5 +335,28 @@ public class TareaServiceTest {
 
         // THEN
         assertThat(tareaService.findById(tarea.getId()).getFechaLimite()).isNull();
+    }
+
+    @Test
+    @Transactional
+    public void testNuevaTareaEquipo() {
+        // GIVEN: creamos y guardamos un usuario y un equipo
+        Usuario usuario = new Usuario("ana@ua.es", "1234");
+        UsuarioRepository.save(usuario);
+
+        Equipo equipo = new Equipo("Proyecto MADS");
+        equipo.getUsuarios().add(usuario);
+        usuario.getEquipos().add(equipo);
+        EquipoRepository.save(equipo);
+        UsuarioRepository.save(usuario);
+
+        // WHEN: llamamos al servicio para crear una tarea dentro del equipo
+        TareaData tarea = TareaService.nuevaTareaEquipo(equipo.getId(), usuario.getId(), "Preparar entrega");
+
+        // THEN: comprobamos que existe, guarda título, usuario y el equipoId correcto
+        assertThat(tarea).isNotNull();
+        assertThat(tarea.getTitulo()).isEqualTo("Preparar entrega");
+        assertThat(tarea.getUsuarioId()).isEqualTo(usuario.getId());
+        assertThat(tarea.getEquipoId()).isEqualTo(equipo.getId());
     }
 }
