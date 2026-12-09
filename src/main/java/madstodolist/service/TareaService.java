@@ -201,12 +201,12 @@ public class TareaService {
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 
         if (tarea.isCompletada()) {
-            throw new TareaServiceException("No se puede añadir a Mi Día una tarea completada");
+            throw new TareaServiceException("No se puede añadir a MiDia una tarea completada");
         }
 
         LocalDate hoy = LocalDate.now(clock);
         if (hoy.equals(tarea.getFechaMiDia())) {
-            throw new TareaServiceException("La tarea ya está añadida a Mi Día");
+            throw new TareaServiceException("La tarea ya está añadida a MiDia");
         }
 
         tarea.setFechaMiDia(hoy);

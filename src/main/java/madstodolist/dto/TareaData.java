@@ -24,7 +24,7 @@ public class TareaData implements Serializable {
     private Prioridad prioridad = Prioridad.MEDIA;
     private EstadoTarea estado = EstadoTarea.PENDIENTE;
     private List<NotaData> notas = new ArrayList<>();
-    private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "Mi Día"
+    private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "MiDia"
 
     // Getters y setters
 

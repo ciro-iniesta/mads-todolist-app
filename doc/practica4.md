@@ -142,3 +142,23 @@ Se restauró `sql/backup17112026.sql` (versión 1.3.0) en la base aislada `mads_
 Antes y después de migrar se contaron 5 usuarios, 6 tareas, 2 equipos, 1 nota y 4 pertenencias. En las seis tareas preexistentes, tanto `fecha_mi_dia` como `fecha_limite` quedaron en `NULL` y la prioridad quedó en `MEDIA`.
 
 La aplicación `1.4.0-SNAPSHOT` arrancó contra esa base con el perfil `postgres-prod` y `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`. Hibernate inicializó JPA y Spring Boot confirmó el arranque en 6,589 segundos.
+
+## Interfaz web de MiDia (#30 y #35)
+
+El enlace **MiDia** del menú abre la selección del usuario conectado. `TareaController` delega en los métodos de `TareaService` descritos en el apartado de persistencia.
+
+| Petición | Resultado |
+| --- | --- |
+| `GET /usuarios/{id}/mi-dia` | Comprueba que el ID corresponde al usuario de la sesión. Pasa `usuario` y `tareasMiDia` a la plantilla `miDia.html`, que muestra la selección de hoy. |
+| `POST /tareas/{id}/mi-dia/añadir` | Selecciona la tarea propia para hoy y redirige a MiDia con un mensaje de confirmación. |
+| `POST /tareas/{id}/mi-dia/quitar` | Retira la selección, conserva la tarea y su estado, y redirige a MiDia con la confirmación. |
+
+En los POST, el ID identifica la tarea. Si la tarea no existe, el controlador responde con 404. Para una tarea existente, exige que el propietario coincida con el usuario de la sesión. El acceso sin sesión o con una sesión ajena devuelve 401. Si se intenta añadir directamente una tarea completada o ya seleccionada para hoy, el servicio rechaza la operación y el controlador redirige al listado general con el motivo en el atributo flash `mensaje`.
+
+En `listaTareas.html`, una tarea pendiente ofrece **Añadir a MiDia**. Cuando su fecha de selección coincide con la fecha de hoy calculada con el reloj de la aplicación, la fila ofrece **Quitar**. Una tarea que se completa después de seleccionarla sigue visible en MiDia con el título tachado. Desde ahí también se puede quitar. Cuando la selección está vacía, la vista invita a volver al listado para elegir una tarea.
+
+### Verificación de la interfaz
+
+`TareaWebTest` comprueba con MockMvc el enlace del menú, los formularios, los permisos, las redirecciones y sus mensajes. También comprueba que quitar una tarea la conserva en el listado general. Tras integrar `develop` y restaurar el enlace del menú, la suite completa ejecutada en WSL con `./mvnw test` el 09/12/2026 terminó con 301 pruebas, 0 fallos, 0 errores y 0 omitidas.
+
+Para comprobar el recorrido en el navegador, iniciar sesión y abrir MiDia con una selección vacía. Añadir una tarea pendiente desde el listado general y comprobar la confirmación. Volver al listado, comprobar que la fila ofrece **Quitar** y completar la tarea. Abrir MiDia desde el menú, verificar que el título aparece tachado y retirar la selección. La tarea debe seguir en **Completadas** al volver al listado general.

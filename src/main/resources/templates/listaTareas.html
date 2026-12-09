@@ -53,7 +53,7 @@
 
     <div class="row mt-3">
         <div class = "col">
-            <section id="pendientes">
+            <section id="pendientes" th:with="hoy=${hoy}">
                 <h3>Pendientes</h3>
                 <table class="table table-striped">
                     <thead>
@@ -112,6 +112,16 @@
                         <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
                             <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
                                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                            <form method="post" class="d-inline"
+                                  th:if="${tarea.fechaMiDia != hoy}"
+                                  th:action="@{/tareas/{id}/mi-dia/añadir(id=${tarea.id})}">
+                                <button class="btn btn-primary btn-xs" type="submit">Añadir a MiDia</button>
+                            </form>
+                            <form method="post" class="d-inline"
+                                  th:if="${tarea.fechaMiDia == hoy}"
+                                  th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
+                                <button class="btn btn-secondary btn-xs" type="submit">Quitar</button>
+                            </form>
                             <form method="post" th:action="@{/tareas/{id}/completar(id=${tarea.id})}"
                                   class="d-inline">
                                 <button class="btn btn-success btn-xs" type="submit">Completar</button>
@@ -181,6 +191,11 @@
                         <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
                             <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
                                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                            <form method="post" class="d-inline"
+                                  th:if="${tarea.fechaMiDia == hoy}"
+                                  th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
+                                <button class="btn btn-secondary btn-xs" type="submit">Quitar</button>
+                            </form>
                             <form method="post" th:action="@{/tareas/{id}/reabrir(id=${tarea.id})}"
                                   class="d-inline">
                                 <button class="btn btn-primary btn-xs" type="submit">Reabrir</button>

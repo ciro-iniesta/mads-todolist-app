@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments :: head (titulo='MiDia')"></head>
+<body>
+<div th:replace="fragments :: navbar"></div>
+<main class="container-fluid">
+    <h2>MiDia</h2>
+    <p class="alert alert-success" role="status" th:if="${!#strings.isEmpty(mensaje)}"
+       th:text="${mensaje}"></p>
+    <p class="alert alert-info" th:if="${#lists.isEmpty(tareasMiDia)}">
+        No tienes tareas seleccionadas para hoy. Vuelve a mis tareas y pulsa «Añadir a MiDia» para elegir una.
+    </p>
+    <table class="table table-striped" th:unless="${#lists.isEmpty(tareasMiDia)}">
+        <thead>
+        <tr>
+            <th scope="col">Tarea</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acciones</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="tarea : ${tareasMiDia}">
+            <td>
+                <s th:if="${tarea.completada}" th:text="${tarea.titulo}"></s>
+                <span th:unless="${tarea.completada}" th:text="${tarea.titulo}"></span>
+            </td>
+            <td th:text="${tarea.completada} ? 'Completada' : 'Pendiente'"></td>
+            <td>
+                <form method="post" class="d-inline" th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
+                    <button class="btn btn-danger btn-xs" type="submit">Quitar de MiDia</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <a class="btn btn-secondary" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+        Volver a mis tareas
+    </a>
+</main>
+<div th:replace="fragments :: javascript"></div>
+</body>
+</html>
