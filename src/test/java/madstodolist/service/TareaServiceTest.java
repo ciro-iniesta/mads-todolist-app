@@ -82,6 +82,18 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void crearEditarYBorrarEstimacion() {
+        Long usuario = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario, "Estudiar", null, null, 1);
+        assertThat(tarea.getTiempoEstimado()).isEqualTo(1);
+        tareaService.modificaTarea(tarea.getId(), "Leer", null, null, 1440);
+        tareaService.modificaTarea(tarea.getId(), "Leer más", null, null);
+        assertThat(tareaService.findById(tarea.getId()).getTiempoEstimado()).isEqualTo(1440);
+        tareaService.modificaTarea(tarea.getId(), "Leer", null, null, null);
+        assertThat(tareaService.findById(tarea.getId()).getTiempoEstimado()).isNull();
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD

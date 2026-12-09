@@ -46,6 +46,12 @@ public class TareaService {
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea,
                                        LocalDate fechaLimite, Prioridad prioridad) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, fechaLimite, prioridad, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea,
+                                       LocalDate fechaLimite, Prioridad prioridad, Integer tiempoEstimado) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
@@ -54,6 +60,7 @@ public class TareaService {
         Tarea tarea = new Tarea(usuario, tituloTarea);
         tarea.setFechaLimite(fechaLimite);
         tarea.setPrioridad(prioridad);
+        tarea.setTiempoEstimado(tiempoEstimado);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
@@ -151,6 +158,15 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String titulo, LocalDate fechaLimite,
+                                   Prioridad prioridad, Integer tiempoEstimado) {
+        modificaTarea(idTarea, titulo, fechaLimite, prioridad);
+        Tarea tarea = tareaRepository.findById(idTarea).get();
+        tarea.setTiempoEstimado(tiempoEstimado);
+        return modelMapper.map(tarea, TareaData.class);
+    }
 
     @Transactional
     public void borraTarea(Long idTarea) {
