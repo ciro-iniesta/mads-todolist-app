@@ -474,4 +474,29 @@ public class TareaServiceTest {
         // WHEN / THEN: la búsqueda personal no la encuentra
         assertThat(tareaService.buscarTareasUsuario(usuarioId, "Preparar")).isEmpty();
     }
+
+    @Test
+    public void completarYReabrirTareaDeEquipo() {
+        // GIVEN: un usuario miembro de un equipo y una tarea creada en ese equipo
+        Long usuarioId = registrarUsuario("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
+
+        // WHEN: completamos reutilizando completaTarea
+        tareaService.completaTarea(usuarioId, tarea.getId());
+
+        // THEN: aparece completada y mantiene su equipoId
+        TareaData tareaCompletada = tareaService.findById(tarea.getId());
+        assertThat(tareaCompletada.isCompletada()).isTrue();
+        assertThat(tareaCompletada.getEquipoId()).isEqualTo(equipoId);
+
+        // WHEN: reabrimos reutilizando reabreTarea
+        tareaService.reabreTarea(usuarioId, tarea.getId());
+
+        // THEN: vuelve a estar pendiente y conserva su equipoId
+        TareaData tareaReabierta = tareaService.findById(tarea.getId());
+        assertThat(tareaReabierta.isCompletada()).isFalse();
+        assertThat(tareaReabierta.getEquipoId()).isEqualTo(equipoId);
+    }
 }
