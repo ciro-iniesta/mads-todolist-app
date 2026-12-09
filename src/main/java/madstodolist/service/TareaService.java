@@ -115,6 +115,14 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public long totalPrevistoMiDia(Long usuarioId) {
+        return tareasMiDia(usuarioId).stream()
+                .filter(tarea -> !tarea.isCompletada() && tarea.getTiempoEstimado() != null)
+                .mapToLong(TareaData::getTiempoEstimado)
+                .sum();
+    }
+
     // 025 · Calendario: tareas del usuario cuya fecha límite cae en el mes indicado.
     // El filtro lo hace la base de datos; las tareas sin fecha nunca entran (NULL BETWEEN = falso).
     @Transactional(readOnly = true)

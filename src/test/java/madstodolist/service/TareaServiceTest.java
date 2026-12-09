@@ -82,6 +82,26 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void totalPrevistoSumaSoloPendientesSeleccionadasDeHoy() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuario = ids.get("usuarioId");
+        Long leer = tareaService.nuevaTareaUsuario(usuario, "Leer", null, null, 90).getId();
+        Long estudiar = tareaService.nuevaTareaUsuario(usuario, "Estudiar", null, null, 45).getId();
+        tareaService.añadirAMiDia(usuario, ids.get("tareaId"));
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isZero();
+        tareaService.añadirAMiDia(usuario, leer);
+        tareaService.añadirAMiDia(usuario, estudiar);
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isEqualTo(135);
+        tareaService.quitarDeMiDia(usuario, estudiar);
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isEqualTo(90);
+        tareaService.completaTarea(usuario, leer);
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isZero();
+        tareaService.añadirAMiDia(usuario, estudiar);
+        fijarFecha(HOY.plusDays(1));
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isZero();
+    }
+
+    @Test
     public void estimacionFueraDeRangoNoModificaTareas() {
         Map<String, Long> ids = addUsuarioTareasBD();
         for (int minutos : new int[] {-1, 0, 1441}) {
