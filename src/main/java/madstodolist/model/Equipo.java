@@ -19,6 +19,13 @@ public class Equipo implements Serializable {
 
     private String nombre;
 
+    @Column(name = "capacidad_maxima")
+    private Integer capacidadMaxima;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fk_propietario")
+    private Usuario propietario;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "equipo_usuario",
@@ -56,6 +63,22 @@ public class Equipo implements Serializable {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Integer getCapacidadMaxima() {
+        return capacidadMaxima;
+    }
+
+    public void setCapacidadMaxima(Integer capacidadMaxima) {
+        this.capacidadMaxima = capacidadMaxima;
+    }
+
+    public Usuario getPropietario() {
+        return propietario;
+    }
+
+    public void setPropietario(Usuario propietario) {
+        this.propietario = propietario;
     }
 
     @Override

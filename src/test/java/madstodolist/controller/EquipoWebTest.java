@@ -221,7 +221,7 @@ public class EquipoWebTest {
 
         // Simulamos que el servicio lanza la excepción al recibir una descripción larga
         doThrow(new EquipoServiceException("Descripción demasiado larga"))
-            .when(equipoService).crearEquipo(eq("Proyecto P1"), eq(larga));
+        .when(equipoService).crearEquipo(eq("Proyecto P1"), eq(larga), eq(1L), isNull());
 
         // WHEN / THEN: vuelve al formulario con el error y los datos escritos
         mockMvc.perform(post("/equipos/nuevo")
@@ -253,5 +253,203 @@ public class EquipoWebTest {
         mockMvc.perform(get("/equipos/5/usuarios"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Equipo de desarrollo")));
+    }
+    
+    @Test
+    public void crearEquipoConCapacidadMaximaLaGuarda() throws Exception {
+        // GIVEN: un usuario logueado
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+
+        EquipoData equipoCreado = new EquipoData();
+        equipoCreado.setId(10L);
+        equipoCreado.setNombre("Equipo Limitado");
+        equipoCreado.setDescripcion("Con límite");
+        equipoCreado.setPropietarioId(1L);
+        equipoCreado.setCapacidadMaxima(4);
+        equipoCreado.setNumeroMiembros(0);
+
+        when(equipoService.crearEquipo("Equipo Limitado", "Con límite", 1L, 4))
+                .thenReturn(equipoCreado);
+        when(equipoService.findAllOrdenadoPorNombre())
+                .thenReturn(Collections.singletonList(equipoCreado));
+        when(equipoService.equiposUsuario(1L))
+                .thenReturn(Collections.emptyList());
+
+        // WHEN: enviamos el formulario con capacidad máxima 4
+        mockMvc.perform(post("/equipos/nuevo")
+                        .param("nombre", "Equipo Limitado")
+                        .param("descripcion", "Con límite")
+                        .param("capacidadMaxima", "4"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos"))
+                .andExpect(flash().attribute("mensaje", "Equipo creado correctamente"));
+
+        // THEN: al consultar el listado se muestra el equipo con su capacidad 0 / 4
+        String htmlListado = mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        assertThat(htmlListado).contains("Equipo Limitado");
+        assertThat(htmlListado).contains(">0</span>");
+        assertThat(htmlListado).contains(">4</span>");
+    }
+
+    @Test
+    public void crearEquipoConCapacidadInvalidaMuestraErrorYConservaDatos() throws Exception {
+        // GIVEN: un usuario logueado
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+
+        doThrow(new EquipoServiceException("La capacidad máxima debe ser mayor o igual que 2"))
+                .when(equipoService).crearEquipo(eq("Equipo Inválido"), eq("Desc"), eq(1L), eq(1));
+
+        // WHEN: enviamos una capacidad máxima inválida (1)
+        String htmlFormulario = mockMvc.perform(post("/equipos/nuevo")
+                        .param("nombre", "Equipo Inválido")
+                        .param("descripcion", "Desc")
+                        .param("capacidadMaxima", "1"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formNuevoEquipo"))
+                .andExpect(model().attributeExists("error"))
+                .andExpect(model().attribute("capacidadMaxima", 1))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        // THEN: el formulario muestra el mensaje de error y conserva los valores introducidos
+        assertThat(htmlFormulario).contains("La capacidad máxima debe ser mayor o igual que 2");
+        assertThat(htmlFormulario).contains("Equipo Inválido");
+        assertThat(htmlFormulario).contains("value=\"1\"");
+    }
+
+    @Test
+    public void listadoEquiposMuestraOcupacionYDeshabilitaUnirseCuandoEstaLleno() throws Exception {
+        // GIVEN: un usuario autenticado y un equipo lleno (2/2)
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(7L);
+        usuario.setNombre("Usuario");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(7L);
+        when(usuarioService.findById(7L)).thenReturn(usuario);
+
+        EquipoData equipoLleno = new EquipoData();
+        equipoLleno.setId(1L);
+        equipoLleno.setNombre("Equipo Completo");
+        equipoLleno.setCapacidadMaxima(2);
+        equipoLleno.setNumeroMiembros(2);
+
+        when(equipoService.findAllOrdenadoPorNombre())
+                .thenReturn(Collections.singletonList(equipoLleno));
+        when(equipoService.equiposUsuario(7L))
+                .thenReturn(Collections.emptyList());
+
+        // WHEN: consultamos el listado de equipos
+        String htmlListado = mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("listaEquipos"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        // THEN: muestra la ocupación 2/2, el distintivo Completo y el botón Unirse deshabilitado
+        assertThat(htmlListado).contains("Equipo Completo");
+        assertThat(htmlListado).contains(">2</span>");
+        assertThat(htmlListado).contains("Completo");
+        assertThat(htmlListado).contains("disabled=\"disabled\"");
+    }
+
+    @Test
+    public void propietarioPuedeEditarCapacidadMaximaDeSuEquipo() throws Exception {
+        // GIVEN: el propietario del equipo logueado
+        UsuarioData propietario = new UsuarioData();
+        propietario.setId(7L);
+        propietario.setAdministrador(false);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(7L);
+        when(usuarioService.findById(7L)).thenReturn(propietario);
+
+        EquipoData equipo = new EquipoData();
+        equipo.setId(10L);
+        equipo.setNombre("Mi Equipo");
+        equipo.setPropietarioId(7L);
+        equipo.setCapacidadMaxima(4);
+        equipo.setNumeroMiembros(2);
+
+        EquipoData equipoActualizado = new EquipoData();
+        equipoActualizado.setId(10L);
+        equipoActualizado.setNombre("Mi Equipo");
+        equipoActualizado.setPropietarioId(7L);
+        equipoActualizado.setCapacidadMaxima(6);
+        equipoActualizado.setNumeroMiembros(2);
+
+        when(equipoService.recuperarEquipo(10L)).thenReturn(equipo);
+        when(equipoService.actualizarCapacidadMaxima(10L, 7L, 6))
+                .thenReturn(equipoActualizado);
+        when(equipoService.findAllOrdenadoPorNombre())
+                .thenReturn(Collections.singletonList(equipoActualizado));
+        when(equipoService.equiposUsuario(7L))
+                .thenReturn(Collections.emptyList());
+
+        // WHEN / THEN: el GET muestra el formulario con la capacidad actual (4)
+        String htmlForm = mockMvc.perform(get("/equipos/10/capacidad"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formCapacidadEquipo"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        assertThat(htmlForm).contains("Mi Equipo");
+        assertThat(htmlForm).contains("value=\"4\"");
+
+        // WHEN / THEN: el POST actualiza la capacidad y redirige con mensaje flash
+        mockMvc.perform(post("/equipos/10/capacidad")
+                        .param("capacidadMaxima", "6"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos"))
+                .andExpect(flash().attribute("mensaje", "Capacidad máxima actualizada correctamente"));
+
+        // THEN: el listado refleja la nueva ocupación 2 / 6
+        String htmlListado = mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        assertThat(htmlListado).contains(">2</span>");
+        assertThat(htmlListado).contains(">6</span>");
+    }
+
+    @Test
+    public void usuarioNoPropietarioNiAdminNoPuedeAbrirFormularioCapacidad() throws Exception {
+        // GIVEN: un usuario que no es ni propietario ni administrador
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setId(99L);
+        otroUsuario.setAdministrador(false);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(99L);
+        when(usuarioService.findById(99L)).thenReturn(otroUsuario);
+
+        EquipoData equipo = new EquipoData();
+        equipo.setId(10L);
+        equipo.setNombre("Equipo Ajeno");
+        equipo.setPropietarioId(7L);
+
+        when(equipoService.recuperarEquipo(10L)).thenReturn(equipo);
+
+        // WHEN: intenta acceder al formulario de edición de capacidad
+        int status = mockMvc.perform(get("/equipos/10/capacidad"))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+
+        // THEN: se rechaza con HTTP 401 Unauthorized
+        assertThat(status).isEqualTo(401);
     }
 }
