@@ -24,3 +24,17 @@ ALTER TABLE public.usuarios
 -- Las tareas existentes quedan sin selección.
 ALTER TABLE public.tareas
     ADD COLUMN fecha_mi_dia date;
+
+
+
+-- 025 · Estado de la tarea para el tablero Kanban. Sustituye a "completada".
+-- Las tareas completadas pasan a HECHA y el resto a PENDIENTE.
+ALTER TABLE public.tareas
+    ADD COLUMN estado character varying(10) NOT NULL DEFAULT 'PENDIENTE';
+
+UPDATE public.tareas
+SET estado = 'HECHA'
+WHERE completada = true;
+
+ALTER TABLE public.tareas
+DROP COLUMN completada;
