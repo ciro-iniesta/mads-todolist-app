@@ -122,12 +122,17 @@ public class CalendarioWebTest {
     }
 
     // COS C4
+    // COS C4
     @Test
     public void lasTareasSinFechaLimiteNoAparecen() throws Exception {
         Long usuarioId = registrarYLogear("user@ua");
         tareaService.nuevaTareaUsuario(usuarioId, "Tarea sin plazo");
 
         mockMvc.perform(get(calendario(usuarioId)))
+                // Primero, que el calendario se ha pintado de verdad
+                // (si no, "no contiene" pasaría también con una página vacía)
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Diciembre 2026")))
                 .andExpect(content().string(not(containsString("Tarea sin plazo"))));
     }
 
