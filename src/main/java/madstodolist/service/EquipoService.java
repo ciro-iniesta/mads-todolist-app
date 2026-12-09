@@ -64,7 +64,7 @@ public class EquipoService {
         }
 
         equipoRepository.save(equipo);
-        return modelMapper.map(equipo, EquipoData.class);
+        return mapToEquipoData(equipo);
     }
 
 
@@ -83,7 +83,7 @@ public class EquipoService {
                 .orElseThrow(() -> new EquipoServiceException(
                         "El equipo con id " + id + " no existe"));
 
-        return modelMapper.map(equipo, EquipoData.class);
+        return mapToEquipoData(equipo);
     }
 
     @Transactional
@@ -165,7 +165,7 @@ public class EquipoService {
 
         equipo.setNombre(nuevoNombre);
 
-        return modelMapper.map(equipo, EquipoData.class);
+        return mapToEquipoData(equipo);
     }
 
     @Transactional
@@ -221,6 +221,12 @@ public class EquipoService {
         }
 
         equipo.setCapacidadMaxima(nuevaCapacidad);
-        return modelMapper.map(equipo, EquipoData.class);
+        return mapToEquipoData(equipo);
+    }
+
+    private EquipoData mapToEquipoData(Equipo equipo) {
+        EquipoData data = modelMapper.map(equipo, EquipoData.class);
+        data.setNumeroMiembros(equipo.getUsuarios() != null ? equipo.getUsuarios().size() : 0);
+        return data;
     }
 }

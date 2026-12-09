@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
@@ -49,12 +48,9 @@
                 <tr>
                     <th>Identificador</th>
                     <th>Nombre del equipo</th>
+                    <th>Capacidad</th>
                     <th>Participación</th>
-
-                    <!-- Solo visible para administradores -->
-                    <th th:if="${usuario.administrador}">
-                        Administración
-                    </th>
+                    <th>Acciones</th>
                 </tr>
                 </thead>
 
@@ -72,7 +68,18 @@
                         </a>
                     </td>
 
-                    <!-- Tercera columna: participación -->
+                    <!-- Tercera columna: ocupación / capacidad máxima -->
+                    <td>
+                        <span th:text="${equipo.numeroMiembros}">0</span>
+                        <span>/</span>
+                        <span th:text="${equipo.capacidadMaxima != null ? equipo.capacidadMaxima : 'Sin límite'}">Sin límite</span>
+                        <span class="badge badge-warning ml-1"
+                              th:if="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}">
+                            Completo
+                        </span>
+                    </td>
+
+                    <!-- Cuarta columna: participación -->
                     <td>
 
                         <!-- Usuario que ya pertenece al equipo -->
@@ -101,7 +108,8 @@
                               th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
 
                             <button type="submit"
-                                    class="btn btn-primary btn-sm">
+                                    class="btn btn-primary btn-sm"
+                                    th:disabled="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}">
                                 Unirse
                             </button>
 
@@ -109,29 +117,34 @@
 
                     </td>
 
-                    <!-- Cuarta columna: administración -->
-                    <!-- Solo visible para administradores -->
-                    <td th:if="${usuario.administrador}">
-
-                        <!-- Renombrar equipo -->
-                        <a class="btn btn-outline-primary btn-sm"
-                           th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
-                            Renombrar
+                    <!-- Quinta columna: gestión de capacidad (propietario o admin) y administración -->
+                    <td>
+                        <a class="btn btn-outline-secondary btn-sm"
+                           th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
+                           th:href="@{/equipos/{id}/capacidad(id=${equipo.id})}">
+                            Capacidad
                         </a>
 
-                        <!-- Eliminar equipo -->
-                        <form method="post"
-                              class="d-inline ml-2"
-                              th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
-                              onsubmit="return confirm('¿Seguro que deseas eliminar este equipo?');">
+                        <th:block th:if="${usuario.administrador}">
+                            <!-- Renombrar equipo -->
+                            <a class="btn btn-outline-primary btn-sm ml-1"
+                               th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
+                                Renombrar
+                            </a>
 
-                            <button type="submit"
-                                    class="btn btn-outline-danger btn-sm">
-                                Eliminar
-                            </button>
+                            <!-- Eliminar equipo -->
+                            <form method="post"
+                                  class="d-inline ml-1"
+                                  th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
+                                  onsubmit="return confirm('¿Seguro que deseas eliminar este equipo?');">
 
-                        </form>
+                                <button type="submit"
+                                        class="btn btn-outline-danger btn-sm">
+                                    Eliminar
+                                </button>
 
+                            </form>
+                        </th:block>
                     </td>
 
                 </tr>
