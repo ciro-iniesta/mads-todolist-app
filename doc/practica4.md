@@ -133,10 +133,12 @@ Las escrituras son transaccionales y el listado usa `@Transactional(readOnly = t
 
 El listado se desarrolló con un ciclo rojo-verde: primero falló la compilación por la ausencia de `tareasMiDia()` y después pasó con la consulta mínima. La refactorización del reloj se verificó con las pruebas en verde y se guardó en un commit separado. Las pruebas siguientes se añadieron y ejecutaron una a una como regresión: listado vacío, aislamiento por usuario, completadas de hoy, cambio de día, nueva selección de pendientes de ayer, exclusión de fechas futuras, conservación de plazos y estado y rechazo de identificadores inexistentes. No se atribuye una fase roja a comportamientos que ya estaban implementados.
 
-Verificación final del 09/12/2026, ejecutada en WSL con `./mvnw test`: **195 tests, 0 fallos, 0 errores y 0 omitidos**, `BUILD SUCCESS`. Usa H2 en memoria; este resultado no acredita una migración PostgreSQL ni la futura interfaz de #35.
+El 09/12/2026 pasaron 195 pruebas en H2. Tras incorporar `develop`, la suite completa ejecutada en WSL con `./mvnw test` terminó con 228 pruebas, 0 fallos, 0 errores y 0 omitidas.
 
-### Coordinación de la migración
+### Validación de la migración en PostgreSQL 13
 
-La release objetivo de estas issues es 1.4.0, aunque el `pom.xml` consultado todavía declara 1.3.0. Ya existe `sql/schema-1.3.0-1.4.0.sql`, con los cambios de fecha límite y prioridad. Antes de desplegar «Mi día», se debe coordinar con la release la incorporación de una columna `fecha_mi_dia DATE` que admita `NULL`. Las tareas preexistentes deben quedar con selección nula, conservando sus datos y plazos.
+Se restauró `sql/backup17112026.sql` (versión 1.3.0) en la base aislada `mads_migracion_prueba`. Se aplicó `sql/schema-1.3.0-1.4.0.sql` con `ON_ERROR_STOP=1` y una única transacción. El bloque de «Mi día» añade la columna `public.tareas.fecha_mi_dia DATE`, que admite valores nulos.
 
-Este trabajo no modifica el script existente ni ejecuta migraciones. Queda pendiente comprobar el esquema real de origen y el estado de aplicación del script, preparar la migración correspondiente y probarla sobre una base PostgreSQL separada restaurada desde una copia. Se debe verificar conservación de datos y arranque con `postgres-prod` y `ddl-auto=validate`. El esquema anterior, sin la nueva columna, no basta para validar esta entidad. No se deben modificar ni eliminar las bases o los volúmenes existentes para esta comprobación.
+Antes y después de migrar se contaron 5 usuarios, 6 tareas, 2 equipos, 1 nota y 4 pertenencias. En las seis tareas preexistentes, tanto `fecha_mi_dia` como `fecha_limite` quedaron en `NULL` y la prioridad quedó en `MEDIA`.
+
+La aplicación `1.4.0-SNAPSHOT` arrancó contra esa base con el perfil `postgres-prod` y `SPRING_JPA_HIBERNATE_DDL_AUTO=validate`. Hibernate inicializó JPA y Spring Boot confirmó el arranque en 6,589 segundos.

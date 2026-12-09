@@ -19,3 +19,8 @@ ALTER TABLE public.usuarios
 
 ALTER TABLE public.usuarios
     ADD COLUMN codigo_verificacion_expira timestamp without time zone;
+
+-- 022 · Mi día.
+-- Las tareas existentes quedan sin selección.
+ALTER TABLE public.tareas
+    ADD COLUMN fecha_mi_dia date;
