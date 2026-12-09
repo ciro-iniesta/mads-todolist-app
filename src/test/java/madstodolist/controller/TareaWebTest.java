@@ -707,6 +707,99 @@ public class TareaWebTest {
         }
 
         @Test
+        public void quitarTareaPropiaSinSeleccionMantieneMiDiaVacio() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                this.mockMvc.perform(post("/tareas/{id}/mi-dia/quitar", tareaId))
+                                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/mi-dia"));
+                assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
+                this.mockMvc.perform(get("/usuarios/{id}/mi-dia", usuarioId))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string(containsString("No tienes tareas seleccionadas para hoy.")));
+        }
+
+        @Test
+        public void miDiaMuestraTachadaLaTareaCompletadaTrasSeleccionarla() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+                tareaService.añadirAMiDia(usuarioId, tareaId);
+                tareaService.completaTarea(usuarioId, tareaId);
+
+                this.mockMvc.perform(get("/usuarios/{id}/mi-dia", usuarioId))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string(containsString("<s>Lavar coche</s>")));
+        }
+
+        @Test
+        public void listadoMiDiaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+
+                UsuarioData otroUsuario = new UsuarioData();
+                otroUsuario.setEmail("otro-mi-dia@ua");
+                otroUsuario.setPassword("123");
+                otroUsuario = usuarioService.registrar(otroUsuario);
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
+
+                // WHEN, THEN
+                this.mockMvc.perform(get("/usuarios/{id}/mi-dia", usuarioId))
+                                .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        public void quitarDeMiDiaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                tareaService.añadirAMiDia(usuarioId, tareaId);
+
+                UsuarioData otroUsuario = new UsuarioData();
+                otroUsuario.setEmail("otro-quitar-mi-dia@ua");
+                otroUsuario.setPassword("123");
+                otroUsuario = usuarioService.registrar(otroUsuario);
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
+
+                // WHEN, THEN
+                this.mockMvc.perform(post("/tareas/{id}/mi-dia/quitar", tareaId))
+                                .andExpect(status().isUnauthorized());
+
+                assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId)
+                                .containsExactly(tareaId);
+                assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNotNull();
+        }
+
+        @Test
+        public void quitarDeMiDiaNoSeleccionadaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+
+                UsuarioData otroUsuario = new UsuarioData();
+                otroUsuario.setEmail("otro-quitar-no-seleccionada@ua");
+                otroUsuario.setPassword("123");
+                otroUsuario = usuarioService.registrar(otroUsuario);
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
+
+                // WHEN, THEN
+                this.mockMvc.perform(post("/tareas/{id}/mi-dia/quitar", tareaId))
+                                .andExpect(status().isUnauthorized());
+
+                assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+                assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
+        }
+
+        @Test
         public void añadirAMiDiaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
                 // GIVEN
                 Map<String, Long> ids = addUsuarioTareasBD();
