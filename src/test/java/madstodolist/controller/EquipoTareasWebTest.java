@@ -97,4 +97,39 @@ public class EquipoTareasWebTest {
         // y no se crea ninguna tarea
         assertThat(tareaService.allTareasEquipo(equipoId, usuarioId)).isEmpty();
     }
+
+    @Test
+    public void noMiembroNoPuedeCrearTareaDeEquipo() throws Exception {
+        // GIVEN: un equipo con un miembro y otro usuario logueado que no pertenece a él
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+        autenticarUsuario("extrano@ua");
+
+        // WHEN / THEN: no puede crear tareas (403) y no se crea ninguna
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas")
+                        .param("titulo", "Intruso"))
+                .andExpect(status().isForbidden());
+
+        assertThat(tareaService.allTareasEquipo(equipoId, anaId)).isEmpty();
+    }
+
+    @Test
+    public void crearTareaEnEquipoInexistenteDevuelve404() throws Exception {
+        // GIVEN: un usuario logueado
+        autenticarUsuario("ana@ua");
+
+        // WHEN / THEN: el equipo no existe
+        mockMvc.perform(post("/equipos/999999/tareas")
+                        .param("titulo", "Tarea"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void visitanteNoPuedeCrearTareaDeEquipo() throws Exception {
+        // GIVEN: nadie logueado (el mock devuelve null)
+        // WHEN / THEN: 401
+        mockMvc.perform(post("/equipos/1/tareas")
+                        .param("titulo", "Tarea"))
+                .andExpect(status().isUnauthorized());
+    }
 }
