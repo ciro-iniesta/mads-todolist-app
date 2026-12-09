@@ -612,6 +612,10 @@ public class TareaWebTest {
                 assertThat(filaDeTarea(html, pendienteId)).containsPattern(
                                 "<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"" + accion + "\")[^>]*>\\s*"
                                                 + "<button\\b[^>]*>\\s*Añadir a MiDia\\s*</button>");
+                assertThat(filaDeTarea(html, seleccionada.getId()))
+                                .contains("action=\"/tareas/" + seleccionada.getId() + "/mi-dia/quitar\"", ">Quitar</button>");
+                assertThat(filaDeTarea(html, pendienteId)).doesNotContain("/mi-dia/quitar");
+                assertThat(filaDeTarea(html, completada.getId())).doesNotContain("/mi-dia/quitar");
                 for (TareaData tarea : new TareaData[] { seleccionada, completada }) {
                         assertThat(filaDeTarea(html, tarea.getId())).doesNotContain("Añadir a MiDia")
                                         .doesNotContain("/mi-dia/añadir", "/mi-dia/a%C3%B1adir");
