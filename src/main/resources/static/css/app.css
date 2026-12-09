@@ -700,3 +700,378 @@ body {
     background: var(--color-error);
 }
 
+
+/* --- Calendario mensual (025) -------------------------------------------- */
+.cal {
+    background: #fff;
+    border-radius: var(--radio-lg);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .06), 0 12px 32px -18px rgba(15, 23, 42, .25);
+    overflow: hidden;
+}
+
+/* Barra superior: flechas, título del mes, "Hoy" y contador */
+.cal-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-borde);
+}
+
+.cal-barra__nav {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+}
+
+.cal-flecha {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: var(--color-texto-suave);
+    transition: background .15s, color .15s;
+}
+
+.cal-flecha:hover {
+    background: var(--color-primario-suave);
+    color: var(--color-primario);
+}
+
+.cal-titulo {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin: 0 .5rem 0 .4rem;
+}
+
+.cal-hoy {
+    padding: .3rem .85rem;
+    border: 1px solid var(--color-borde);
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--color-texto);
+    transition: border-color .15s, color .15s;
+}
+
+.cal-hoy:hover {
+    border-color: var(--color-primario);
+    color: var(--color-primario);
+    text-decoration: none;
+}
+
+.cal-contador {
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--color-texto-suave);
+    background: var(--color-fondo);
+    border-radius: 999px;
+    padding: .3rem .8rem;
+}
+
+/* Rejilla: 7 columnas iguales */
+.cal-fila {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-fila--cabecera {
+    border-bottom: 1px solid var(--color-borde);
+    background: #fbfcfe;
+}
+
+.cal-nombre-dia {
+    padding: .6rem .75rem;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-texto-suave);
+}
+
+.cal-nombre-dia--finde {
+    color: #94a3b8;
+}
+
+.cal-dia {
+    min-height: 120px;
+    padding: .45rem .5rem .55rem;
+    border-right: 1px solid #eef1f6;
+    border-bottom: 1px solid #eef1f6;
+    transition: background .15s;
+}
+
+.cal-dia:nth-child(7n) {
+    border-right: 0;
+}
+
+.cal-fila:last-child .cal-dia {
+    border-bottom: 0;
+}
+
+.cal-dia:hover {
+    background: #fafbff;
+}
+
+.cal-dia--finde {
+    background: #fcfcfd;
+}
+
+.cal-dia--otro-mes {
+    background: #f8fafc;
+}
+
+.cal-dia--otro-mes .cal-dia__numero {
+    color: #cbd5e1;
+}
+
+.cal-dia__numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    margin-bottom: .3rem;
+    border-radius: 50%;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--color-texto);
+}
+
+/* Hoy: número dentro de un círculo de color */
+.cal-dia--hoy {
+    background: #fafaff;
+}
+
+.cal-dia--hoy .cal-dia__numero {
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 4px 10px -4px rgba(79, 70, 229, .8);
+}
+
+.cal-dia__tareas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+/* Tarea: "píldora" con un punto del color de su prioridad */
+.cal-tarea {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .2rem .45rem;
+    border-radius: 6px;
+    font-size: .78rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--color-texto);
+    background: var(--color-primario-suave);
+    transition: filter .15s, transform .1s;
+}
+
+.cal-tarea:hover {
+    color: var(--color-texto);
+    text-decoration: none;
+    filter: brightness(.96);
+    transform: translateX(1px);
+}
+
+.cal-tarea__titulo {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cal-tarea__punto {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #94a3b8;
+}
+
+.cal-tarea--alta .cal-tarea__punto,
+.cal-leyenda__punto--alta { background: var(--color-error); }
+.cal-tarea--media .cal-tarea__punto,
+.cal-leyenda__punto--media { background: #f59e0b; }
+.cal-tarea--baja .cal-tarea__punto,
+.cal-leyenda__punto--baja { background: #94a3b8; }
+
+/* Vencida: en rojo */
+.cal-tarea--vencida {
+    background: var(--color-error-suave);
+    color: #b91c1c;
+    box-shadow: inset 2px 0 0 var(--color-error);
+}
+
+.cal-tarea--vencida:hover {
+    color: #b91c1c;
+}
+
+/* Completada: tachada y atenuada */
+.cal-tarea--hecha {
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+.cal-tarea--hecha .cal-tarea__titulo {
+    text-decoration: line-through;
+}
+
+.cal-tarea--hecha .cal-tarea__punto {
+    opacity: .5;
+}
+
+/* "+N más": desplegable sin JavaScript */
+.cal-mas {
+    margin-top: 3px;
+}
+
+.cal-mas summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--color-primario);
+    padding: .1rem .45rem;
+    border-radius: 6px;
+}
+
+.cal-mas summary::-webkit-details-marker {
+    display: none;
+}
+
+.cal-mas summary:hover {
+    background: var(--color-primario-suave);
+}
+
+.cal-mas[open] summary {
+    margin-bottom: 3px;
+}
+
+/* Agenda: solo en móvil */
+.cal-agenda {
+    display: none;
+}
+
+.cal-agenda__dia {
+    display: flex;
+    gap: 1rem;
+    padding: .9rem 1.1rem;
+    border-bottom: 1px solid #eef1f6;
+}
+
+.cal-agenda__fecha {
+    flex: 0 0 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.cal-agenda__numero {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.cal-agenda__semana {
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--color-texto-suave);
+}
+
+.cal-agenda__dia--hoy .cal-agenda__numero {
+    color: var(--color-primario);
+}
+
+.cal-agenda__dia .cal-dia__tareas {
+    flex: 1;
+    gap: 6px;
+}
+
+.cal-agenda__dia .cal-tarea {
+    font-size: .9rem;
+    padding: .45rem .65rem;
+}
+
+.cal-agenda__vacio {
+    margin: 0;
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--color-texto-suave);
+}
+
+/* Leyenda */
+.cal-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: .85rem 1.25rem;
+    border-top: 1px solid var(--color-borde);
+    font-size: .8rem;
+    color: var(--color-texto-suave);
+}
+
+.cal-leyenda li {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.cal-leyenda__muestra {
+    padding: .05rem .5rem;
+    border-radius: 5px;
+    font-weight: 500;
+}
+
+.cal-leyenda__muestra--vencida {
+    background: var(--color-error-suave);
+    color: #b91c1c;
+}
+
+.cal-leyenda__muestra--hecha {
+    background: #f1f5f9;
+    color: #94a3b8;
+    text-decoration: line-through;
+}
+
+@media (max-width: 991px) {
+    .cal-dia {
+        min-height: 96px;
+        padding: .35rem;
+    }
+
+    .cal-tarea {
+        font-size: .72rem;
+        padding: .15rem .35rem;
+    }
+}
+
+/* En móvil la rejilla no cabe: se muestra la agenda */
+@media (max-width: 700px) {
+    .cal-rejilla {
+        display: none;
+    }
+
+    .cal-agenda {
+        display: block;
+    }
+
+    .cal-titulo {
+        font-size: 1.15rem;
+    }
+}
+
+

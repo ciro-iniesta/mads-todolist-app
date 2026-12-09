@@ -131,4 +131,14 @@
     </div>
 </article>
 
+<!-- || 025 · Tarea del calendario (usa las variables "tarea" y "calendario") || -->
+<!-- Completada: tachada. Vencida (pendiente con fecha anterior a hoy): en rojo.  -->
+<a th:fragment="pildoraCalendario" class="cal-tarea"
+   th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+   th:classappend="${'cal-tarea--' + #strings.toLowerCase(tarea.prioridad.name()) + (tarea.completada ? ' cal-tarea--hecha' : (tarea.isVencidaEn(calendario.hoy) ? ' cal-tarea--vencida' : ''))}"
+   th:title="${tarea.titulo + ' · Prioridad ' + #strings.toLowerCase(tarea.prioridad.etiqueta) + (tarea.completada ? ' · Completada' : (tarea.isVencidaEn(calendario.hoy) ? ' · Vencida' : ''))}">
+    <span class="cal-tarea__punto" aria-hidden="true"></span>
+    <span class="cal-tarea__titulo" th:text="${tarea.titulo}">Entregar práctica 5</span>
+</a>
+
 </html>
