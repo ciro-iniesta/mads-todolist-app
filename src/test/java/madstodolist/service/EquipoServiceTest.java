@@ -471,4 +471,31 @@ public class EquipoServiceTest {
         assertThat(equipoBD.getPropietarioId()).isEqualTo(creador.getId());
         assertThat(equipoBD.getCapacidadMaxima()).isEqualTo(5);
     }
+
+    @Test
+    public void crearEquipoRechazaCapacidadMaximaMenorQueDos() {
+        // GIVEN:
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador-invalido@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        Long creadorId = creador.getId();
+
+        // WHEN / THEN: capacidad 1, 0 o negativa lanzan excepción
+        assertThatThrownBy(() ->
+                equipoService.crearEquipo("Equipo 1", null, creadorId, 1))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("capacidad");
+
+        assertThatThrownBy(() ->
+                equipoService.crearEquipo("Equipo 0", null, creadorId, 0))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("capacidad");
+
+        assertThatThrownBy(() ->
+                equipoService.crearEquipo("Equipo -3", null, creadorId, -3))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("capacidad");
+    }
 }

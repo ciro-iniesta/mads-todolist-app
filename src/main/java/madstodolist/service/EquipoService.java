@@ -48,6 +48,9 @@ public class EquipoService {
         if (descripcion != null && descripcion.length() > 255) {
             throw new EquipoServiceException("La descripción no puede superar los 255 caracteres");
         }
+        if (capacidadMaxima != null && capacidadMaxima < 2) {
+            throw new EquipoServiceException("La capacidad máxima debe ser mayor o igual que 2");
+        }
 
         Equipo equipo = new Equipo(nombre);
         equipo.setDescripcion(descripcion);
