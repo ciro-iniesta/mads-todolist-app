@@ -19,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -131,5 +133,51 @@ public class EquipoTareasWebTest {
         mockMvc.perform(post("/equipos/1/tareas")
                         .param("titulo", "Tarea"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void paginaDelEquipoMuestraLasTareasYElCreadorAlMiembro() throws Exception {
+        // GIVEN: un miembro y una tarea de equipo creada por él
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+        tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
+
+        // WHEN / THEN: la página muestra la sección, el formulario, la tarea y su creador
+        mockMvc.perform(get("/equipos/" + equipoId + "/usuarios"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Tareas del equipo")))
+                .andExpect(content().string(containsString("name=\"titulo\"")))
+                .andExpect(content().string(containsString("Preparar entrega")))
+                .andExpect(content().string(containsString("Usuario ana@ua")));
+    }
+
+    @Test
+    public void paginaDelEquipoNoMuestraLasTareasAUnNoMiembro() throws Exception {
+        // GIVEN: un equipo con una tarea y un usuario logueado que no es miembro
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+        tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar entrega");
+        autenticarUsuario("extrano@ua");
+
+        // WHEN / THEN: ve la página, pero no la sección ni las tareas
+        mockMvc.perform(get("/equipos/" + equipoId + "/usuarios"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Tareas del equipo"))))
+                .andExpect(content().string(not(containsString("Preparar entrega"))));
+    }
+
+    @Test
+    public void paginaDelEquipoMuestraMensajeYError() throws Exception {
+        // GIVEN: un miembro y mensajes flash de una redirección anterior
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+
+        // WHEN / THEN: la página los muestra
+        mockMvc.perform(get("/equipos/" + equipoId + "/usuarios")
+                        .flashAttr("mensaje", "Tarea creada correctamente")
+                        .flashAttr("error", "El título de la tarea no puede estar vacío"))
+                .andExpect(content().string(containsString("Tarea creada correctamente")))
+                .andExpect(content().string(
+                        containsString("El título de la tarea no puede estar vacío")));
     }
 }
