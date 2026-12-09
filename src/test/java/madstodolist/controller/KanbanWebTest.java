@@ -6,6 +6,8 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTarea;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
+import madstodolist.model.Prioridad;
+import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -171,5 +173,58 @@ public class KanbanWebTest {
 
         mockMvc.perform(post("/tareas/999999/estado").param("estado", "HECHA"))
                 .andExpect(status().isNotFound());
+    }
+
+    //
+    // Ciclo 4 · Vista: selector de vista y tarjetas que se pueden arrastrar
+    //
+
+    @Test
+    public void laListaDeTareasTieneElSelectorDeVista() throws Exception {
+        Long usuarioId = registrarUsuario("user@ua");
+        logear(usuarioId);
+
+        mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("selector-vista")))
+                .andExpect(content().string(containsString(
+                        "href=\"/usuarios/" + usuarioId + "/tareas/kanban\"")))
+                .andExpect(content().string(containsString(
+                        "href=\"/usuarios/" + usuarioId + "/tareas/calendario\"")));
+    }
+
+    @Test
+    public void elKanbanMarcaSuVistaComoActivaYCargaSuScript() throws Exception {
+        Long usuarioId = registrarUsuario("user@ua");
+        logear(usuarioId);
+
+        mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/kanban"))
+                .andExpect(content().string(containsString("selector-vista__opcion--activa")))
+                .andExpect(content().string(containsString("aria-current=\"page\"")))
+                .andExpect(content().string(containsString("/js/kanban.js")));
+    }
+
+    @Test
+    public void lasTarjetasSePuedenArrastrarYLlevanSuIdYSuEstado() throws Exception {
+        Long usuarioId = registrarUsuario("user@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Estudiar MADS");
+        tareaService.cambiarEstado(usuarioId, tarea.getId(), EstadoTarea.EN_CURSO);
+        logear(usuarioId);
+
+        mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/kanban"))
+                .andExpect(content().string(containsString("draggable=\"true\"")))
+                .andExpect(content().string(containsString("data-id=\"" + tarea.getId() + "\"")))
+                .andExpect(content().string(containsString("data-estado=\"EN_CURSO\"")));
+    }
+
+    @Test
+    public void lasTarjetasMuestranLaPrioridadYLaFechaLimite() throws Exception {
+        Long usuarioId = registrarUsuario("user@ua");
+        tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica 5",
+                LocalDate.of(2026, 12, 13), Prioridad.ALTA);
+        logear(usuarioId);
+
+        mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/kanban"))
+                .andExpect(content().string(containsString("13/12/2026")))
+                .andExpect(content().string(containsString("Alta")));
     }
 }
