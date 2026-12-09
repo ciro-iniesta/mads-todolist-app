@@ -22,6 +22,7 @@ public class TareaData implements Serializable {
     private LocalDate fechaLimite;
     private Prioridad prioridad = Prioridad.MEDIA;
     private List<NotaData> notas = new ArrayList<>();
+    private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "Mi Día"
 
     // Getters y setters
 
@@ -88,6 +89,14 @@ public class TareaData implements Serializable {
 
     public boolean isVencida() {
         return isVencidaEn(LocalDate.now());
+    }
+
+    public LocalDate getFechaMiDia() {
+        return fechaMiDia;
+    }
+
+    public void setFechaMiDia(LocalDate fechaMiDia) {
+        this.fechaMiDia = fechaMiDia;
     }
 
 

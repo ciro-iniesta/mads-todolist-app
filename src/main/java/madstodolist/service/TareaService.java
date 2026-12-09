@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 import madstodolist.model.Prioridad;
 import java.time.LocalDate;
+import java.time.Clock;
 
 import java.util.Collections;
 import java.util.List;
@@ -31,6 +32,9 @@ public class TareaService {
     private TareaRepository tareaRepository;
     @Autowired
     private ModelMapper modelMapper;
+
+    @Autowired
+    private Clock clock;
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
@@ -86,6 +90,14 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
+
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasMiDia(Long usuarioId) {
+        LocalDate hoy = LocalDate.now(clock);
+        return allTareasUsuario(usuarioId).stream()
+                .filter(tarea -> hoy.equals(tarea.getFechaMiDia()))
+                .collect(Collectors.toList());
+    }
 
     @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
@@ -170,4 +182,44 @@ public class TareaService {
         tarea.setCompletada(false);
         tareaRepository.save(tarea);
     }
+
+    @Transactional
+    public void añadirAMiDia(Long usuarioId, Long tareaId) {
+        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
+        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+        if (tarea == null || usuario == null) {
+            throw new TareaServiceException("No existe tarea o usuario id");
+        }
+        if (!usuario.getTareas().contains(tarea)) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+
+        if (tarea.isCompletada()) {
+            throw new TareaServiceException("No se puede añadir a Mi Día una tarea completada");
+        }
+
+        LocalDate hoy = LocalDate.now(clock);
+        if (hoy.equals(tarea.getFechaMiDia())) {
+            throw new TareaServiceException("La tarea ya está añadida a Mi Día");
+        }
+
+        tarea.setFechaMiDia(hoy);
+        tareaRepository.save(tarea);
+    }
+
+    @Transactional
+    public void quitarDeMiDia(Long usuarioId, Long tareaId) {
+        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
+        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+        if (tarea == null || usuario == null) {
+            throw new TareaServiceException("No existe tarea o usuario id");
+        }
+        if (!usuario.getTareas().contains(tarea)) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+
+        tarea.setFechaMiDia(null);
+        tareaRepository.save(tarea);
+    }
+
 }

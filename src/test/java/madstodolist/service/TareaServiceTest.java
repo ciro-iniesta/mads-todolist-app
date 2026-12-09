@@ -2,7 +2,14 @@ package madstodolist.service;
 
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Tarea;
+import madstodolist.repository.TareaRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import java.time.Clock;
+import java.time.ZoneId;
+import static org.mockito.Mockito.when;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
@@ -31,6 +38,25 @@ public class TareaServiceTest {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    TareaRepository tareaRepository;
+
+    @MockBean
+    Clock clock;
+
+    private static final LocalDate HOY = LocalDate.of(2026, 12, 9);
+
+    @BeforeEach
+    public void fijarReloj() {
+        fijarFecha(HOY);
+    }
+
+    private void fijarFecha(LocalDate fecha) {
+        ZoneId zona = ZoneId.of("Europe/Madrid");
+        when(clock.getZone()).thenReturn(zona);
+        when(clock.instant()).thenReturn(fecha.atStartOfDay(zona).toInstant());
+    }
 
     // Método para inicializar los datos de prueba en la BD
     // Devuelve un mapa con los identificadores del usuario y de la primera tarea añadida
@@ -330,4 +356,451 @@ public class TareaServiceTest {
         // THEN
         assertThat(tareaService.findById(tarea.getId()).getFechaLimite()).isNull();
     }
+
+    @Test
+    public void recuperarTareaIncluyendoFechaMiDia() {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica 5",
+                LocalDate.of(2026, 12, 13), Prioridad.ALTA);
+        Tarea tareaEntidad = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaEntidad).isNotNull();
+        tareaEntidad.setFechaMiDia(LocalDate.of(2026, 12, 8));
+        tareaRepository.save(tareaEntidad);
+
+        // WHEN
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+
+        // THEN
+        assertThat(tareaBD.getFechaMiDia()).isEqualTo(LocalDate.of(2026, 12, 8));
+    }
+
+    @Test
+    public void añadirTareaPropiaAMiDia() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // WHEN
+        // Añadir tarea a "Mi Día" correspondiente al identificador,
+
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+
+        // THEN
+        // Recuperar fecha Mi Día de la tarea y comprobar que es igual a la fecha actual
+
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.getFechaMiDia()).isEqualTo(HOY);
+
+    }
+
+    @Test
+    public void añadirTareaAjenaAMiDiaLanzaExcepcion() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        UsuarioData usuarioNuevo = usuarioService.registrar(otroUsuario);
+        Long otroUsuarioId = usuarioNuevo.getId();
+
+        // WHEN
+        // intentamos añadir la tarea correspondiente al identificador con otro usuario,
+
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(otroUsuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
+    }
+
+    @Test
+    public void añadirTareaCompletadaAMiDiaLanzaExcepcion() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // Completamos la tarea
+        tareaService.completaTarea(usuarioId, tareaId);
+
+        // WHEN
+        // intentamos añadir la tarea correspondiente al identificador a "Mi Día",
+
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(usuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("No se puede añadir a Mi Día una tarea completada");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+    }
+
+    @Test
+    public void añadirTareaYaSeleccionadaAMiDiaLanzaExcepcion() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // Añadimos la tarea a "Mi Día"
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        LocalDate fechaSeleccionada = tareaService.findById(tareaId).getFechaMiDia();
+
+        // WHEN
+        // intentamos añadir la misma tarea correspondiente al identificador a "Mi Día" otra vez,
+
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(usuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea ya está añadida a Mi Día");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isEqualTo(fechaSeleccionada);
+    }
+
+    @Test
+    public void quitarTareaPropiaDeMiDia() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // Añadimos la tarea a "Mi Día"
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        LocalDate fechaSeleccionada = tareaService.findById(tareaId).getFechaMiDia();
+        assertThat(fechaSeleccionada).isEqualTo(HOY);
+
+        // WHEN
+        // Quitamos la tarea de "Mi Día"
+        tareaService.quitarDeMiDia(usuarioId, tareaId);
+
+        // THEN
+        // Recuperar fecha Mi Día de la tarea y comprobar que es null
+
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getFechaMiDia()).isNull();
+        assertThat(tareaService.allTareasUsuario(usuarioId)).contains(tareaBD);
+    }
+
+    @Test
+    public void quitarTareaAjenaDeMiDiaLanzaExcepcion() {
+
+        // GIVEN
+        // Un usuario y una tarea en la BD
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        LocalDate fechaSeleccionada = tareaService.findById(tareaId).getFechaMiDia();
+
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        UsuarioData usuarioNuevo = usuarioService.registrar(otroUsuario);
+        Long otroUsuarioId = usuarioNuevo.getId();
+
+        // WHEN
+        // intentamos quitar la tarea correspondiente al identificador con otro usuario,
+
+        assertThatThrownBy(() -> tareaService.quitarDeMiDia(otroUsuarioId, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isEqualTo(fechaSeleccionada);
+
+    }
+
+    @Test
+    public void listarMiDiaVacioSinSelecciones() {
+
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN / THEN
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+
+    }
+
+    @Test
+    public void listarMiDiaExcluyeTareasDeOtroUsuario() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        tareaService.añadirAMiDia(ids.get("usuarioId"), ids.get("tareaId"));
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro-dia@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+        TareaData tareaAjena = tareaService.nuevaTareaUsuario(otroId, "Tarea ajena");
+        tareaService.añadirAMiDia(otroId, tareaAjena.getId());
+
+        // WHEN / THEN
+        assertThat(tareaService.tareasMiDia(ids.get("usuarioId")))
+                .extracting(TareaData::getId).containsExactly(ids.get("tareaId"));
+        assertThat(tareaService.tareasMiDia(otroId))
+                .extracting(TareaData::getId).containsExactly(tareaAjena.getId());
+
+    }
+
+    @Test
+    public void listarMiDiaConservaCompletadasDeHoy() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+
+        // WHEN
+        tareaService.completaTarea(usuarioId, tareaId);
+
+        // THEN
+        List<TareaData> tareas = tareaService.tareasMiDia(usuarioId);
+        assertThat(tareas).extracting(TareaData::getId).containsExactly(tareaId);
+        assertThat(tareas.get(0).isCompletada()).isTrue();
+        assertThat(tareas.get(0).getFechaMiDia()).isEqualTo(HOY);
+
+    }
+
+    @Test
+    public void alCambiarDeDiaNoAparecenPendientesNiCompletadasDeAyer() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long pendienteId = ids.get("tareaId");
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Terminar informe");
+        tareaService.añadirAMiDia(usuarioId, pendienteId);
+        tareaService.añadirAMiDia(usuarioId, completada.getId());
+        tareaService.completaTarea(usuarioId, completada.getId());
+        assertThat(tareaService.tareasMiDia(usuarioId)).hasSize(2);
+
+        // WHEN
+        fijarFecha(HOY.plusDays(1));
+
+        // THEN
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+        assertThat(tareaService.findById(pendienteId).getFechaMiDia()).isEqualTo(HOY);
+        assertThat(tareaService.findById(pendienteId).isCompletada()).isFalse();
+        assertThat(tareaService.findById(completada.getId()).isCompletada()).isTrue();
+        assertThat(tareaService.allTareasUsuario(usuarioId)).hasSize(3);
+
+    }
+
+    @Test
+    public void volverASeleccionarPendienteDeAyer() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        fijarFecha(HOY.plusDays(1));
+
+        // WHEN
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+
+        // THEN
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isEqualTo(HOY.plusDays(1));
+        assertThat(tareaService.tareasMiDia(usuarioId))
+                .extracting(TareaData::getId).containsExactly(tareaId);
+
+    }
+
+    @Test
+    public void listarMiDiaExcluyeFechasFuturas() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Tarea tarea = tareaRepository.findById(ids.get("tareaId")).orElse(null);
+        assertThat(tarea).isNotNull();
+        tarea.setFechaMiDia(HOY.plusDays(1));
+        tareaRepository.save(tarea);
+
+        // WHEN / THEN
+        assertThat(tareaService.tareasMiDia(ids.get("usuarioId"))).isEmpty();
+
+    }
+
+    @Test
+    public void quitarTareaCompletadaConservaSuEstado() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        tareaService.completaTarea(usuarioId, tareaId);
+
+        // WHEN
+        tareaService.quitarDeMiDia(usuarioId, tareaId);
+
+        // THEN
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea).isNotNull();
+        assertThat(tarea.getFechaMiDia()).isNull();
+        assertThat(tarea.isCompletada()).isTrue();
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+        assertThat(tareaService.allTareasUsuario(usuarioId)).contains(tarea);
+
+    }
+
+    @Test
+    public void seleccionarMiDiaConservaFechaLimite() {
+
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        LocalDate plazo = HOY.plusDays(5);
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe",
+                plazo, Prioridad.ALTA);
+
+        // WHEN
+        tareaService.añadirAMiDia(usuarioId, tarea.getId());
+
+        // THEN
+        TareaData guardada = tareaService.findById(tarea.getId());
+        assertThat(guardada.getFechaMiDia()).isEqualTo(HOY);
+        assertThat(guardada.getFechaLimite()).isEqualTo(plazo);
+        assertThat(guardada.getPrioridad()).isEqualTo(Prioridad.ALTA);
+
+    }
+
+    @Test
+    public void quitarDeMiDiaConservaFechaLimite() {
+
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        LocalDate plazo = HOY.plusDays(5);
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe",
+                plazo, Prioridad.ALTA);
+        tareaService.añadirAMiDia(usuarioId, tarea.getId());
+
+        // WHEN
+        tareaService.quitarDeMiDia(usuarioId, tarea.getId());
+
+        // THEN
+        TareaData guardada = tareaService.findById(tarea.getId());
+        assertThat(guardada.getFechaMiDia()).isNull();
+        assertThat(guardada.getFechaLimite()).isEqualTo(plazo);
+        assertThat(guardada.getPrioridad()).isEqualTo(Prioridad.ALTA);
+
+    }
+
+    @Test
+    public void seleccionarYQuitarMiDiaConservaAusenciaDeFechaLimite() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // WHEN / THEN
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        assertThat(tareaService.findById(tareaId).getFechaLimite()).isNull();
+        tareaService.quitarDeMiDia(usuarioId, tareaId);
+        assertThat(tareaService.findById(tareaId).getFechaLimite()).isNull();
+
+    }
+
+    @Test
+    public void seleccionarTareaInexistenteLanzaExcepcion() {
+
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(usuarioId, -1L))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("No existe tarea o usuario id");
+        assertThat(tareaService.allTareasUsuario(usuarioId)).hasSize(2);
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+
+    }
+
+    @Test
+    public void seleccionarConUsuarioInexistenteNoModificaTarea() {
+
+        // GIVEN
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(-1L, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("No existe tarea o usuario id");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
+
+    }
+
+    @Test
+    public void quitarTareaInexistenteLanzaExcepcion() {
+
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> tareaService.quitarDeMiDia(usuarioId, -1L))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("No existe tarea o usuario id");
+        assertThat(tareaService.allTareasUsuario(usuarioId)).hasSize(2);
+
+    }
+
+    @Test
+    public void quitarConUsuarioInexistenteConservaSeleccion() {
+
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(ids.get("usuarioId"), tareaId);
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> tareaService.quitarDeMiDia(-1L, tareaId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("No existe tarea o usuario id");
+        assertThat(tareaService.findById(tareaId).getFechaMiDia()).isEqualTo(HOY);
+
+    }
+
+    @Test
+    public void listarMiDiaConUsuarioInexistenteLanzaExcepcion() {
+
+        // GIVEN
+        addUsuarioTareasBD();
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> tareaService.tareasMiDia(-1L))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("no existe");
+
+    }
+
+    @Test
+    public void listarMiDiaIncluyeSoloTareasSeleccionadas() {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+
+        // WHEN
+        List<TareaData> tareas = tareaService.tareasMiDia(usuarioId);
+
+        // THEN
+        assertThat(tareas).extracting(TareaData::getId).containsExactly(tareaId);
+    }
+
 }
