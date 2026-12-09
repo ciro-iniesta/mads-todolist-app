@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.List;
 import java.util.ArrayList;
 import madstodolist.model.Prioridad;
+import madstodolist.model.EstadoTarea;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDate;
 
@@ -21,6 +22,7 @@ public class TareaData implements Serializable {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) // el <input type="date"> envía yyyy-MM-dd
     private LocalDate fechaLimite;
     private Prioridad prioridad = Prioridad.MEDIA;
+    private EstadoTarea estado = EstadoTarea.PENDIENTE;
     private List<NotaData> notas = new ArrayList<>();
     private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "MiDia"
 
@@ -80,6 +82,14 @@ public class TareaData implements Serializable {
 
     public void setNotas(List<NotaData> notas) {
         this.notas = notas;
+    }
+
+    public EstadoTarea getEstado() {
+        return estado;
+    }
+
+    public void setEstado(EstadoTarea estado) {
+        this.estado = estado;
     }
 
     // Una tarea está vencida si está pendiente y su fecha límite ya ha pasado

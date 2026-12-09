@@ -34,9 +34,6 @@
                 <a class="nav-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" th:href="@{/usuarios/{id}/mi-dia(id=${usuario.id})}">MiDia</a>
-            </li>
-            <li class="nav-item">
                 <a class="nav-link" th:href="@{/equipos}">
                     Equipos
                 </a>
@@ -74,5 +71,74 @@
     <script th:src="@{/js/popper.min.js}"></script>
     <script th:src="@{/js/bootstrap.min.js}"></script>
 </div>
+
+<!-- || 025 · Selector de vista de las tareas: Lista · Kanban · Calendario || -->
+<!-- Uso: <nav th:replace="fragments :: selectorVista ('kanban')"></nav>       -->
+<nav th:fragment="selectorVista (activa)" class="selector-vista" aria-label="Vista de las tareas">
+    <a class="selector-vista__opcion"
+       th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}"
+       th:classappend="${activa == 'lista'} ? 'selector-vista__opcion--activa'"
+       th:attr="aria-current=${activa == 'lista'} ? 'page' : null">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        Lista
+    </a>
+    <a class="selector-vista__opcion"
+       th:href="@{/usuarios/{id}/tareas/kanban(id=${usuario.id})}"
+       th:classappend="${activa == 'kanban'} ? 'selector-vista__opcion--activa'"
+       th:attr="aria-current=${activa == 'kanban'} ? 'page' : null">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/></svg>
+        Kanban
+    </a>
+    <a class="selector-vista__opcion"
+       th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}"
+       th:classappend="${activa == 'calendario'} ? 'selector-vista__opcion--activa'"
+       th:attr="aria-current=${activa == 'calendario'} ? 'page' : null">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Calendario
+    </a>
+</nav>
+
+<!-- || 025 · Tarjeta del tablero Kanban (usa la variable "tarea") || -->
+<article th:fragment="tarjetaKanban" class="kanban-tarjeta" draggable="true"
+         th:attr="data-id=${tarea.id},data-estado=${tarea.estado}"
+         th:classappend="${'kanban-tarjeta--' + #strings.toLowerCase(tarea.prioridad.name()) + (tarea.completada ? ' kanban-tarjeta--hecha' : '')}">
+    <div class="kanban-tarjeta__fila">
+        <span class="kanban-prioridad"
+              th:classappend="${'kanban-prioridad--' + #strings.toLowerCase(tarea.prioridad.name())}"
+              th:text="${tarea.prioridad.etiqueta}">Alta</span>
+        <a class="kanban-tarjeta__editar" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+           title="Editar tarea" aria-label="Editar tarea" draggable="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </a>
+    </div>
+    <h3 class="kanban-tarjeta__titulo" th:text="${tarea.titulo}">Título de la tarea</h3>
+    <p class="kanban-tarjeta__fecha" th:if="${tarea.fechaLimite != null}"
+       th:classappend="${tarea.vencida} ? 'kanban-tarjeta__fecha--vencida'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span th:text="${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}">13/12/2026</span>
+        <span class="kanban-tarjeta__vencida" th:if="${tarea.vencida}">· Vencida</span>
+    </p>
+    <div class="kanban-tarjeta__mover">
+        <button type="button" class="kanban-mover" data-mover="PENDIENTE">Pendiente</button>
+        <button type="button" class="kanban-mover" data-mover="EN_CURSO">En curso</button>
+        <button type="button" class="kanban-mover" data-mover="HECHA">Hecha</button>
+    </div>
+</article>
+
+<!-- || 025 · Tarea del calendario (usa las variables "tarea" y "calendario") || -->
+<!-- Completada: tachada. Vencida (pendiente con fecha anterior a hoy): en rojo.  -->
+<a th:fragment="pildoraCalendario" class="cal-tarea"
+   th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+   th:classappend="${'cal-tarea--' + #strings.toLowerCase(tarea.prioridad.name()) + (tarea.completada ? ' cal-tarea--hecha' : (tarea.isVencidaEn(calendario.hoy) ? ' cal-tarea--vencida' : ''))}"
+   th:title="${tarea.titulo + ' · Prioridad ' + #strings.toLowerCase(tarea.prioridad.etiqueta) + (tarea.completada ? ' · Completada' : (tarea.isVencidaEn(calendario.hoy) ? ' · Vencida' : ''))}">
+    <span class="cal-tarea__punto" aria-hidden="true"></span>
+    <span class="cal-tarea__titulo" th:text="${tarea.titulo}">Entregar práctica 5</span>
+</a>
 
 </html>

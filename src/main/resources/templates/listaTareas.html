@@ -8,8 +8,10 @@
 <div class="container-fluid">
 
     <div class="row mt-3">
-        <div class="col">
+        <div class="col d-flex flex-wrap align-items-center justify-content-between">
             <h2 th:text="'Listado de tareas de ' + ${usuario.nombre}"></h2>
+            <!-- 025 · Selector de vista: Lista · Kanban · Calendario -->
+            <nav th:replace="fragments :: selectorVista ('lista')"></nav>
         </div>
     </div>
 

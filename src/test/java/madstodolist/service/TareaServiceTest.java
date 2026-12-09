@@ -3,12 +3,11 @@ package madstodolist.service;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Tarea;
+import madstodolist.model.EstadoTarea;
 import madstodolist.repository.TareaRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import java.time.Clock;
-import java.time.ZoneId;
 import static org.mockito.Mockito.when;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +16,9 @@ import org.springframework.test.context.jdbc.Sql;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.time.Clock;
+import java.time.ZoneId;
+import java.time.YearMonth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -802,5 +804,172 @@ public class TareaServiceTest {
         // THEN
         assertThat(tareas).extracting(TareaData::getId).containsExactly(tareaId);
     }
+    //
+    // 025 · Cambiar el estado desde el tablero Kanban
+    //
 
+    private Long registrarOtroUsuario() {
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        return usuarioService.registrar(otro).getId();
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaPropiaSeGuarda() {
+        // GIVEN una tarea pendiente de un usuario
+        Map<String, Long> ids = addUsuarioTareasBD();
+
+        // WHEN la arrastra a "En curso"
+        TareaData devuelta = tareaService.cambiarEstado(
+                ids.get("usuarioId"), ids.get("tareaId"), EstadoTarea.EN_CURSO);
+
+        // THEN se guarda (se mantiene al recargar) y sigue sin estar completada
+        TareaData tareaBD = tareaService.findById(ids.get("tareaId"));
+        assertThat(tareaBD.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+        assertThat(tareaBD.isCompletada()).isFalse();
+        assertThat(devuelta.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+    }
+
+    @Test
+    public void moverUnaTareaAHechaLaCompleta() {
+        // GIVEN una tarea pendiente
+        Map<String, Long> ids = addUsuarioTareasBD();
+
+        // WHEN se mueve a "Hecha"
+        tareaService.cambiarEstado(ids.get("usuarioId"), ids.get("tareaId"), EstadoTarea.HECHA);
+
+        // THEN cuenta como completada (en la vista de lista sale en "Completadas")
+        assertThat(tareaService.findById(ids.get("tareaId")).isCompletada()).isTrue();
+    }
+
+    @Test
+    public void sacarUnaTareaDeHechaLaReabre() {
+        // GIVEN una tarea completada desde la lista
+        Map<String, Long> ids = addUsuarioTareasBD();
+        tareaService.completaTarea(ids.get("usuarioId"), ids.get("tareaId"));
+
+        // WHEN se arrastra de "Hecha" a "En curso"
+        tareaService.cambiarEstado(ids.get("usuarioId"), ids.get("tareaId"), EstadoTarea.EN_CURSO);
+
+        // THEN queda reabierta y en curso
+        TareaData tareaBD = tareaService.findById(ids.get("tareaId"));
+        assertThat(tareaBD.isCompletada()).isFalse();
+        assertThat(tareaBD.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+    }
+
+    @Test
+    public void completarDesdeLaListaLaPoneEnLaColumnaHecha() {
+        // GIVEN una tarea pendiente
+        Map<String, Long> ids = addUsuarioTareasBD();
+
+        // WHEN se completa con el botón de la lista (como hasta ahora)
+        tareaService.completaTarea(ids.get("usuarioId"), ids.get("tareaId"));
+
+        // THEN en el tablero aparece en "Hecha"
+        assertThat(tareaService.findById(ids.get("tareaId")).getEstado())
+                .isEqualTo(EstadoTarea.HECHA);
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaAjenaLanzaExcepcionYNoLaCambia() {
+        // GIVEN una tarea de un usuario y otro usuario distinto
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long otroUsuarioId = registrarOtroUsuario();
+
+        // WHEN / THEN el otro usuario no puede moverla
+        assertThatThrownBy(() -> tareaService.cambiarEstado(
+                otroUsuarioId, ids.get("tareaId"), EstadoTarea.HECHA))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(ids.get("tareaId")).getEstado())
+                .isEqualTo(EstadoTarea.PENDIENTE);
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaInexistenteLanzaExcepcion() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        assertThatThrownBy(() -> tareaService.cambiarEstado(usuarioId, 999L, EstadoTarea.HECHA))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    //
+    // 025 · Calendario: tareas de un mes
+    //
+
+    @Test
+    public void tareasDelMesDevuelveSoloLasDeEseMesOrdenadasPorFecha() {
+        // GIVEN tareas con fechas dentro y fuera de diciembre de 2026
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");   // 2 tareas sin fecha
+        tareaService.nuevaTareaUsuario(usuarioId, "Defensa MADS", LocalDate.of(2026, 12, 20), null);
+        tareaService.nuevaTareaUsuario(usuarioId, "Entregar P5", LocalDate.of(2026, 12, 13), null);
+        tareaService.nuevaTareaUsuario(usuarioId, "Examen noviembre", LocalDate.of(2026, 11, 30), null);
+        tareaService.nuevaTareaUsuario(usuarioId, "Reyes", LocalDate.of(2027, 1, 6), null);
+
+        // WHEN pedimos las de diciembre
+        List<TareaData> tareas = tareaService.tareasDelMes(usuarioId, YearMonth.of(2026, 12));
+
+        // THEN solo salen las dos de diciembre, de la más próxima a la más lejana
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .containsExactly("Entregar P5", "Defensa MADS");
+    }
+
+    @Test
+    public void tareasDelMesIncluyeElPrimerYElUltimoDiaDelMes() {
+        // GIVEN tareas justo en los bordes de febrero de 2028 (año bisiesto)
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Día 1", LocalDate.of(2028, 2, 1), null);
+        tareaService.nuevaTareaUsuario(usuarioId, "Día 29", LocalDate.of(2028, 2, 29), null);
+        tareaService.nuevaTareaUsuario(usuarioId, "1 de marzo", LocalDate.of(2028, 3, 1), null);
+
+        // WHEN
+        List<TareaData> tareas = tareaService.tareasDelMes(usuarioId, YearMonth.of(2028, 2));
+
+        // THEN los dos bordes entran y el día siguiente no
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .containsExactly("Día 1", "Día 29");
+    }
+
+    @Test
+    public void tareasDelMesNoIncluyeTareasSinFechaLimite() {
+        // GIVEN un usuario con tareas sin fecha
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN / THEN el calendario no muestra ninguna (COS C4)
+        assertThat(tareaService.tareasDelMes(usuarioId, YearMonth.of(2026, 12))).isEmpty();
+    }
+
+    @Test
+    public void tareasDelMesIncluyeLasCompletadasConSuEstado() {
+        // GIVEN una tarea completada con fecha en diciembre
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Entregar P4", LocalDate.of(2026, 12, 1), null);
+        tareaService.completaTarea(usuarioId, tarea.getId());
+
+        // WHEN
+        List<TareaData> tareas = tareaService.tareasDelMes(usuarioId, YearMonth.of(2026, 12));
+
+        // THEN aparece, y sabemos que está completada para pintarla tachada (COS C3)
+        assertThat(tareas).hasSize(1);
+        assertThat(tareas.get(0).isCompletada()).isTrue();
+    }
+
+    @Test
+    public void tareasDelMesNoIncluyeTareasDeOtroUsuario() {
+        // GIVEN una tarea con fecha de otro usuario
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        Long otroId = registrarOtroUsuario();
+        tareaService.nuevaTareaUsuario(otroId, "Tarea ajena", LocalDate.of(2026, 12, 13), null);
+
+        // WHEN / THEN
+        assertThat(tareaService.tareasDelMes(usuarioId, YearMonth.of(2026, 12))).isEmpty();
+    }
+
+    @Test
+    public void tareasDelMesDeUsuarioInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> tareaService.tareasDelMes(999L, YearMonth.of(2026, 12)))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }
