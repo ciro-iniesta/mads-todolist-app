@@ -377,4 +377,38 @@ public class EquipoController {
 
         return "redirect:/equipos/" + id + "/usuarios";
     }
+
+    @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/completar")
+    public String completarTareaEquipo(@PathVariable Long equipoId,
+                                       @PathVariable Long tareaId,
+                                       RedirectAttributes redirectAttributes) {
+        Long usuarioId = managerUserSession.usuarioLogeado();
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        try {
+            tareaService.completaTarea(usuarioId, tareaId);
+            redirectAttributes.addFlashAttribute("mensaje", "Tarea completada");
+        } catch (TareaServiceException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/equipos/" + equipoId + "/usuarios";
+    }
+
+    @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/reabrir")
+    public String reabrirTareaEquipo(@PathVariable Long equipoId,
+                                     @PathVariable Long tareaId,
+                                     RedirectAttributes redirectAttributes) {
+        Long usuarioId = managerUserSession.usuarioLogeado();
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        try {
+            tareaService.reabreTarea(usuarioId, tareaId);
+            redirectAttributes.addFlashAttribute("mensaje", "Tarea reabierta");
+        } catch (TareaServiceException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/equipos/" + equipoId + "/usuarios";
+    }
 }

@@ -180,4 +180,26 @@ public class EquipoTareasWebTest {
                 .andExpect(content().string(
                         containsString("El título de la tarea no puede estar vacío")));
     }
+
+    @Test
+    public void miembroPuedeCompletarYReabrirTareaDeEquipo() throws Exception {
+        // GIVEN: un miembro y una tarea de equipo
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega").getId();
+
+        // WHEN: completa la tarea
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/completar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"));
+
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+
+        // WHEN: reabre la tarea
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/reabrir"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"));
+
+        assertThat(tareaService.findById(tareaId).isCompletada()).isFalse();
+    }
 }

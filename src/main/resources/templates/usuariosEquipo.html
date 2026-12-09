@@ -82,6 +82,17 @@
                         <td th:text="${#strings.isEmpty(tarea.usuarioNombre)
                             ? 'Sin nombre indicado'
                             : tarea.usuarioNombre}"></td>
+                        <form th:if="${!tarea.completada}"
+                              th:action="@{/equipos/{equipoId}/tareas/{tareaId}/completar(equipoId=${equipo.id},tareaId=${tarea.id})}"
+                              method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-outline-success">Completar</button>
+                        </form>
+
+                        <form th:if="${tarea.completada}"
+                              th:action="@{/equipos/{equipoId}/tareas/{tareaId}/reabrir(equipoId=${equipo.id},tareaId=${tarea.id})}"
+                              method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Reabrir</button>
+                        </form>
                     </tr>
                     </tbody>
                 </table>

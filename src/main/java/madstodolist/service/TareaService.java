@@ -150,31 +150,61 @@ public class TareaService {
     }
 
     @Transactional
-    public void completaTarea(Long usuarioId, Long tareaId) {
-        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-        if (tarea == null || usuario == null) {
-            throw new TareaServiceException("No existe tarea o usuario id");
-        }
-        if (!usuario.getTareas().contains(tarea)) {
+    public TareaData completaTarea(Long usuarioId, Long tareaId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+
+        if (tarea.getEquipo() != null) {
+            Equipo equipo = tarea.getEquipo();
+            boolean esMiembro = equipo.getUsuarios().contains(usuario)
+                    || usuario.getEquipos().contains(equipo);
+            if (!esMiembro) {
+                throw new TareaServiceException("El usuario no pertenece al equipo");
+            }
+        } else if (!tarea.getUsuario().getId().equals(usuarioId)) {
             throw new TareaServiceException("La tarea no pertenece al usuario");
         }
+
         tarea.setCompletada(true);
         tareaRepository.save(tarea);
+
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getEquipo() != null) {
+            tareaData.setEquipoId(tarea.getEquipo().getId());
+        }
+        return tareaData;
     }
 
     @Transactional
-    public void reabreTarea(Long usuarioId, Long tareaId) {
-        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-        if (tarea == null || usuario == null) {
-            throw new TareaServiceException("No existe tarea o usuario id");
-        }
-        if (!usuario.getTareas().contains(tarea)) {
+    public TareaData reabreTarea(Long usuarioId, Long tareaId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+
+        if (tarea.getEquipo() != null) {
+            Equipo equipo = tarea.getEquipo();
+            boolean esMiembro = equipo.getUsuarios().contains(usuario)
+                    || usuario.getEquipos().contains(equipo);
+            if (!esMiembro) {
+                throw new TareaServiceException("El usuario no pertenece al equipo");
+            }
+        } else if (!tarea.getUsuario().getId().equals(usuarioId)) {
             throw new TareaServiceException("La tarea no pertenece al usuario");
         }
+
         tarea.setCompletada(false);
         tareaRepository.save(tarea);
+
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getEquipo() != null) {
+            tareaData.setEquipoId(tarea.getEquipo().getId());
+        }
+        return tareaData;
     }
 
     @Transactional
