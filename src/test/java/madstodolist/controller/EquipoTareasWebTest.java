@@ -78,4 +78,23 @@ public class EquipoTareasWebTest {
                 .extracting(TareaData::getTitulo)
                 .containsExactly("Preparar entrega");
     }
+
+    @Test
+    public void tituloVacioMuestraErrorSinCrearTarea() throws Exception {
+        // GIVEN: un miembro de un equipo
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+
+        // WHEN: envía un título en blanco
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas")
+                        .param("titulo", "   "))
+                // THEN: vuelve a la página del equipo con el error
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"))
+                .andExpect(flash().attribute("error",
+                        "El título de la tarea no puede estar vacío"));
+
+        // y no se crea ninguna tarea
+        assertThat(tareaService.allTareasEquipo(equipoId, usuarioId)).isEmpty();
+    }
 }
