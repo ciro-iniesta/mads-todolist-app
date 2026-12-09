@@ -106,7 +106,7 @@ public class EquipoService {
                 && equipo.getUsuarios().size() >= equipo.getCapacidadMaxima()) {
             throw new EquipoServiceException("El equipo ya está lleno");
         }
-        
+
         equipo.addUsuario(usuario);
     }
 
@@ -187,5 +187,40 @@ public class EquipoService {
 
         // Eliminamos el equipo después de limpiar las relaciones.
         equipoRepository.delete(equipo);
+    }
+
+    @Transactional
+    public EquipoData actualizarCapacidadMaxima(Long equipoId, Long usuarioId, Integer nuevaCapacidad) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + equipoId + " no existe"));
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El usuario con id " + usuarioId + " no existe"));
+
+        boolean esAdmin = usuario.isAdministrador();
+        boolean esPropietario = equipo.getPropietario() != null
+                && equipo.getPropietario().getId().equals(usuarioId);
+
+        if (!esAdmin && !esPropietario) {
+            throw new EquipoServiceException(
+                    "No tienes permiso para modificar la capacidad máxima de este equipo");
+        }
+
+        if (nuevaCapacidad != null) {
+            if (nuevaCapacidad < 2) {
+                throw new EquipoServiceException(
+                        "La capacidad máxima debe ser mayor o igual que 2");
+            }
+            if (nuevaCapacidad < equipo.getUsuarios().size()) {
+                throw new EquipoServiceException(
+                        "La capacidad máxima no puede ser menor que el número actual de miembros ("
+                                + equipo.getUsuarios().size() + ")");
+            }
+        }
+
+        equipo.setCapacidadMaxima(nuevaCapacidad);
+        return modelMapper.map(equipo, EquipoData.class);
     }
 }

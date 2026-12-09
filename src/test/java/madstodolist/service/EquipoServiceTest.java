@@ -544,4 +544,64 @@ public class EquipoServiceTest {
                 .extracting(UsuarioData::getId)
                 .containsExactlyInAnyOrder(u2.getId(), u3Id);
     }
+
+    @Test
+    public void actualizarCapacidadMaximaValidaPermisosYLimites() {
+        // GIVEN: un creador, un administrador, otro usuario y un equipo con 3 miembros
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador-edit@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        UsuarioData admin = new UsuarioData();
+        admin.setEmail("admin-edit@ua");
+        admin.setPassword("123");
+        admin.setAdministrador(true);
+        admin = usuarioService.registrar(admin);
+
+        UsuarioData intruso = new UsuarioData();
+        intruso.setEmail("intruso-edit@ua");
+        intruso.setPassword("123");
+        intruso = usuarioService.registrar(intruso);
+
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo Editable", null, creador.getId(), 5);
+
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), admin.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), intruso.getId());
+
+        Long equipoId = equipo.getId();
+        Long creadorId = creador.getId();
+        Long adminId = admin.getId();
+        Long intrusoId = intruso.getId();
+
+        // WHEN / THEN: un usuario que no es propietario ni admin no puede editar
+        assertThatThrownBy(() ->
+                equipoService.actualizarCapacidadMaxima(equipoId, intrusoId, 4))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("permiso");
+
+        // WHEN / THEN: no se puede poner capacidad menor que 2
+        assertThatThrownBy(() ->
+                equipoService.actualizarCapacidadMaxima(equipoId, creadorId, 1))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("capacidad");
+
+        // WHEN / THEN: no se puede poner capacidad menor que los 3 miembros actuales
+        assertThatThrownBy(() ->
+                equipoService.actualizarCapacidadMaxima(equipoId, creadorId, 2))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("miembros");
+
+        // WHEN: el propietario actualiza a 3 (igual al número actual de miembros)
+        EquipoData actualizadoPropietario =
+                equipoService.actualizarCapacidadMaxima(equipoId, creadorId, 3);
+        assertThat(actualizadoPropietario.getCapacidadMaxima()).isEqualTo(3);
+
+        // WHEN: el admin quita el límite (null)
+        EquipoData actualizadoAdmin =
+                equipoService.actualizarCapacidadMaxima(equipoId, adminId, null);
+        assertThat(actualizadoAdmin.getCapacidadMaxima()).isNull();
+    }
 }
