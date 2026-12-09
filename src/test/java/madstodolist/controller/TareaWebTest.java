@@ -16,6 +16,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.mock.web.MockHttpSession;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
@@ -572,7 +574,7 @@ public class TareaWebTest {
                 TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea 1");
                 TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea 2");
 
-                // Seleccionamos la primera tarea para "Mi día"
+                // Seleccionamos la primera tarea para "MiDia"
                 tareaService.añadirAMiDia(usuarioId, tarea1.getId());
 
                 // WHEN, THEN
@@ -601,12 +603,17 @@ public class TareaWebTest {
                                 .andReturn().getResponse().getContentAsString();
 
                 // THEN
+                Matcher menu = Pattern.compile("<nav\\b[^>]*>(.*?)</nav>", Pattern.DOTALL).matcher(html);
+                assertThat(menu.find()).as("Barra de navegación").isTrue();
+                assertThat(menu.group(1)).containsPattern("<a\\b[^>]*href=\"/usuarios/" + usuarioId
+                                + "/mi-dia\"[^>]*>\\s*MiDia\\s*</a>");
+
                 String accion = "/tareas/" + pendienteId + "/mi-dia/a(?:ñ|%C3%B1)adir";
                 assertThat(filaDeTarea(html, pendienteId)).containsPattern(
                                 "<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"" + accion + "\")[^>]*>\\s*"
-                                                + "<button\\b[^>]*>\\s*Añadir a Mi día\\s*</button>");
+                                                + "<button\\b[^>]*>\\s*Añadir a MiDia\\s*</button>");
                 for (TareaData tarea : new TareaData[] { seleccionada, completada }) {
-                        assertThat(filaDeTarea(html, tarea.getId())).doesNotContain("Añadir a Mi día")
+                        assertThat(filaDeTarea(html, tarea.getId())).doesNotContain("Añadir a MiDia")
                                         .doesNotContain("/mi-dia/añadir", "/mi-dia/a%C3%B1adir");
                 }
         }
@@ -627,9 +634,14 @@ public class TareaWebTest {
                 when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
                 // WHEN, THEN
-                this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
+                MvcResult resultado = this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
                                 .andExpect(status().is3xxRedirection())
-                                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/mi-dia"));
+                                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/mi-dia"))
+                                .andReturn();
+                MockHttpSession sesion = (MockHttpSession) resultado.getRequest().getSession(false);
+                this.mockMvc.perform(get(resultado.getResponse().getRedirectedUrl()).session(sesion))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string(containsString("Tarea añadida a MiDia correctamente")));
 
                 assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId)
                                 .containsExactly(tareaId);
@@ -654,11 +666,11 @@ public class TareaWebTest {
                                 "<tr>\\s*<td>.*?/tareas/" + tareaId
                                                 + "/mi-dia/quitar.*?</tr>",
                                 Pattern.DOTALL).matcher(html);
-                assertThat(fila.find()).as("Fila de Mi día de la tarea %s", tareaId).isTrue();
+                assertThat(fila.find()).as("Fila de MiDia de la tarea %s", tareaId).isTrue();
                 assertThat(fila.group()).containsPattern(
                                 "<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"/tareas/" + tareaId
                                                 + "/mi-dia/quitar\")[^>]*>\\s*"
-                                                + "<button\\b[^>]*>\\s*Quitar de Mi día\\s*</button>");
+                                                + "<button\\b[^>]*>\\s*Quitar de MiDia\\s*</button>");
         }
 
         @Test
@@ -671,9 +683,14 @@ public class TareaWebTest {
                 tareaService.añadirAMiDia(usuarioId, tareaId);
 
                 // WHEN, THEN
-                this.mockMvc.perform(post("/tareas/{id}/mi-dia/quitar", tareaId))
+                MvcResult resultado = this.mockMvc.perform(post("/tareas/{id}/mi-dia/quitar", tareaId))
                                 .andExpect(status().is3xxRedirection())
-                                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/mi-dia"));
+                                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/mi-dia"))
+                                .andReturn();
+                MockHttpSession sesion = (MockHttpSession) resultado.getRequest().getSession(false);
+                this.mockMvc.perform(get(resultado.getResponse().getRedirectedUrl()).session(sesion))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string(containsString("Tarea quitada de MiDia correctamente")));
 
                 assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId)
                                 .doesNotContain(tareaId);
@@ -703,7 +720,7 @@ public class TareaWebTest {
                 assertThat(filaDeTarea(html, tareaId)).containsPattern(
                         "<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"" + accion
                                 + "\")[^>]*>\\s*"
-                                + "<button\\b[^>]*>\\s*Añadir a Mi día\\s*</button>");
+                                + "<button\\b[^>]*>\\s*Añadir a MiDia\\s*</button>");
         }
 
         @Test
@@ -868,7 +885,7 @@ public class TareaWebTest {
                         .andExpect(status().is3xxRedirection())
                         .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
                         .andExpect(flash().attribute("mensaje",
-                                "No se puede añadir a Mi Día una tarea completada"));
+                                "No se puede añadir a MiDia una tarea completada"));
 
                 TareaData tarea = tareaService.findById(tareaId);
                 assertThat(tarea.isCompletada()).isTrue();
@@ -892,7 +909,7 @@ public class TareaWebTest {
                         .andExpect(status().is3xxRedirection())
                         .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
                         .andExpect(flash().attribute("mensaje",
-                                "La tarea ya está añadida a Mi Día"));
+                                "La tarea ya está añadida a MiDia"));
 
                 assertThat(tareaService.findById(tareaId).getFechaMiDia())
                         .isEqualTo(fechaInicial);

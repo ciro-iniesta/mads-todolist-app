@@ -386,12 +386,12 @@ public class TareaServiceTest {
         Long tareaId = ids.get("tareaId");
 
         // WHEN
-        // Añadir tarea a "Mi Día" correspondiente al identificador,
+        // Añadir tarea a "MiDia" correspondiente al identificador,
 
         tareaService.añadirAMiDia(usuarioId, tareaId);
 
         // THEN
-        // Recuperar fecha Mi Día de la tarea y comprobar que es igual a la fecha actual
+        // Recuperar fecha MiDia de la tarea y comprobar que es igual a la fecha actual
 
         TareaData tareaBD = tareaService.findById(tareaId);
         assertThat(tareaBD.getFechaMiDia()).isEqualTo(HOY);
@@ -436,11 +436,11 @@ public class TareaServiceTest {
         tareaService.completaTarea(usuarioId, tareaId);
 
         // WHEN
-        // intentamos añadir la tarea correspondiente al identificador a "Mi Día",
+        // intentamos añadir la tarea correspondiente al identificador a "MiDia",
 
         assertThatThrownBy(() -> tareaService.añadirAMiDia(usuarioId, tareaId))
                 .isInstanceOf(TareaServiceException.class)
-                .hasMessage("No se puede añadir a Mi Día una tarea completada");
+                .hasMessage("No se puede añadir a MiDia una tarea completada");
         assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
         assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
     }
@@ -455,16 +455,16 @@ public class TareaServiceTest {
         Long usuarioId = ids.get("usuarioId");
         Long tareaId = ids.get("tareaId");
 
-        // Añadimos la tarea a "Mi Día"
+        // Añadimos la tarea a "MiDia"
         tareaService.añadirAMiDia(usuarioId, tareaId);
         LocalDate fechaSeleccionada = tareaService.findById(tareaId).getFechaMiDia();
 
         // WHEN
-        // intentamos añadir la misma tarea correspondiente al identificador a "Mi Día" otra vez,
+        // intentamos añadir la misma tarea correspondiente al identificador a "MiDia" otra vez,
 
         assertThatThrownBy(() -> tareaService.añadirAMiDia(usuarioId, tareaId))
                 .isInstanceOf(TareaServiceException.class)
-                .hasMessage("La tarea ya está añadida a Mi Día");
+                .hasMessage("La tarea ya está añadida a MiDia");
         assertThat(tareaService.findById(tareaId).getFechaMiDia()).isEqualTo(fechaSeleccionada);
     }
 
@@ -478,17 +478,17 @@ public class TareaServiceTest {
         Long usuarioId = ids.get("usuarioId");
         Long tareaId = ids.get("tareaId");
 
-        // Añadimos la tarea a "Mi Día"
+        // Añadimos la tarea a "MiDia"
         tareaService.añadirAMiDia(usuarioId, tareaId);
         LocalDate fechaSeleccionada = tareaService.findById(tareaId).getFechaMiDia();
         assertThat(fechaSeleccionada).isEqualTo(HOY);
 
         // WHEN
-        // Quitamos la tarea de "Mi Día"
+        // Quitamos la tarea de "MiDia"
         tareaService.quitarDeMiDia(usuarioId, tareaId);
 
         // THEN
-        // Recuperar fecha Mi Día de la tarea y comprobar que es null
+        // Recuperar fecha MiDia de la tarea y comprobar que es null
 
         TareaData tareaBD = tareaService.findById(tareaId);
         assertThat(tareaBD).isNotNull();

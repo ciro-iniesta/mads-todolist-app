@@ -299,7 +299,7 @@ public class TareaTest {
     @Transactional
     public void guardarYRecuperarFechaMiDia() {
         // GIVEN
-        // Un usuario en la BD y una tarea suya con fecha Mi Día
+        // Un usuario en la BD y una tarea suya con fecha MiDia
         Usuario usuario = new Usuario("user@ua");
         usuarioRepository.save(usuario);
         Tarea tarea = new Tarea(usuario, "Entregar práctica 5");
@@ -311,7 +311,7 @@ public class TareaTest {
         entityManager.clear();
 
         // THEN
-        // al recuperarla de la BD conserva la fecha Mi Día
+        // al recuperarla de la BD conserva la fecha MiDia
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
         assertThat(tareaBD.getFechaMiDia()).isEqualTo(LocalDate.of(2026, 12, 8));
 

@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="fragments :: head (titulo='Mi día')"></head>
+<head th:replace="fragments :: head (titulo='MiDia')"></head>
 <body>
 <div th:replace="fragments :: navbar"></div>
 <main class="container-fluid">
-    <h2>Mi día</h2>
+    <h2>MiDia</h2>
+    <p class="alert alert-success" role="status" th:if="${!#strings.isEmpty(mensaje)}"
+       th:text="${mensaje}"></p>
     <p class="alert alert-info" th:if="${#lists.isEmpty(tareasMiDia)}">
         No tienes tareas seleccionadas para hoy.
     </p>
@@ -25,7 +27,7 @@
             <td th:text="${tarea.completada} ? 'Completada' : 'Pendiente'"></td>
             <td>
                 <form method="post" class="d-inline" th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
-                    <button class="btn btn-danger btn-xs" type="submit">Quitar de Mi día</button>
+                    <button class="btn btn-danger btn-xs" type="submit">Quitar de MiDia</button>
                 </form>
             </td>
         </tr>

@@ -42,7 +42,7 @@ public class Tarea implements Serializable {
     @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Nota> notas = new HashSet<>();
 
-    private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "Mi Día"
+    private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "MiDia"
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.

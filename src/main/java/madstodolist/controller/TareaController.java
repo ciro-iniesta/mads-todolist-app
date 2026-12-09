@@ -199,7 +199,7 @@ public class TareaController {
             return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
         }
 
-        flash.addFlashAttribute("mensaje", "Tarea añadida a Mi Día correctamente");
+        flash.addFlashAttribute("mensaje", "Tarea añadida a MiDia correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/mi-dia";
 
     }
@@ -220,7 +220,7 @@ public class TareaController {
             return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
         }
 
-        flash.addFlashAttribute("mensaje", "Tarea quitada de Mi Día correctamente");
+        flash.addFlashAttribute("mensaje", "Tarea quitada de MiDia correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/mi-dia";
 
     }
