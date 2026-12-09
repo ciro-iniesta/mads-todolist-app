@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.model.Tarea;
+import madstodolist.model.EstadoTarea;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
@@ -181,6 +182,23 @@ public class TareaService {
         }
         tarea.setCompletada(false);
         tareaRepository.save(tarea);
+    }
+
+    // 025 · Mover una tarea de columna en el tablero Kanban.
+    // Mover a HECHA la completa y sacarla de HECHA la reabre (ver Tarea.setEstado).
+    @Transactional
+    public TareaData cambiarEstado(Long usuarioId, Long tareaId, EstadoTarea estado) {
+        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
+        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+        if (tarea == null || usuario == null) {
+            throw new TareaServiceException("No existe tarea o usuario id");
+        }
+        if (!usuario.getTareas().contains(tarea)) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+        tarea.setEstado(estado);
+        tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
     }
 
     @Transactional

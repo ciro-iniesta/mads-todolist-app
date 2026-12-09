@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Tarea;
+import madstodolist.model.EstadoTarea;
 import madstodolist.repository.TareaRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
@@ -802,5 +803,93 @@ public class TareaServiceTest {
         // THEN
         assertThat(tareas).extracting(TareaData::getId).containsExactly(tareaId);
     }
+    //
+    // 025 · Cambiar el estado desde el tablero Kanban
+    //
 
+    private Long registrarOtroUsuario() {
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        return usuarioService.registrar(otro).getId();
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaPropiaSeGuarda() {
+        // GIVEN una tarea pendiente de un usuario
+        Map<String, Long> ids = addUsuarioTareasBD();
+
+        // WHEN la arrastra a "En curso"
+        TareaData devuelta = tareaService.cambiarEstado(
+                ids.get("usuarioId"), ids.get("tareaId"), EstadoTarea.EN_CURSO);
+
+        // THEN se guarda (se mantiene al recargar) y sigue sin estar completada
+        TareaData tareaBD = tareaService.findById(ids.get("tareaId"));
+        assertThat(tareaBD.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+        assertThat(tareaBD.isCompletada()).isFalse();
+        assertThat(devuelta.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+    }
+
+    @Test
+    public void moverUnaTareaAHechaLaCompleta() {
+        // GIVEN una tarea pendiente
+        Map<String, Long> ids = addUsuarioTareasBD();
+
+        // WHEN se mueve a "Hecha"
+        tareaService.cambiarEstado(ids.get("usuarioId"), ids.get("tareaId"), EstadoTarea.HECHA);
+
+        // THEN cuenta como completada (en la vista de lista sale en "Completadas")
+        assertThat(tareaService.findById(ids.get("tareaId")).isCompletada()).isTrue();
+    }
+
+    @Test
+    public void sacarUnaTareaDeHechaLaReabre() {
+        // GIVEN una tarea completada desde la lista
+        Map<String, Long> ids = addUsuarioTareasBD();
+        tareaService.completaTarea(ids.get("usuarioId"), ids.get("tareaId"));
+
+        // WHEN se arrastra de "Hecha" a "En curso"
+        tareaService.cambiarEstado(ids.get("usuarioId"), ids.get("tareaId"), EstadoTarea.EN_CURSO);
+
+        // THEN queda reabierta y en curso
+        TareaData tareaBD = tareaService.findById(ids.get("tareaId"));
+        assertThat(tareaBD.isCompletada()).isFalse();
+        assertThat(tareaBD.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+    }
+
+    @Test
+    public void completarDesdeLaListaLaPoneEnLaColumnaHecha() {
+        // GIVEN una tarea pendiente
+        Map<String, Long> ids = addUsuarioTareasBD();
+
+        // WHEN se completa con el botón de la lista (como hasta ahora)
+        tareaService.completaTarea(ids.get("usuarioId"), ids.get("tareaId"));
+
+        // THEN en el tablero aparece en "Hecha"
+        assertThat(tareaService.findById(ids.get("tareaId")).getEstado())
+                .isEqualTo(EstadoTarea.HECHA);
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaAjenaLanzaExcepcionYNoLaCambia() {
+        // GIVEN una tarea de un usuario y otro usuario distinto
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long otroUsuarioId = registrarOtroUsuario();
+
+        // WHEN / THEN el otro usuario no puede moverla
+        assertThatThrownBy(() -> tareaService.cambiarEstado(
+                otroUsuarioId, ids.get("tareaId"), EstadoTarea.HECHA))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(ids.get("tareaId")).getEstado())
+                .isEqualTo(EstadoTarea.PENDIENTE);
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaInexistenteLanzaExcepcion() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        assertThatThrownBy(() -> tareaService.cambiarEstado(usuarioId, 999L, EstadoTarea.HECHA))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }
