@@ -455,4 +455,21 @@ public class EquipoController {
             return "formEditarTareaEquipo";
         }
     }
+
+    @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/borrar")
+    public String borrarTareaEquipo(@PathVariable Long equipoId,
+                                    @PathVariable Long tareaId,
+                                    RedirectAttributes redirectAttributes) {
+        Long usuarioId = managerUserSession.usuarioLogeado();
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        try {
+            tareaService.borraTarea(tareaId);
+            redirectAttributes.addFlashAttribute("mensaje", "Tarea eliminada correctamente");
+        } catch (TareaServiceException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/equipos/" + equipoId + "/usuarios";
+    }
 }
