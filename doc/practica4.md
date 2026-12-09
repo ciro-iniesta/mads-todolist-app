@@ -162,3 +162,15 @@ En `listaTareas.html`, una tarea pendiente ofrece **Añadir a MiDia**. Cuando su
 `TareaWebTest` comprueba con MockMvc el enlace del menú, los formularios, los permisos, las redirecciones y sus mensajes. También comprueba que quitar una tarea la conserva en el listado general. Tras integrar `develop` y restaurar el enlace del menú, la suite completa ejecutada en WSL con `./mvnw test` el 09/12/2026 terminó con 301 pruebas, 0 fallos, 0 errores y 0 omitidas.
 
 Para comprobar el recorrido en el navegador, iniciar sesión y abrir MiDia con una selección vacía. Añadir una tarea pendiente desde el listado general y comprobar la confirmación. Volver al listado, comprobar que la fila ofrece **Quitar** y completar la tarea. Abrir MiDia desde el menú, verificar que el título aparece tachado y retirar la selección. La tarea debe seguir en **Completadas** al volver al listado general.
+
+## Tiempo estimado de una tarea (#31 y #47)
+
+La aplicación guarda el tiempo estimado en minutos en `tareas.tiempo_estimado`. El valor es opcional: `NULL` indica que el usuario todavía no ha estimado la tarea. El servicio acepta enteros entre 1 y 1440, incluidos ambos extremos. Las variantes de `nuevaTareaUsuario` y `modificaTarea` con estimación permiten asignarla o vaciarla. Una edición con la firma anterior conserva los minutos existentes. El servicio valida el rango antes de modificar la tarea.
+
+`totalPrevistoMiDia(usuarioId)` devuelve minutos y reutiliza el listado de MiDia del propietario para la fecha del reloj de la aplicación. Suma las estimaciones de las tareas seleccionadas sin completar. Al quitar o completar una tarea, su tiempo deja de contar. Una lista sin estimaciones pendientes suma cero.
+
+La migración `sql/schema-1.3.0-1.4.0.sql` añade una columna entera opcional con una restricción de rango. Se restauró `sql/backup17112026.sql` en una instancia aislada de PostgreSQL 16 y se aplicó el script completo en una transacción. Las 6 tareas anteriores seguían presentes y las 6 tenían estimación nula.
+
+Los ciclos de TDD cubrieron la persistencia tras vaciar el contexto JPA, la creación y edición (incluido borrar la estimación), el rechazo de valores fuera de rango y la actualización del total al cambiar la selección, el estado o el día.
+
+El 10/12/2026 la suite completa en WSL terminó con 305 pruebas, 0 fallos, 0 errores y 0 omitidas.
