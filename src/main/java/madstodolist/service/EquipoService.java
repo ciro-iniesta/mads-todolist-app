@@ -71,7 +71,7 @@ public class EquipoService {
     @Transactional(readOnly = true)
     public List<EquipoData> findAllOrdenadoPorNombre() {
         return equipoRepository.findAll().stream()
-                .map(equipo -> modelMapper.map(equipo, EquipoData.class))
+                .map(this::mapToEquipoData)
                 .sorted(Comparator.comparing(EquipoData::getNombre))
                 .collect(Collectors.toList());
     }
@@ -128,7 +128,7 @@ public class EquipoService {
                         "El usuario con id " + usuarioId + " no existe"));
 
         return usuario.getEquipos().stream()
-                .map(equipo -> modelMapper.map(equipo, EquipoData.class))
+                .map(this::mapToEquipoData)
                 .sorted(Comparator.comparing(EquipoData::getNombre))
                 .collect(Collectors.toList());
     }

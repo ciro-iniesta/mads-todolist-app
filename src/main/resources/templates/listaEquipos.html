@@ -71,8 +71,10 @@
                     <!-- Tercera columna: ocupación / capacidad máxima -->
                     <td>
                         <span th:text="${equipo.numeroMiembros}">0</span>
-                        <span>/</span>
-                        <span th:text="${equipo.capacidadMaxima != null ? equipo.capacidadMaxima : 'Sin límite'}">Sin límite</span>
+                        <th:block th:if="${equipo.capacidadMaxima != null}">
+                            <span>/</span>
+                            <span th:text="${equipo.capacidadMaxima}">2</span>
+                        </th:block>
                         <span class="badge badge-warning ml-1"
                               th:if="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}">
                             Completo

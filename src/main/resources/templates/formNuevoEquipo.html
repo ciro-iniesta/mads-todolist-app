@@ -35,13 +35,22 @@
             </div>
             <div class="form-group">
                 <label for="capacidadMaxima">Capacidad máxima (opcional, mínimo 2)</label>
-                <input type="number"
-                       class="form-control"
-                       id="capacidadMaxima"
-                       name="capacidadMaxima"
-                       min="2"
-                       placeholder="Sin límite"
-                       th:value="${capacidadMaxima}" />
+                <div class="input-group">
+                    <input type="number"
+                           class="form-control"
+                           id="capacidadMaxima"
+                           name="capacidadMaxima"
+                           min="2"
+                           placeholder="Sin límite"
+                           th:value="${capacidadMaxima}" />
+                    <div class="input-group-append">
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                onclick="document.getElementById('capacidadMaxima').value=''">
+                            Sin límite
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <button type="submit" class="btn btn-primary">
