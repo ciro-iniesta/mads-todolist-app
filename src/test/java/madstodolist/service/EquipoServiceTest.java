@@ -498,4 +498,50 @@ public class EquipoServiceTest {
                 .isInstanceOf(EquipoServiceException.class)
                 .hasMessageContaining("capacidad");
     }
+
+    @Test
+    public void impedirUnirseAEquipoLlenoYLiberarPlazaAlAbandonar() {
+        // GIVEN: tres usuarios y un equipo con capacidad máxima de 2
+        UsuarioData u1 = new UsuarioData();
+        u1.setEmail("u1-capacidad@ua");
+        u1.setPassword("123");
+        u1 = usuarioService.registrar(u1);
+
+        UsuarioData u2 = new UsuarioData();
+        u2.setEmail("u2-capacidad@ua");
+        u2.setPassword("123");
+        u2 = usuarioService.registrar(u2);
+
+        UsuarioData u3 = new UsuarioData();
+        u3.setEmail("u3-capacidad@ua");
+        u3.setPassword("123");
+        u3 = usuarioService.registrar(u3);
+
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo De Dos", null, u1.getId(), 2);
+
+        // Llenamos el equipo con u1 y u2
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), u1.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), u2.getId());
+
+        Long equipoId = equipo.getId();
+        Long u3Id = u3.getId();
+
+        // WHEN / THEN: u3 intenta unirse estando lleno y lanza excepción
+        assertThatThrownBy(() ->
+                equipoService.añadirUsuarioAEquipo(equipoId, u3Id))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("lleno");
+
+        assertThat(equipoService.usuariosEquipo(equipoId)).hasSize(2);
+
+        // WHEN: u1 abandona el equipo, liberando una plaza
+        equipoService.eliminarUsuarioDeEquipo(equipoId, u1.getId());
+
+        // THEN: u3 ya puede unirse correctamente
+        equipoService.añadirUsuarioAEquipo(equipoId, u3Id);
+        assertThat(equipoService.usuariosEquipo(equipoId))
+                .extracting(UsuarioData::getId)
+                .containsExactlyInAnyOrder(u2.getId(), u3Id);
+    }
 }

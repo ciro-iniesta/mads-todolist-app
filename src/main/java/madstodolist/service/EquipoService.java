@@ -102,6 +102,11 @@ public class EquipoService {
                             + " ya pertenece al equipo con id " + equipoId);
         }
 
+        if (equipo.getCapacidadMaxima() != null
+                && equipo.getUsuarios().size() >= equipo.getCapacidadMaxima()) {
+            throw new EquipoServiceException("El equipo ya está lleno");
+        }
+        
         equipo.addUsuario(usuario);
     }
 
