@@ -7,6 +7,7 @@ import madstodolist.service.EquipoService;
 import madstodolist.service.UsuarioService;
 import madstodolist.service.TareaService;
 import madstodolist.dto.EquipoData;
+import madstodolist.dto.TareaData;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.TareaServiceException;
 import madstodolist.controller.exception.UsuarioNoAdministradorException;
@@ -410,5 +411,48 @@ public class EquipoController {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
         return "redirect:/equipos/" + equipoId + "/usuarios";
+    }
+
+    @GetMapping("/equipos/{equipoId}/tareas/{tareaId}/editar")
+    public String formEditarTareaEquipo(@PathVariable Long equipoId,
+                                        @PathVariable Long tareaId,
+                                        Model model) {
+        Long usuarioId = managerUserSession.usuarioLogeado();
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        TareaData tarea = tareaService.findById(tareaId);
+        if (tarea == null || tarea.getEquipoId() == null || !tarea.getEquipoId().equals(equipoId)) {
+            throw new TareaServiceException("No se encuentra esa tarea");
+        }
+        model.addAttribute("tarea", tarea);
+        model.addAttribute("equipoId", equipoId);
+        return "formEditarTareaEquipo";
+    }
+
+    @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/editar")
+    public String editarTareaEquipo(@PathVariable Long equipoId,
+                                    @PathVariable Long tareaId,
+                                    @RequestParam("titulo") String titulo,
+                                    Model model,
+                                    RedirectAttributes redirectAttributes) {
+        Long usuarioId = managerUserSession.usuarioLogeado();
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        try {
+            tareaService.modificaTarea(tareaId, titulo);
+            redirectAttributes.addFlashAttribute("mensaje", "Tarea modificada correctamente");
+            return "redirect:/equipos/" + equipoId + "/usuarios";
+        } catch (TareaServiceException ex) {
+            TareaData tarea = new TareaData();
+            tarea.setId(tareaId);
+            tarea.setTitulo(titulo);
+            tarea.setEquipoId(equipoId);
+            model.addAttribute("tarea", tarea);
+            model.addAttribute("equipoId", equipoId);
+            model.addAttribute("error", ex.getMessage());
+            return "formEditarTareaEquipo";
+        }
     }
 }

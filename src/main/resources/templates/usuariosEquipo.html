@@ -78,10 +78,6 @@
                     </thead>
                     <tbody>
                     <tr th:each="tarea : ${tareas}">
-                        <td th:text="${tarea.titulo}"></td>
-                        <td th:text="${#strings.isEmpty(tarea.usuarioNombre)
-                            ? 'Sin nombre indicado'
-                            : tarea.usuarioNombre}"></td>
                         <form th:if="${!tarea.completada}"
                               th:action="@{/equipos/{equipoId}/tareas/{tareaId}/completar(equipoId=${equipo.id},tareaId=${tarea.id})}"
                               method="post" style="display:inline;">
@@ -93,6 +89,11 @@
                               method="post" style="display:inline;">
                             <button type="submit" class="btn btn-sm btn-outline-secondary">Reabrir</button>
                         </form>
+                        <td th:text="${tarea.titulo}"></td>
+                        <td th:text="${#strings.isEmpty(tarea.usuarioNombre)
+                            ? 'Sin nombre indicado'
+                            : tarea.usuarioNombre}"></td>
+
                     </tr>
                     </tbody>
                 </table>
