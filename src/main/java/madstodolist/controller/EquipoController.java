@@ -5,6 +5,7 @@ import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.EquipoService;
 import madstodolist.service.UsuarioService;
+import madstodolist.service.TareaService;
 import madstodolist.dto.EquipoData;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.controller.exception.UsuarioNoAdministradorException;
@@ -32,6 +33,9 @@ public class EquipoController {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private TareaService tareaService;
 
     @Autowired
     private ManagerUserSession managerUserSession;
@@ -322,5 +326,24 @@ public class EquipoController {
                 "mensaje", "Equipo eliminado correctamente");
 
         return "redirect:/equipos";
+    }
+
+    @PostMapping("/equipos/{id}/tareas")
+    public String nuevaTareaEquipo(@PathVariable("id") Long id,
+                                   @RequestParam("titulo") String titulo,
+                                   RedirectAttributes flash) {
+
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null ||
+                usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        tareaService.nuevaTareaEquipo(id, idUsuario, titulo);
+
+        flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
+
+        return "redirect:/equipos/" + id + "/usuarios";
     }
 }
