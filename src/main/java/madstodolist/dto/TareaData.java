@@ -23,7 +23,7 @@ public class TareaData implements Serializable {
     private Prioridad prioridad = Prioridad.MEDIA;
     private List<NotaData> notas = new ArrayList<>();
     private Long equipoId;
-
+    private String usuarioNombre;
     // Getters y setters
 
     public Long getId() {
@@ -85,6 +85,10 @@ public class TareaData implements Serializable {
     public void setNotas(List<NotaData> notas) {
         this.notas = notas;
     }
+
+    public String getUsuarioNombre() { return usuarioNombre; }
+
+    public void setUsuarioNombre(String usuarioNombre) { this.usuarioNombre = usuarioNombre; }
 
     // Una tarea está vencida si está pendiente y su fecha límite ya ha pasado
     public boolean isVencidaEn(LocalDate hoy) {

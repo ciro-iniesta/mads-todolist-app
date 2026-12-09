@@ -22,6 +22,13 @@
 
     <div class="row mt-3">
         <div class="col">
+            <div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
+            <div class="alert alert-success" th:if="${mensaje != null}" th:text="${mensaje}"></div>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col">
 
             <p th:if="${#lists.isEmpty(miembros)}">
                 Todavía no hay integrantes en este equipo.
@@ -47,6 +54,38 @@
                 </tbody>
 
             </table>
+
+            <div th:if="${esMiembro}" class="mt-4 mb-4">
+                <h3>Tareas del equipo</h3>
+
+                <form class="form-inline mb-3" method="post"
+                      th:action="@{/equipos/{id}/tareas(id=${equipo.id})}">
+                    <input type="text" class="form-control mr-2" name="titulo"
+                           placeholder="Nueva tarea" required />
+                    <button type="submit" class="btn btn-primary">Crear tarea</button>
+                </form>
+
+                <p th:if="${#lists.isEmpty(tareas)}">
+                    Todavía no hay tareas en este equipo.
+                </p>
+
+                <table class="table table-striped" th:unless="${#lists.isEmpty(tareas)}">
+                    <thead>
+                    <tr>
+                        <th>Tarea</th>
+                        <th>Creada por</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tarea : ${tareas}">
+                        <td th:text="${tarea.titulo}"></td>
+                        <td th:text="${#strings.isEmpty(tarea.usuarioNombre)
+                            ? 'Sin nombre indicado'
+                            : tarea.usuarioNombre}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
 
             <a class="btn btn-secondary" th:href="@{/equipos}">
                 Volver

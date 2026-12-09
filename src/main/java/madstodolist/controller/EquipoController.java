@@ -126,6 +126,15 @@ public class EquipoController {
             model.addAttribute("equipo", equipo);
             model.addAttribute("miembros", miembros);
 
+            boolean esMiembro = miembros.stream()
+                    .anyMatch(m -> idUsuario.equals(m.getId()));
+            model.addAttribute("esMiembro", esMiembro);
+
+            if (esMiembro) {
+                model.addAttribute("tareas",
+                        tareaService.allTareasEquipo(id, idUsuario));
+            }
+
             return "usuariosEquipo";
 
         } catch (EquipoServiceException e) {
