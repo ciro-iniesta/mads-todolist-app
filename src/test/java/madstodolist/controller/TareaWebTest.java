@@ -2,6 +2,8 @@ package madstodolist.controller;
 
 import java.time.LocalDate;
 import madstodolist.model.Prioridad;
+import madstodolist.model.Tarea;
+import madstodolist.repository.TareaRepository;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
@@ -20,6 +22,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.time.Clock;
 
 import static org.hamcrest.Matchers.*;
 import static org.mockito.Mockito.when;
@@ -40,6 +43,12 @@ public class TareaWebTest {
 
         @Autowired
         private UsuarioService usuarioService;
+
+        @Autowired
+        private Clock clock;
+
+        @Autowired
+        private TareaRepository tareaRepository;
 
         // Moqueamos el managerUserSession para poder moquear el usuario logeado
         @MockBean
@@ -573,4 +582,185 @@ public class TareaWebTest {
                                                 containsString(tarea1.getTitulo()),
                                                 not(containsString(tarea2.getTitulo())))));
         }
+
+        @Test
+        public void listaTareasMuestraFormularioParaAñadirAMiDia() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long pendienteId = ids.get("tareaId");
+                TareaData seleccionada = tareaService.nuevaTareaUsuario(usuarioId, "Preparar reunión");
+                TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Recoger paquete");
+                tareaService.añadirAMiDia(usuarioId, seleccionada.getId());
+                tareaService.completaTarea(usuarioId, completada.getId());
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN
+                String html = this.mockMvc.perform(get("/usuarios/{id}/tareas", usuarioId))
+                                .andExpect(status().isOk())
+                                .andReturn().getResponse().getContentAsString();
+
+                // THEN
+                String accion = "/tareas/" + pendienteId + "/mi-dia/a(?:ñ|%C3%B1)adir";
+                assertThat(filaDeTarea(html, pendienteId)).containsPattern(
+                                "<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"" + accion + "\")[^>]*>\\s*"
+                                                + "<button\\b[^>]*>\\s*Añadir a Mi día\\s*</button>");
+                for (TareaData tarea : new TareaData[] { seleccionada, completada }) {
+                        assertThat(filaDeTarea(html, tarea.getId())).doesNotContain("Añadir a Mi día")
+                                        .doesNotContain("/mi-dia/añadir", "/mi-dia/a%C3%B1adir");
+                }
+        }
+
+        private String filaDeTarea(String html, Long tareaId) {
+                Matcher fila = Pattern.compile("<tr>\\s*<td>" + tareaId + "</td>.*?</tr>", Pattern.DOTALL)
+                                .matcher(html);
+                assertThat(fila.find()).as("Fila de la tarea %s", tareaId).isTrue();
+                return fila.group();
+        }
+
+        @Test
+        public void añadirAMiDiaSeleccionaLaTareaYRedirigeAMiDia() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/mi-dia"));
+
+                assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId)
+                                .containsExactly(tareaId);
+        }
+
+        @Test
+        public void listaTareasPermiteAñadirUnaTareaSeleccionadaAyer() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+
+                Tarea tarea = tareaRepository.findById(tareaId).orElseThrow();
+                tarea.setFechaMiDia(LocalDate.now(clock).minusDays(1));
+                tareaRepository.save(tarea);
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN
+                String html = this.mockMvc.perform(get("/usuarios/{id}/tareas", usuarioId))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString();
+
+                // THEN
+                String accion = "/tareas/" + tareaId + "/mi-dia/a(?:ñ|%C3%B1)adir";
+                assertThat(filaDeTarea(html, tareaId)).containsPattern(
+                        "<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"" + accion
+                                + "\")[^>]*>\\s*"
+                                + "<button\\b[^>]*>\\s*Añadir a Mi día\\s*</button>");
+        }
+
+        @Test
+        public void añadirAMiDiaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+
+                UsuarioData otroUsuario = new UsuarioData();
+                otroUsuario.setEmail("otro@ua");
+                otroUsuario.setPassword("123");
+                otroUsuario = usuarioService.registrar(otroUsuario);
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(otroUsuario.getId());
+
+                // WHEN, THEN
+                this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
+                        .andExpect(status().isUnauthorized());
+
+                assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
+                assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+        }
+
+        @Test
+        public void añadirAMiDiaSinSesionDevuelveUnauthorized() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long tareaId = ids.get("tareaId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+                // WHEN, THEN
+                this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
+                        .andExpect(status().isUnauthorized());
+
+                assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
+        }
+
+        @Test
+        public void añadirAMiDiaTareaInexistenteDevuelveNotFound() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                tareaService.borraTarea(tareaId);
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
+                        .andExpect(status().isNotFound());
+
+                assertThat(tareaService.findById(tareaId)).isNull();
+                assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+        }
+
+        @Test
+        public void añadirAMiDiaTareaCompletadaComunicaElError() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                tareaService.completaTarea(usuarioId, tareaId);
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
+                        .andExpect(status().is3xxRedirection())
+                        .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
+                        .andExpect(flash().attribute("mensaje",
+                                "No se puede añadir a Mi Día una tarea completada"));
+
+                TareaData tarea = tareaService.findById(tareaId);
+                assertThat(tarea.isCompletada()).isTrue();
+                assertThat(tarea.getFechaMiDia()).isNull();
+                assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+        }
+
+        @Test
+        public void añadirAMiDiaTareaYaSeleccionadaComunicaElError() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                tareaService.añadirAMiDia(usuarioId, tareaId);
+                LocalDate fechaInicial = tareaService.findById(tareaId).getFechaMiDia();
+
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                // WHEN, THEN
+                this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
+                        .andExpect(status().is3xxRedirection())
+                        .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
+                        .andExpect(flash().attribute("mensaje",
+                                "La tarea ya está añadida a Mi Día"));
+
+                assertThat(tareaService.findById(tareaId).getFechaMiDia())
+                        .isEqualTo(fechaInicial);
+                assertThat(tareaService.tareasMiDia(usuarioId))
+                        .extracting(TareaData::getId)
+                        .containsExactly(tareaId);
+        }
+
 }
