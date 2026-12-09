@@ -38,3 +38,14 @@ WHERE completada = true;
 
 ALTER TABLE public.tareas
 DROP COLUMN completada;
+    
+-- 032 · Capacidad máxima y propietario en los equipos.
+-- Los equipos existentes quedan sin límite (NULL) y sin propietario asignado (NULL).
+ALTER TABLE public.equipos
+    ADD COLUMN capacidad_maxima integer;
+
+ALTER TABLE public.equipos
+    ADD COLUMN fk_propietario bigint;
+
+ALTER TABLE public.equipos
+    ADD CONSTRAINT fk_equipo_propietario FOREIGN KEY (fk_propietario) REFERENCES public.usuarios(id);

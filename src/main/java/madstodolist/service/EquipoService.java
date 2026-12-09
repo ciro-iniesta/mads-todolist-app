@@ -32,28 +32,46 @@ public class EquipoService {
 
     @Transactional
     public EquipoData crearEquipo(String nombre) {
-        return crearEquipo(nombre, null);
+        return crearEquipo(nombre, null, null, null);
     }
 
     @Transactional
     public EquipoData crearEquipo(String nombre, String descripcion) {
+        return crearEquipo(nombre, descripcion, null, null);
+    }
+
+    @Transactional
+    public EquipoData crearEquipo(String nombre, String descripcion, Long propietarioId, Integer capacidadMaxima) {
         if (nombre == null || nombre.trim().isEmpty()) {
-                throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
+            throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
         }
         if (descripcion != null && descripcion.length() > 255) {
-                throw new EquipoServiceException("La descripción no puede superar los 255 caracteres");
+            throw new EquipoServiceException("La descripción no puede superar los 255 caracteres");
         }
+        if (capacidadMaxima != null && capacidadMaxima < 2) {
+            throw new EquipoServiceException("La capacidad máxima debe ser mayor o igual que 2");
+        }
+
         Equipo equipo = new Equipo(nombre);
         equipo.setDescripcion(descripcion);
+        equipo.setCapacidadMaxima(capacidadMaxima);
+
+        if (propietarioId != null) {
+            Usuario propietario = usuarioRepository.findById(propietarioId)
+                    .orElseThrow(() -> new EquipoServiceException(
+                            "El usuario con id " + propietarioId + " no existe"));
+            equipo.setPropietario(propietario);
+        }
+
         equipoRepository.save(equipo);
-        return modelMapper.map(equipo, EquipoData.class);
+        return mapToEquipoData(equipo);
     }
 
 
     @Transactional(readOnly = true)
     public List<EquipoData> findAllOrdenadoPorNombre() {
         return equipoRepository.findAll().stream()
-                .map(equipo -> modelMapper.map(equipo, EquipoData.class))
+                .map(this::mapToEquipoData)
                 .sorted(Comparator.comparing(EquipoData::getNombre))
                 .collect(Collectors.toList());
     }
@@ -65,7 +83,7 @@ public class EquipoService {
                 .orElseThrow(() -> new EquipoServiceException(
                         "El equipo con id " + id + " no existe"));
 
-        return modelMapper.map(equipo, EquipoData.class);
+        return mapToEquipoData(equipo);
     }
 
     @Transactional
@@ -82,6 +100,11 @@ public class EquipoService {
             throw new EquipoServiceException(
                     "El usuario con id " + usuarioId
                             + " ya pertenece al equipo con id " + equipoId);
+        }
+
+        if (equipo.getCapacidadMaxima() != null
+                && equipo.getUsuarios().size() >= equipo.getCapacidadMaxima()) {
+            throw new EquipoServiceException("El equipo ya está lleno");
         }
 
         equipo.addUsuario(usuario);
@@ -105,7 +128,7 @@ public class EquipoService {
                         "El usuario con id " + usuarioId + " no existe"));
 
         return usuario.getEquipos().stream()
-                .map(equipo -> modelMapper.map(equipo, EquipoData.class))
+                .map(this::mapToEquipoData)
                 .sorted(Comparator.comparing(EquipoData::getNombre))
                 .collect(Collectors.toList());
     }
@@ -142,7 +165,7 @@ public class EquipoService {
 
         equipo.setNombre(nuevoNombre);
 
-        return modelMapper.map(equipo, EquipoData.class);
+        return mapToEquipoData(equipo);
     }
 
     @Transactional
@@ -164,5 +187,46 @@ public class EquipoService {
 
         // Eliminamos el equipo después de limpiar las relaciones.
         equipoRepository.delete(equipo);
+    }
+
+    @Transactional
+    public EquipoData actualizarCapacidadMaxima(Long equipoId, Long usuarioId, Integer nuevaCapacidad) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + equipoId + " no existe"));
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El usuario con id " + usuarioId + " no existe"));
+
+        boolean esAdmin = usuario.isAdministrador();
+        boolean esPropietario = equipo.getPropietario() != null
+                && equipo.getPropietario().getId().equals(usuarioId);
+
+        if (!esAdmin && !esPropietario) {
+            throw new EquipoServiceException(
+                    "No tienes permiso para modificar la capacidad máxima de este equipo");
+        }
+
+        if (nuevaCapacidad != null) {
+            if (nuevaCapacidad < 2) {
+                throw new EquipoServiceException(
+                        "La capacidad máxima debe ser mayor o igual que 2");
+            }
+            if (nuevaCapacidad < equipo.getUsuarios().size()) {
+                throw new EquipoServiceException(
+                        "La capacidad máxima no puede ser menor que el número actual de miembros ("
+                                + equipo.getUsuarios().size() + ")");
+            }
+        }
+
+        equipo.setCapacidadMaxima(nuevaCapacidad);
+        return mapToEquipoData(equipo);
+    }
+
+    private EquipoData mapToEquipoData(Equipo equipo) {
+        EquipoData data = modelMapper.map(equipo, EquipoData.class);
+        data.setNumeroMiembros(equipo.getUsuarios() != null ? equipo.getUsuarios().size() : 0);
+        return data;
     }
 }
