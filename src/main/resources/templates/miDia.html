@@ -8,7 +8,7 @@
     <p class="alert alert-success" role="status" th:if="${!#strings.isEmpty(mensaje)}"
        th:text="${mensaje}"></p>
     <p class="alert alert-info" th:if="${#lists.isEmpty(tareasMiDia)}">
-        No tienes tareas seleccionadas para hoy.
+        No tienes tareas seleccionadas para hoy. Vuelve a mis tareas y pulsa «Añadir a MiDia» para elegir una.
     </p>
     <table class="table table-striped" th:unless="${#lists.isEmpty(tareasMiDia)}">
         <thead>

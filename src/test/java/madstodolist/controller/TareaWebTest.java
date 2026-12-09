@@ -739,7 +739,8 @@ public class TareaWebTest {
                 assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
                 this.mockMvc.perform(get("/usuarios/{id}/mi-dia", usuarioId))
                                 .andExpect(status().isOk())
-                                .andExpect(content().string(containsString("No tienes tareas seleccionadas para hoy.")));
+                                .andExpect(content().string(allOf(containsString("No tienes tareas seleccionadas para hoy."),
+                                                containsString("pulsa «Añadir a MiDia»"))));
         }
 
         @Test
