@@ -3,9 +3,22 @@
 
 <head th:fragment="head (titulo)">
     <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title th:text="${titulo}"></title>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
+
+<!-- || Marca de la app (pantallas de acceso) || -->
+<a th:fragment="marca" class="auth-marca" href="/about">
+    <span class="auth-marca__icono" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5"/>
+        </svg>
+    </span>
+    ToDoList
+</a>
 
 <!-- || Barra de Menú || -->
 <nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">

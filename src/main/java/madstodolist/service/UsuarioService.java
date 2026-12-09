@@ -22,7 +22,8 @@ public class UsuarioService {
         LOGIN_OK,
         USER_NOT_FOUND,
         ERROR_PASSWORD,
-        USER_BLOCKED
+        USER_BLOCKED,
+        USER_NOT_VERIFIED
     }
 
     @Autowired
@@ -39,6 +40,10 @@ public class UsuarioService {
             return LoginStatus.ERROR_PASSWORD;
         } else if (usuario.get().isBloqueado()) {
             return LoginStatus.USER_BLOCKED;
+        } else if (!usuario.get().isVerificado()) {
+            // 029: después de la contraseña, para no revelar a un
+            // desconocido que el correo existe y está pendiente.
+            return LoginStatus.USER_NOT_VERIFIED;
         }
         else {
             return LoginStatus.LOGIN_OK;

@@ -5,6 +5,7 @@ import madstodolist.dto.LoginData;
 import madstodolist.dto.RegistroData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.UsuarioService;
+import madstodolist.service.VerificacionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -26,6 +27,9 @@ public class LoginController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    VerificacionService verificacionService;
 
     @GetMapping("/")
     public String home(Model model) {
@@ -64,6 +68,12 @@ public class LoginController {
         else if (loginStatus == UsuarioService.LoginStatus.USER_BLOCKED) {
             model.addAttribute("error", "Usuario bloqueado. Contacta con el administrador.");
             return "formLogin";
+        }
+        else if (loginStatus == UsuarioService.LoginStatus.USER_NOT_VERIFIED) {
+            // 029: sabe la contraseña pero no ha verificado el correo.
+            UsuarioData usuario = usuarioService.findByEmail(loginData.geteMail());
+            managerUserSession.marcarPendienteVerificacion(usuario.getId());
+            return "redirect:/verificacion";
         }
         return "formLogin";
     }
@@ -120,19 +130,11 @@ public class LoginController {
            return prepararFormularioRegistro(model);
        }
 
-    // Inicio de sesión automático tras el registro correcto.
-       managerUserSession.logearUsuario(
-               usuarioRegistrado.getId(),
-               usuarioRegistrado.isAdministrador()
-       );
-
-       // Redirigir según el rol realmente registrado.
-       if (usuarioRegistrado.isAdministrador()) {
-           return "redirect:/registrados";
-       }
-
-       return "redirect:/usuarios/"
-               + usuarioRegistrado.getId() + "/tareas";
+       // 029: la cuenta nueva no entra hasta verificar su correo.
+       // La sesión se inicia en VerificacionController al dar el código correcto.
+       verificacionService.iniciarVerificacion(usuarioRegistrado.getId());
+       managerUserSession.marcarPendienteVerificacion(usuarioRegistrado.getId());
+       return "redirect:/verificacion";
 
    }
 

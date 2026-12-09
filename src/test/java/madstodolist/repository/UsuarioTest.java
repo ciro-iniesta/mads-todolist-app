@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -195,5 +196,46 @@ public class UsuarioTest {
         Usuario administradorGuardado = usuarioRepository.findById(primero.getId())
                 .orElseThrow(() -> new AssertionError("Debe conservarse el primer administrador"));
         assertThat(administradorGuardado.isAdministrador()).isTrue();
+    }
+    //
+    // 029 · Verificación de cuenta por correo
+    //
+
+    @Test
+    public void unUsuarioNuevoEstaVerificadoPorDefecto() {
+        // GIVEN / WHEN
+        // un usuario recién creado en memoria (como los que ya existían)
+        Usuario usuario = new Usuario("antiguo@ua.es");
+
+        // THEN
+        // está verificado y no tiene código pendiente
+        assertThat(usuario.isVerificado()).isTrue();
+        assertThat(usuario.getCodigoVerificacion()).isNull();
+        assertThat(usuario.getCodigoVerificacionExpira()).isNull();
+    }
+
+    @Test
+    @Transactional
+    public void guardarYRecuperarCodigoDeVerificacion() {
+        // GIVEN
+        // un usuario pendiente de verificar con su código y caducidad
+        Usuario usuario = new Usuario("nuevo@ua.es");
+        usuario.setPassword("12345678");
+        usuario.setVerificado(false);
+        usuario.setCodigoVerificacion("042137");
+        LocalDateTime expira = LocalDateTime.of(2026, 12, 8, 11, 15);
+        usuario.setCodigoVerificacionExpira(expira);
+
+        // WHEN
+        // lo guardamos y lo recuperamos de la base de datos
+        usuarioRepository.save(usuario);
+        Usuario recuperado = usuarioRepository.findById(usuario.getId()).orElse(null);
+
+        // THEN
+        // se conservan los tres campos (el código como texto, con su 0 inicial)
+        assertThat(recuperado).isNotNull();
+        assertThat(recuperado.isVerificado()).isFalse();
+        assertThat(recuperado.getCodigoVerificacion()).isEqualTo("042137");
+        assertThat(recuperado.getCodigoVerificacionExpira()).isEqualTo(expira);
     }
 }
