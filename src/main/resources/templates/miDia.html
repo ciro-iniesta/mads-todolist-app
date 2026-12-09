@@ -13,6 +13,7 @@
         <tr>
             <th scope="col">Tarea</th>
             <th scope="col">Estado</th>
+            <th scope="col">Acciones</th>
         </tr>
         </thead>
         <tbody>
@@ -22,6 +23,11 @@
                 <span th:unless="${tarea.completada}" th:text="${tarea.titulo}"></span>
             </td>
             <td th:text="${tarea.completada} ? 'Completada' : 'Pendiente'"></td>
+            <td>
+                <form method="post" class="d-inline" th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
+                    <button class="btn btn-danger btn-xs" type="submit">Quitar de Mi día</button>
+                </form>
+            </td>
         </tr>
         </tbody>
     </table>

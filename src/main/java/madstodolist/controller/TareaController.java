@@ -204,7 +204,7 @@ public class TareaController {
 
     }
 
-    @PostMapping
+    @PostMapping("/tareas/{id}/mi-dia/quitar")
     public String quitarDeMiDia(@PathVariable(value="id") Long idTarea,  RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {

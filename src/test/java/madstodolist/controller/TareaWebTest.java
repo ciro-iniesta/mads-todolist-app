@@ -636,13 +636,58 @@ public class TareaWebTest {
         }
 
         @Test
+        public void miDiaMuestraFormularioParaQuitarDeMiDia() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+                tareaService.añadirAMiDia(usuarioId, tareaId);
+
+                // WHEN
+                String html = this.mockMvc.perform(get("/usuarios/{id}/mi-dia", usuarioId))
+                                .andExpect(status().isOk())
+                                .andReturn().getResponse().getContentAsString();
+
+                // THEN
+                Matcher fila = Pattern.compile(
+                                "<tr>\\s*<td>.*?/tareas/" + tareaId
+                                                + "/mi-dia/quitar.*?</tr>",
+                                Pattern.DOTALL).matcher(html);
+                assertThat(fila.find()).as("Fila de Mi día de la tarea %s", tareaId).isTrue();
+                assertThat(fila.group()).containsPattern(
+                                "<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"/tareas/" + tareaId
+                                                + "/mi-dia/quitar\")[^>]*>\\s*"
+                                                + "<button\\b[^>]*>\\s*Quitar de Mi día\\s*</button>");
+        }
+
+        @Test
+        public void quitarDeMiDiaDesseleccionaLaTareaSinBorrarla() throws Exception {
+                // GIVEN
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+                tareaService.añadirAMiDia(usuarioId, tareaId);
+
+                // WHEN, THEN
+                this.mockMvc.perform(post("/tareas/{id}/mi-dia/quitar", tareaId))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/mi-dia"));
+
+                assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId)
+                                .doesNotContain(tareaId);
+                assertThat(tareaService.findById(tareaId)).isNotNull();
+        }
+
+        @Test
         public void listaTareasPermiteAñadirUnaTareaSeleccionadaAyer() throws Exception {
                 // GIVEN
                 Map<String, Long> ids = addUsuarioTareasBD();
                 Long usuarioId = ids.get("usuarioId");
                 Long tareaId = ids.get("tareaId");
 
-                Tarea tarea = tareaRepository.findById(tareaId).orElseThrow();
+                Tarea tarea = tareaRepository.findById(tareaId).orElseThrow(() -> new RuntimeException("Tarea no encontrada"));
                 tarea.setFechaMiDia(LocalDate.now(clock).minusDays(1));
                 tareaRepository.save(tarea);
 
