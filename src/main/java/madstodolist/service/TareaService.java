@@ -38,6 +38,12 @@ public class TareaService {
     @Autowired
     private Clock clock;
 
+    private void validarTiempoEstimado(Integer minutos) {
+        if (minutos != null && (minutos < 1 || minutos > 1440)) {
+            throw new TareaServiceException("El tiempo estimado debe estar entre 1 y 1440 minutos");
+        }
+    }
+
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
         return nuevaTareaUsuario(idUsuario, tituloTarea, null, null);
@@ -52,6 +58,7 @@ public class TareaService {
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea,
                                        LocalDate fechaLimite, Prioridad prioridad, Integer tiempoEstimado) {
+        validarTiempoEstimado(tiempoEstimado);
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
@@ -162,6 +169,7 @@ public class TareaService {
     @Transactional
     public TareaData modificaTarea(Long idTarea, String titulo, LocalDate fechaLimite,
                                    Prioridad prioridad, Integer tiempoEstimado) {
+        validarTiempoEstimado(tiempoEstimado);
         modificaTarea(idTarea, titulo, fechaLimite, prioridad);
         Tarea tarea = tareaRepository.findById(idTarea).get();
         tarea.setTiempoEstimado(tiempoEstimado);

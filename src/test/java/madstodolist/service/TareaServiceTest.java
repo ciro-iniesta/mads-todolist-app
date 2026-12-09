@@ -82,6 +82,19 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void estimacionFueraDeRangoNoModificaTareas() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        for (int minutos : new int[] {-1, 0, 1441}) {
+            assertThatThrownBy(() -> tareaService.nuevaTareaUsuario(ids.get("usuarioId"), "Nueva", null, null, minutos))
+                    .isInstanceOf(TareaServiceException.class);
+            assertThatThrownBy(() -> tareaService.modificaTarea(ids.get("tareaId"), "Cambio", null, null, minutos))
+                    .isInstanceOf(TareaServiceException.class);
+        }
+        assertThat(tareaService.allTareasUsuario(ids.get("usuarioId"))).hasSize(2);
+        assertThat(tareaService.findById(ids.get("tareaId")).getTitulo()).isEqualTo("Lavar coche");
+    }
+
+    @Test
     public void crearEditarYBorrarEstimacion() {
         Long usuario = addUsuarioTareasBD().get("usuarioId");
         TareaData tarea = tareaService.nuevaTareaUsuario(usuario, "Estudiar", null, null, 1);
