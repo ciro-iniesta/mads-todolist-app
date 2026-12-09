@@ -158,28 +158,14 @@ public class TareaService {
 
     @Transactional
     public void completaTarea(Long usuarioId, Long tareaId) {
-        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-        if (tarea == null || usuario == null) {
-            throw new TareaServiceException("No existe tarea o usuario id");
-        }
-        if (!usuario.getTareas().contains(tarea)) {
-            throw new TareaServiceException("La tarea no pertenece al usuario");
-        }
+        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
         tarea.setCompletada(true);
         tareaRepository.save(tarea);
     }
 
     @Transactional
     public void reabreTarea(Long usuarioId, Long tareaId) {
-        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-        if (tarea == null || usuario == null) {
-            throw new TareaServiceException("No existe tarea o usuario id");
-        }
-        if (!usuario.getTareas().contains(tarea)) {
-            throw new TareaServiceException("La tarea no pertenece al usuario");
-        }
+        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
         tarea.setCompletada(false);
         tareaRepository.save(tarea);
     }
@@ -188,14 +174,7 @@ public class TareaService {
     // Mover a HECHA la completa y sacarla de HECHA la reabre (ver Tarea.setEstado).
     @Transactional
     public TareaData cambiarEstado(Long usuarioId, Long tareaId, EstadoTarea estado) {
-        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-        if (tarea == null || usuario == null) {
-            throw new TareaServiceException("No existe tarea o usuario id");
-        }
-        if (!usuario.getTareas().contains(tarea)) {
-            throw new TareaServiceException("La tarea no pertenece al usuario");
-        }
+        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
         tarea.setEstado(estado);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
@@ -203,14 +182,7 @@ public class TareaService {
 
     @Transactional
     public void añadirAMiDia(Long usuarioId, Long tareaId) {
-        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-        if (tarea == null || usuario == null) {
-            throw new TareaServiceException("No existe tarea o usuario id");
-        }
-        if (!usuario.getTareas().contains(tarea)) {
-            throw new TareaServiceException("La tarea no pertenece al usuario");
-        }
+        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 
         if (tarea.isCompletada()) {
             throw new TareaServiceException("No se puede añadir a Mi Día una tarea completada");
@@ -238,6 +210,19 @@ public class TareaService {
 
         tarea.setFechaMiDia(null);
         tareaRepository.save(tarea);
+    }
+    // Devuelve la tarea si existe y pertenece al usuario; si no, lanza excepción.
+    // Extraído de completaTarea, reabreTarea, añadirAMiDia, quitarDeMiDia y cambiarEstado.
+    private Tarea buscarTareaDelUsuario(Long usuarioId, Long tareaId) {
+        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
+        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+        if (tarea == null || usuario == null) {
+            throw new TareaServiceException("No existe tarea o usuario id");
+        }
+        if (!usuario.getTareas().contains(tarea)) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+        return tarea;
     }
 
 }
