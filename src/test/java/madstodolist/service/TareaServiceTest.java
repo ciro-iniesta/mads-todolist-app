@@ -446,4 +446,32 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.allTareasEquipo(equipoId, noMiembroId))
                 .isInstanceOf(TareaServiceException.class);
     }
+
+    @Test
+    public void allTareasUsuarioNoIncluyeLasTareasDeEquipo() {
+        // GIVEN: un usuario con una tarea personal y una tarea de equipo
+        Long usuarioId = registrarUsuario("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        TareaData personal = tareaService.nuevaTareaUsuario(usuarioId, "Lavar coche");
+        tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
+
+        // WHEN: pedimos sus tareas personales
+        List<TareaData> tareas = tareaService.allTareasUsuario(usuarioId);
+
+        // THEN: solo aparece la personal
+        assertThat(tareas).containsExactly(personal);
+    }
+
+    @Test
+    public void buscarTareasUsuarioNoDevuelveTareasDeEquipo() {
+        // GIVEN: una tarea de equipo creada por el usuario
+        Long usuarioId = registrarUsuario("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
+
+        // WHEN / THEN: la búsqueda personal no la encuentra
+        assertThat(tareaService.buscarTareasUsuario(usuarioId, "Preparar")).isEmpty();
+    }
 }
