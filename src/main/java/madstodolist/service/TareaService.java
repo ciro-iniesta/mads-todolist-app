@@ -199,14 +199,7 @@ public class TareaService {
 
     @Transactional
     public void quitarDeMiDia(Long usuarioId, Long tareaId) {
-        Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-        if (tarea == null || usuario == null) {
-            throw new TareaServiceException("No existe tarea o usuario id");
-        }
-        if (!usuario.getTareas().contains(tarea)) {
-            throw new TareaServiceException("La tarea no pertenece al usuario");
-        }
+        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 
         tarea.setFechaMiDia(null);
         tareaRepository.save(tarea);
