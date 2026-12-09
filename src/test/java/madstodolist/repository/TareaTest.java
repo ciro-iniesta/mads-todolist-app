@@ -3,6 +3,7 @@ package madstodolist.repository;
 
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
+import madstodolist.model.EstadoTarea;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -315,6 +316,98 @@ public class TareaTest {
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
         assertThat(tareaBD.getFechaMiDia()).isEqualTo(LocalDate.of(2026, 12, 8));
 
+    }
+    //
+    // 025 · Estado de la tarea (Kanban)
+    //
+
+    @Test
+    public void unaTareaNuevaEstaPendiente() {
+        // GIVEN / WHEN
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        // THEN
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.PENDIENTE);
+        assertThat(tarea.isCompletada()).isFalse();
+    }
+
+    @Test
+    public void soloElEstadoHechaCuentaComoCompletada() {
+        // GIVEN
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        // WHEN / THEN
+        tarea.setEstado(EstadoTarea.EN_CURSO);
+        assertThat(tarea.isCompletada()).isFalse();
+
+        tarea.setEstado(EstadoTarea.HECHA);
+        assertThat(tarea.isCompletada()).isTrue();
+    }
+
+    @Test
+    public void completarYReabrirCambianElEstado() {
+        // GIVEN
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        // WHEN completamos (como hasta ahora desde la lista)
+        tarea.setCompletada(true);
+        // THEN pasa a la columna "Hecha"
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.HECHA);
+
+        // WHEN la reabrimos
+        tarea.setCompletada(false);
+        // THEN vuelve a "Pendiente"
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.PENDIENTE);
+    }
+
+    @Test
+    public void reabrirNoCambiaUnaTareaQueEstaEnCurso() {
+        // GIVEN una tarea en curso (no completada)
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setEstado(EstadoTarea.EN_CURSO);
+
+        // WHEN se marca como no completada
+        tarea.setCompletada(false);
+
+        // THEN sigue en curso: "no completada" no significa "pendiente"
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+    }
+
+    @Test
+    public void elEstadoNuncaQuedaANull() {
+        // GIVEN
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        // WHEN
+        tarea.setEstado(null);
+
+        // THEN igual que la prioridad: un valor nulo se convierte en el valor por defecto
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.PENDIENTE);
+    }
+
+    @Test
+    @Transactional
+    public void guardarYRecuperarElEstado() {
+        // GIVEN una tarea en curso de un usuario de la BD
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Entregar práctica 5");
+        tarea.setEstado(EstadoTarea.EN_CURSO);
+
+        // WHEN la guardamos y vaciamos la caché de JPA
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+
+        // THEN al leerla de la BD conserva su estado
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+        assertThat(tareaBD.isCompletada()).isFalse();
     }
 
 }

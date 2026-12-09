@@ -371,3 +371,707 @@ body {
         font-size: 1.35rem;
     }
 }
+
+
+/* ==========================================================================
+   3. Páginas de tareas (025): cabecera, selector de vista y tablero Kanban.
+      Todo va bajo .tareas-page o con prefijo propio (.kanban-, .selector-vista)
+      para no afectar al resto de la aplicación.
+   ========================================================================== */
+
+.tareas-page {
+    background: var(--color-fondo);
+    min-height: 100vh;
+}
+
+/* Cabecera: título a la izquierda, selector y botón a la derecha */
+.tareas-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.tareas-titulo {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin: 0;
+}
+
+.tareas-subtitulo {
+    color: var(--color-texto-suave);
+    margin: .25rem 0 0;
+}
+
+.tareas-cabecera__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+
+.btn-nueva-tarea {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .55rem 1rem;
+    border-radius: var(--radio-sm);
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 8px 20px -10px rgba(79, 70, 229, .9);
+}
+
+.btn-nueva-tarea:hover {
+    color: #fff;
+    text-decoration: none;
+    filter: brightness(1.07);
+}
+
+/* Selector de vista: Lista · Kanban · Calendario (control segmentado) */
+.selector-vista {
+    display: inline-flex;
+    padding: 4px;
+    gap: 2px;
+    background: #e9edf5;
+    border-radius: 10px;
+}
+
+.selector-vista__opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .4rem .85rem;
+    border-radius: 7px;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--color-texto-suave);
+    transition: background .15s, color .15s;
+}
+
+.selector-vista__opcion:hover {
+    color: var(--color-texto);
+    text-decoration: none;
+}
+
+.selector-vista__opcion--activa,
+.selector-vista__opcion--activa:hover {
+    background: #fff;
+    color: var(--color-primario);
+    box-shadow: var(--sombra-sm);
+}
+
+/* --- Tablero Kanban ------------------------------------------------------ */
+.kanban {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .kanban {
+        grid-template-columns: 1fr;
+    }
+}
+
+.kanban-columna {
+    background: #eef1f6;
+    border-radius: var(--radio-lg);
+    padding: 1rem;
+    border: 2px solid transparent;
+    transition: border-color .15s, background .15s;
+}
+
+/* Columna sobre la que se está arrastrando una tarjeta */
+.kanban-columna--destino {
+    border-color: var(--color-primario);
+    border-style: dashed;
+    background: var(--color-primario-suave);
+}
+
+.kanban-columna__cabecera {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .9rem;
+    padding: 0 .25rem;
+}
+
+.kanban-columna__cabecera h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.kanban-columna__punto {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #94a3b8;
+}
+
+.kanban-columna--en-curso .kanban-columna__punto { background: #f59e0b; }
+.kanban-columna--hecha .kanban-columna__punto { background: var(--color-exito); }
+
+.kanban-columna__contador {
+    margin-left: auto;
+    min-width: 26px;
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    background: #fff;
+    font-size: .8rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--color-texto-suave);
+}
+
+.kanban-columna__lista {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    min-height: 90px;
+}
+
+/* Columna vacía: hueco donde soltar */
+.kanban-columna--vacia .kanban-columna__lista::after {
+    content: "Arrastra aquí una tarea";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 90px;
+    border: 2px dashed #cbd5e1;
+    border-radius: var(--radio);
+    color: #94a3b8;
+    font-size: .875rem;
+}
+
+/* Tarjeta */
+.kanban-tarjeta {
+    position: relative;
+    background: #fff;
+    border-radius: var(--radio);
+    padding: .85rem .95rem .75rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
+    border-left: 4px solid #cbd5e1;
+    cursor: grab;
+    transition: transform .12s, box-shadow .12s, opacity .12s;
+}
+
+.kanban-tarjeta:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sombra);
+}
+
+.kanban-tarjeta:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, .35);
+}
+
+.kanban-tarjeta--alta  { border-left-color: var(--color-error); }
+.kanban-tarjeta--media { border-left-color: #f59e0b; }
+.kanban-tarjeta--baja  { border-left-color: #94a3b8; }
+
+.kanban-tarjeta--arrastrando {
+    opacity: .45;
+    cursor: grabbing;
+}
+
+.kanban-tarjeta--guardando {
+    opacity: .7;
+}
+
+.kanban-tarjeta__fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .4rem;
+}
+
+.kanban-tarjeta__titulo {
+    font-size: .975rem;
+    font-weight: 600;
+    margin: 0 0 .4rem;
+    word-break: break-word;
+}
+
+.kanban-tarjeta__editar {
+    color: #94a3b8;
+    padding: 2px;
+    border-radius: 6px;
+}
+
+.kanban-tarjeta__editar:hover {
+    color: var(--color-primario);
+    background: var(--color-primario-suave);
+}
+
+.kanban-prioridad {
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: .15rem .5rem;
+    border-radius: 999px;
+}
+
+.kanban-prioridad--alta  { background: var(--color-error-suave); color: #b91c1c; }
+.kanban-prioridad--media { background: #fffbeb; color: #b45309; }
+.kanban-prioridad--baja  { background: #f1f5f9; color: #475569; }
+
+.kanban-tarjeta__fecha {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .8rem;
+    color: var(--color-texto-suave);
+    margin: 0 0 .5rem;
+}
+
+.kanban-tarjeta__fecha--vencida {
+    color: var(--color-error);
+    font-weight: 600;
+}
+
+/* Tarjeta hecha: título tachado, sin aviso de vencida */
+.kanban-tarjeta--hecha .kanban-tarjeta__titulo {
+    text-decoration: line-through;
+    color: var(--color-texto-suave);
+}
+
+.kanban-tarjeta--hecha .kanban-tarjeta__fecha--vencida {
+    color: var(--color-texto-suave);
+    font-weight: normal;
+}
+
+.kanban-tarjeta--hecha .kanban-tarjeta__vencida {
+    display: none;
+}
+
+/* Botones "mover a": alternativa al arrastre (teclado y móvil) */
+.kanban-tarjeta__mover {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    padding-top: .5rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.kanban-mover {
+    border: 1px solid var(--color-borde);
+    background: #fff;
+    border-radius: 999px;
+    padding: .1rem .6rem;
+    font-size: .75rem;
+    color: var(--color-texto-suave);
+    cursor: pointer;
+}
+
+.kanban-mover:hover {
+    border-color: var(--color-primario);
+    color: var(--color-primario);
+}
+
+/* Se oculta el botón de la columna en la que ya está la tarjeta */
+.kanban-tarjeta[data-estado="PENDIENTE"] [data-mover="PENDIENTE"],
+.kanban-tarjeta[data-estado="EN_CURSO"] [data-mover="EN_CURSO"],
+.kanban-tarjeta[data-estado="HECHA"] [data-mover="HECHA"] {
+    display: none;
+}
+
+/* Aviso flotante tras mover una tarjeta */
+.kanban-aviso {
+    position: fixed;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    z-index: 1050;
+    padding: .75rem 1.1rem;
+    border-radius: var(--radio);
+    background: var(--color-texto);
+    color: #fff;
+    font-size: .9rem;
+    box-shadow: var(--sombra-lg);
+}
+
+.kanban-aviso--error {
+    background: var(--color-error);
+}
+
+
+/* --- Calendario mensual (025) -------------------------------------------- */
+.cal {
+    background: #fff;
+    border-radius: var(--radio-lg);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .06), 0 12px 32px -18px rgba(15, 23, 42, .25);
+    overflow: hidden;
+}
+
+/* Barra superior: flechas, título del mes, "Hoy" y contador */
+.cal-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-borde);
+}
+
+.cal-barra__nav {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+}
+
+.cal-flecha {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: var(--color-texto-suave);
+    transition: background .15s, color .15s;
+}
+
+.cal-flecha:hover {
+    background: var(--color-primario-suave);
+    color: var(--color-primario);
+}
+
+.cal-titulo {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin: 0 .5rem 0 .4rem;
+}
+
+.cal-hoy {
+    padding: .3rem .85rem;
+    border: 1px solid var(--color-borde);
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--color-texto);
+    transition: border-color .15s, color .15s;
+}
+
+.cal-hoy:hover {
+    border-color: var(--color-primario);
+    color: var(--color-primario);
+    text-decoration: none;
+}
+
+.cal-contador {
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--color-texto-suave);
+    background: var(--color-fondo);
+    border-radius: 999px;
+    padding: .3rem .8rem;
+}
+
+/* Rejilla: 7 columnas iguales */
+.cal-fila {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-fila--cabecera {
+    border-bottom: 1px solid var(--color-borde);
+    background: #fbfcfe;
+}
+
+.cal-nombre-dia {
+    padding: .6rem .75rem;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-texto-suave);
+}
+
+.cal-nombre-dia--finde {
+    color: #94a3b8;
+}
+
+.cal-dia {
+    min-height: 120px;
+    padding: .45rem .5rem .55rem;
+    border-right: 1px solid #eef1f6;
+    border-bottom: 1px solid #eef1f6;
+    transition: background .15s;
+}
+
+.cal-dia:nth-child(7n) {
+    border-right: 0;
+}
+
+.cal-fila:last-child .cal-dia {
+    border-bottom: 0;
+}
+
+.cal-dia:hover {
+    background: #fafbff;
+}
+
+.cal-dia--finde {
+    background: #fcfcfd;
+}
+
+.cal-dia--otro-mes {
+    background: #f8fafc;
+}
+
+.cal-dia--otro-mes .cal-dia__numero {
+    color: #cbd5e1;
+}
+
+.cal-dia__numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    margin-bottom: .3rem;
+    border-radius: 50%;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--color-texto);
+}
+
+/* Hoy: número dentro de un círculo de color */
+.cal-dia--hoy {
+    background: #fafaff;
+}
+
+.cal-dia--hoy .cal-dia__numero {
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 4px 10px -4px rgba(79, 70, 229, .8);
+}
+
+.cal-dia__tareas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+/* Tarea: "píldora" con un punto del color de su prioridad */
+.cal-tarea {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .2rem .45rem;
+    border-radius: 6px;
+    font-size: .78rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--color-texto);
+    background: var(--color-primario-suave);
+    transition: filter .15s, transform .1s;
+}
+
+.cal-tarea:hover {
+    color: var(--color-texto);
+    text-decoration: none;
+    filter: brightness(.96);
+    transform: translateX(1px);
+}
+
+.cal-tarea__titulo {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cal-tarea__punto {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #94a3b8;
+}
+
+.cal-tarea--alta .cal-tarea__punto,
+.cal-leyenda__punto--alta { background: var(--color-error); }
+.cal-tarea--media .cal-tarea__punto,
+.cal-leyenda__punto--media { background: #f59e0b; }
+.cal-tarea--baja .cal-tarea__punto,
+.cal-leyenda__punto--baja { background: #94a3b8; }
+
+/* Vencida: en rojo */
+.cal-tarea--vencida {
+    background: var(--color-error-suave);
+    color: #b91c1c;
+    box-shadow: inset 2px 0 0 var(--color-error);
+}
+
+.cal-tarea--vencida:hover {
+    color: #b91c1c;
+}
+
+/* Completada: tachada y atenuada */
+.cal-tarea--hecha {
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+.cal-tarea--hecha .cal-tarea__titulo {
+    text-decoration: line-through;
+}
+
+.cal-tarea--hecha .cal-tarea__punto {
+    opacity: .5;
+}
+
+/* "+N más": desplegable sin JavaScript */
+.cal-mas {
+    margin-top: 3px;
+}
+
+.cal-mas summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--color-primario);
+    padding: .1rem .45rem;
+    border-radius: 6px;
+}
+
+.cal-mas summary::-webkit-details-marker {
+    display: none;
+}
+
+.cal-mas summary:hover {
+    background: var(--color-primario-suave);
+}
+
+.cal-mas[open] summary {
+    margin-bottom: 3px;
+}
+
+/* Agenda: solo en móvil */
+.cal-agenda {
+    display: none;
+}
+
+.cal-agenda__dia {
+    display: flex;
+    gap: 1rem;
+    padding: .9rem 1.1rem;
+    border-bottom: 1px solid #eef1f6;
+}
+
+.cal-agenda__fecha {
+    flex: 0 0 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.cal-agenda__numero {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.cal-agenda__semana {
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--color-texto-suave);
+}
+
+.cal-agenda__dia--hoy .cal-agenda__numero {
+    color: var(--color-primario);
+}
+
+.cal-agenda__dia .cal-dia__tareas {
+    flex: 1;
+    gap: 6px;
+}
+
+.cal-agenda__dia .cal-tarea {
+    font-size: .9rem;
+    padding: .45rem .65rem;
+}
+
+.cal-agenda__vacio {
+    margin: 0;
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--color-texto-suave);
+}
+
+/* Leyenda */
+.cal-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: .85rem 1.25rem;
+    border-top: 1px solid var(--color-borde);
+    font-size: .8rem;
+    color: var(--color-texto-suave);
+}
+
+.cal-leyenda li {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.cal-leyenda__muestra {
+    padding: .05rem .5rem;
+    border-radius: 5px;
+    font-weight: 500;
+}
+
+.cal-leyenda__muestra--vencida {
+    background: var(--color-error-suave);
+    color: #b91c1c;
+}
+
+.cal-leyenda__muestra--hecha {
+    background: #f1f5f9;
+    color: #94a3b8;
+    text-decoration: line-through;
+}
+
+@media (max-width: 991px) {
+    .cal-dia {
+        min-height: 96px;
+        padding: .35rem;
+    }
+
+    .cal-tarea {
+        font-size: .72rem;
+        padding: .15rem .35rem;
+    }
+}
+
+/* En móvil la rejilla no cabe: se muestra la agenda */
+@media (max-width: 700px) {
+    .cal-rejilla {
+        display: none;
+    }
+
+    .cal-agenda {
+        display: block;
+    }
+
+    .cal-titulo {
+        font-size: 1.15rem;
+    }
+}
+
+
