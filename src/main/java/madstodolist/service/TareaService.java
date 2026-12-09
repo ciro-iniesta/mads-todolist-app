@@ -15,6 +15,7 @@ import org.modelmapper.ModelMapper;
 import madstodolist.model.Prioridad;
 import java.time.LocalDate;
 import java.time.Clock;
+import java.time.YearMonth;
 
 import java.util.Collections;
 import java.util.List;
@@ -97,6 +98,21 @@ public class TareaService {
         LocalDate hoy = LocalDate.now(clock);
         return allTareasUsuario(usuarioId).stream()
                 .filter(tarea -> hoy.equals(tarea.getFechaMiDia()))
+                .collect(Collectors.toList());
+    }
+
+    // 025 · Calendario: tareas del usuario cuya fecha límite cae en el mes indicado.
+    // El filtro lo hace la base de datos; las tareas sin fecha nunca entran (NULL BETWEEN = falso).
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasDelMes(Long idUsuario, YearMonth mes) {
+        if (!usuarioRepository.existsById(idUsuario)) {
+            throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas");
+        }
+        return tareaRepository
+                .findByUsuarioIdAndFechaLimiteBetweenOrderByFechaLimiteAscIdAsc(
+                        idUsuario, mes.atDay(1), mes.atEndOfMonth())
+                .stream()
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
     }
 
@@ -217,5 +233,4 @@ public class TareaService {
         }
         return tarea;
     }
-
 }
