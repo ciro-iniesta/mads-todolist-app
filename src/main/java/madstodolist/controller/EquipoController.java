@@ -8,6 +8,7 @@ import madstodolist.service.UsuarioService;
 import madstodolist.service.TareaService;
 import madstodolist.dto.EquipoData;
 import madstodolist.service.EquipoServiceException;
+import madstodolist.service.TareaServiceException;
 import madstodolist.controller.exception.UsuarioNoAdministradorException;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -340,9 +341,13 @@ public class EquipoController {
             throw new UsuarioNoLogeadoException();
         }
 
-        tareaService.nuevaTareaEquipo(id, idUsuario, titulo);
+        try {
+            tareaService.nuevaTareaEquipo(id, idUsuario, titulo);
+            flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
 
-        flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
 
         return "redirect:/equipos/" + id + "/usuarios";
     }
