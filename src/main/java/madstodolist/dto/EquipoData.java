@@ -8,6 +8,9 @@ public class EquipoData {
     private String nombre;
     private String descripcion;
 
+    private Integer capacidadMaxima;
+    private Long propietarioId;
+
     public Long getId() {
         return id;
     }
@@ -31,6 +34,22 @@ public class EquipoData {
     public void setDescripcion(String descripcion) { 
         this.descripcion = descripcion; 
     }  
+
+    public Integer getCapacidadMaxima() {
+        return capacidadMaxima;
+    }
+
+    public void setCapacidadMaxima(Integer capacidadMaxima) {
+        this.capacidadMaxima = capacidadMaxima;
+    }
+
+    public Long getPropietarioId() {
+        return propietarioId;
+    }
+
+    public void setPropietarioId(Long propietarioId) {
+        this.propietarioId = propietarioId;
+    }
 
     @Override
     public boolean equals(Object o) {

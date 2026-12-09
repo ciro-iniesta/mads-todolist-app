@@ -449,4 +449,26 @@ public class EquipoServiceTest {
                 .getNombre())
                 .isEqualTo("Proyecto válido");
     }
+
+    @Test
+    public void crearEquipoConPropietarioYCapacidadMaxima() {
+        // GIVEN
+        UsuarioData creador = new UsuarioData();
+        creador.setEmail("creador-equipo@ua");
+        creador.setPassword("123");
+        creador = usuarioService.registrar(creador);
+
+        // WHEN
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo Con Límite", "Descripción", creador.getId(), 5);
+
+        // THEN
+        assertThat(equipo.getId()).isNotNull();
+        assertThat(equipo.getPropietarioId()).isEqualTo(creador.getId());
+        assertThat(equipo.getCapacidadMaxima()).isEqualTo(5);
+
+        EquipoData equipoBD = equipoService.recuperarEquipo(equipo.getId());
+        assertThat(equipoBD.getPropietarioId()).isEqualTo(creador.getId());
+        assertThat(equipoBD.getCapacidadMaxima()).isEqualTo(5);
+    }
 }

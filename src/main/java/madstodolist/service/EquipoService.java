@@ -32,19 +32,34 @@ public class EquipoService {
 
     @Transactional
     public EquipoData crearEquipo(String nombre) {
-        return crearEquipo(nombre, null);
+        return crearEquipo(nombre, null, null, null);
     }
 
     @Transactional
     public EquipoData crearEquipo(String nombre, String descripcion) {
+        return crearEquipo(nombre, descripcion, null, null);
+    }
+
+    @Transactional
+    public EquipoData crearEquipo(String nombre, String descripcion, Long propietarioId, Integer capacidadMaxima) {
         if (nombre == null || nombre.trim().isEmpty()) {
-                throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
+            throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
         }
         if (descripcion != null && descripcion.length() > 255) {
-                throw new EquipoServiceException("La descripción no puede superar los 255 caracteres");
+            throw new EquipoServiceException("La descripción no puede superar los 255 caracteres");
         }
+
         Equipo equipo = new Equipo(nombre);
         equipo.setDescripcion(descripcion);
+        equipo.setCapacidadMaxima(capacidadMaxima);
+
+        if (propietarioId != null) {
+            Usuario propietario = usuarioRepository.findById(propietarioId)
+                    .orElseThrow(() -> new EquipoServiceException(
+                            "El usuario con id " + propietarioId + " no existe"));
+            equipo.setPropietario(propietario);
+        }
+
         equipoRepository.save(equipo);
         return modelMapper.map(equipo, EquipoData.class);
     }
