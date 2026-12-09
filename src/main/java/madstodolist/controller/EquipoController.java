@@ -58,6 +58,22 @@ public class EquipoController {
         return usuario;
     }
 
+    private void exigirMiembro(Long equipoId, Long usuarioId) {
+        List<UsuarioData> miembros;
+
+        try {
+            miembros = equipoService.usuariosEquipo(equipoId);
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Equipo no encontrado", e);
+        }
+
+        if (miembros.stream().noneMatch(m -> usuarioId.equals(m.getId()))) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "No perteneces a este equipo");
+        }
+    }
+
     @GetMapping("/equipos")
     public String listadoEquipos(Model model) {
         Long idUsuario = managerUserSession.usuarioLogeado();
@@ -341,6 +357,7 @@ public class EquipoController {
             throw new UsuarioNoLogeadoException();
         }
 
+        exigirMiembro(id, idUsuario);
         try {
             tareaService.nuevaTareaEquipo(id, idUsuario, titulo);
             flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
