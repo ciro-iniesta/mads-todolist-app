@@ -516,4 +516,20 @@ public class TareaServiceTest {
         assertThat(tareaBD.getTitulo()).isEqualTo("Título final");
         assertThat(tareaBD.getEquipoId()).isEqualTo(equipoId);
     }
+
+    @Test
+    public void borrarTareaDeEquipoLaEliminaDelEquipo() {
+        // GIVEN: un miembro en un equipo con una tarea creada
+        Long usuarioId = registrarUsuario("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Tarea temporal");
+
+        // WHEN: borramos reutilizando borraTarea
+        tareaService.borraTarea(tarea.getId());
+
+        // THEN: ya no existe en BD ni aparece en las tareas del equipo
+        assertThat(tareaService.findById(tarea.getId())).isNull();
+        assertThat(tareaService.allTareasEquipo(equipoId, usuarioId)).isEmpty();
+    }
 }

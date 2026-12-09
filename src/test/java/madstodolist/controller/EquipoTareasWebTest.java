@@ -218,4 +218,19 @@ public class EquipoTareasWebTest {
 
         assertThat(tareaService.findById(tareaId).getTitulo()).isEqualTo("Título editado");
     }
+
+    @Test
+    public void miembroPuedeBorrarTareaDeEquipo() throws Exception {
+        // GIVEN: un miembro y una tarea de equipo
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Tarea a borrar").getId();
+
+        // WHEN: borra la tarea
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/borrar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"));
+
+        assertThat(tareaService.findById(tareaId)).isNull();
+    }
 }
