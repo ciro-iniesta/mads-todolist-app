@@ -554,4 +554,23 @@ public class TareaWebTest {
                 this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                                 .andExpect(content().string(not(containsString("Vencida"))));
         }
+
+        @Test
+        public void miDiaMuestraSoloLaTareaSeleccionada() throws Exception {
+                // GIVEN
+                Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+                TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea 1");
+                TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "Tarea 2");
+
+                // Seleccionamos la primera tarea para "Mi día"
+                tareaService.añadirAMiDia(usuarioId, tarea1.getId());
+
+                // WHEN, THEN
+                this.mockMvc.perform(get("/usuarios/" + usuarioId + "/mi-dia")
+                                .param("q", ""))
+                                .andExpect(content().string(allOf(
+                                                containsString(tarea1.getTitulo()),
+                                                not(containsString(tarea2.getTitulo())))));
+        }
 }

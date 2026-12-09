@@ -163,5 +163,18 @@ public class TareaController {
         flash.addFlashAttribute("mensaje", "Tarea reabierta correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
+
+    @GetMapping("/usuarios/{id}/mi-dia")
+    public String listadoTareasMiDia(@PathVariable(value="id") Long idUsuario, Model model, HttpSession session) {
+
+        comprobarUsuarioLogeado(idUsuario);
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        List<TareaData> tareasMiDia = tareaService.tareasMiDia(idUsuario);
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("tareasMiDia", tareasMiDia);
+
+        return "miDia";
+    }
 }
 
