@@ -499,4 +499,21 @@ public class TareaServiceTest {
         assertThat(tareaReabierta.isCompletada()).isFalse();
         assertThat(tareaReabierta.getEquipoId()).isEqualTo(equipoId);
     }
+
+    @Test
+    public void modificarTareaDeEquipoActualizaTituloYConservaEquipo() {
+        // GIVEN: un miembro en un equipo con una tarea creada
+        Long usuarioId = registrarUsuario("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Borrador inicial");
+
+        // WHEN: modificamos reutilizando modificaTarea
+        tareaService.modificaTarea(tarea.getId(), "Título final");
+
+        // THEN: se actualiza el título y mantiene el equipoId
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getTitulo()).isEqualTo("Título final");
+        assertThat(tareaBD.getEquipoId()).isEqualTo(equipoId);
+    }
 }

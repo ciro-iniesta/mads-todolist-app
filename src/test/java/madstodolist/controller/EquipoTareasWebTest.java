@@ -202,4 +202,20 @@ public class EquipoTareasWebTest {
 
         assertThat(tareaService.findById(tareaId).isCompletada()).isFalse();
     }
+
+    @Test
+    public void miembroPuedeEditarTareaDeEquipo() throws Exception {
+        // GIVEN: un miembro y una tarea de equipo
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Borrador").getId();
+
+        // WHEN: envía el formulario de edición
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Título editado"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"));
+
+        assertThat(tareaService.findById(tareaId).getTitulo()).isEqualTo("Título editado");
+    }
 }
