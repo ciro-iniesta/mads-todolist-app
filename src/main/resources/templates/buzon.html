@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Buzón de invitaciones')"></head>
+
+<body>
+
+    <div th:replace="fragments :: navbar"></div>
+
+    <div class="container-fluid">
+
+        <div class="row mt-3">
+            <div class="col">
+                <h2>Buzón de invitaciones</h2>
+            </div>
+        </div>
+
+        <div class="row mt-3">
+            <div class="col">
+                <div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
+                <div class="alert alert-success" th:if="${mensaje != null}" th:text="${mensaje}"></div>
+            </div>
+        </div>
+
+        <div class="row mt-3">
+            <div class="col">
+
+                <p th:if="${#lists.isEmpty(invitaciones)}">
+                    No tienes invitaciones pendientes.
+                </p>
+
+                <table class="table table-striped" th:unless="${#lists.isEmpty(invitaciones)}">
+                    <thead>
+                        <tr>
+                            <th>Equipo</th>
+                            <th>Invitado por</th>
+                            <th>Fecha</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="inv : ${invitaciones}">
+                            <td th:text="${inv.equipoNombre}">Equipo</td>
+                            <td>
+                                <span
+                                    th:text="${#strings.isEmpty(inv.emisorNombre) ? inv.emisorEmail : inv.emisorNombre}">Emisor</span>
+                                <small class="text-muted" th:if="${!#strings.isEmpty(inv.emisorNombre)}"
+                                    th:text="'(' + ${inv.emisorEmail} + ')'"></small>
+                            </td>
+                            <td
+                                th:text="${inv.fechaCreacion != null} ? ${#temporals.format(inv.fechaCreacion, 'dd/MM/yyyy HH:mm')} : '-'">
+                                10/12/2026 19:00</td>
+                            <td>
+                                <form th:action="@{/buzon/invitaciones/{id}/aceptar(id=${inv.id})}" method="post"
+                                    style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-success">Aceptar</button>
+                                </form>
+                                <form th:action="@{/buzon/invitaciones/{id}/rechazar(id=${inv.id})}" method="post"
+                                    style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Rechazar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="fragments :: javascript"></div>
+
+</body>
+
+</html>

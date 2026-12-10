@@ -49,7 +49,9 @@
                         <th>Nombre del equipo</th>
                         <th>Capacidad</th>
                         <th>Participación</th>
-                        <th>Acciones</th>
+                        <th
+                            th:if="${usuario.administrador or !#lists.isEmpty(equipos.?[propietarioId != null and propietarioId == #root.usuario.id])}">
+                            Acciones</th>
                     </tr>
                 </thead>
             
@@ -144,7 +146,8 @@
                         </td>
             
                         <!-- Quinta columna: gestión (propietario o admin) y administración -->
-                        <td>
+                        <td
+                            th:if="${usuario.administrador or !#lists.isEmpty(equipos.?[propietarioId != null and propietarioId == #root.usuario.id])}">
                             <a class="btn btn-outline-secondary btn-sm"
                                 th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
                                 th:href="@{/equipos/{id}/capacidad(id=${equipo.id})}">

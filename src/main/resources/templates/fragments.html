@@ -41,6 +41,13 @@
                     Equipos
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/buzon}">
+                    Buzón
+                    <span class="badge badge-pill badge-primary ml-1"
+                        th:text="${contadorInvitaciones != null ? contadorInvitaciones : 0}">0</span>
+                </a>
+            </li>
         </ul>
 
         <!-- Enlaces a la derecha (Si está logueado) -->
