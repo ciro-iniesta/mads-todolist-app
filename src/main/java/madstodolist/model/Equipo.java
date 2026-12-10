@@ -26,12 +26,14 @@ public class Equipo implements Serializable {
     @JoinColumn(name = "fk_propietario")
     private Usuario propietario;
 
+    @Column(nullable = false)
+    private boolean privado = false;
+
+    @Column(name = "codigo_invitacion", length = 5)
+    private String codigoInvitacion;
+
     @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "equipo_usuario",
-            joinColumns = @JoinColumn(name = "fk_equipo"),
-            inverseJoinColumns = @JoinColumn(name = "fk_usuario")
-    )
+    @JoinTable(name = "equipo_usuario", joinColumns = @JoinColumn(name = "fk_equipo"), inverseJoinColumns = @JoinColumn(name = "fk_usuario"))
     private Set<Usuario> usuarios = new HashSet<>();
 
     @OneToMany(mappedBy = "equipo", cascade = CascadeType.REMOVE)
@@ -59,7 +61,7 @@ public class Equipo implements Serializable {
     }
 
     public String getDescripcion() {
-    return descripcion;
+        return descripcion;
     }
 
     public void setDescripcion(String descripcion) {
@@ -86,10 +88,28 @@ public class Equipo implements Serializable {
         this.propietario = propietario;
     }
 
+    public boolean isPrivado() {
+        return privado;
+    }
+
+    public void setPrivado(boolean privado) {
+        this.privado = privado;
+    }
+
+    public String getCodigoInvitacion() {
+        return codigoInvitacion;
+    }
+
+    public void setCodigoInvitacion(String codigoInvitacion) {
+        this.codigoInvitacion = codigoInvitacion;
+    }
+
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
 
         Equipo equipo = (Equipo) o;
 
