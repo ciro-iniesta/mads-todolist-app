@@ -15,7 +15,7 @@
                 Participantes de
                 <span th:text="${equipo.nombre}">Equipo</span>
             </h2>
-            <p th:if="${equipo.descripcion != null and !#strings.isEmpty(equipo.descripcion)}"   
+            <p th:if="${equipo.descripcion != null and !#strings.isEmpty(equipo.descripcion)}"
                th:text="${equipo.descripcion}"></p>
             <p class="text-muted">
                 Miembros:
@@ -33,6 +33,13 @@
                     Editar capacidad
                 </a>
             </p>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col">
+            <div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
+            <div class="alert alert-success" th:if="${mensaje != null}" th:text="${mensaje}"></div>
         </div>
     </div>
 
@@ -63,6 +70,66 @@
                 </tbody>
 
             </table>
+
+            <div th:if="${esMiembro}" class="mt-4 mb-4">
+                <h3>Tareas del equipo</h3>
+
+                <form class="form-inline mb-3" method="post"
+                      th:action="@{/equipos/{id}/tareas(id=${equipo.id})}">
+                    <input type="text" class="form-control mr-2" name="titulo"
+                           placeholder="Nueva tarea" required />
+                    <button type="submit" class="btn btn-primary">Crear tarea</button>
+                </form>
+
+                <p th:if="${#lists.isEmpty(tareas)}">
+                    Todavía no hay tareas en este equipo.
+                </p>
+
+                <table class="table table-striped" th:unless="${#lists.isEmpty(tareas)}">
+                    <thead>
+                    <tr>
+                        <th>Tarea</th>
+                        <th>Fecha límite</th>
+                        <th>Prioridad</th>
+                        <th>Creada por</th>
+                        <th>Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tarea : ${tareas}">
+                        <td th:text="${tarea.titulo}"
+                            th:classappend="${tarea.completada} ? 'text-muted' : ''"></td>
+                        <td th:text="${tarea.fechaLimite != null} ? ${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')} : '-'"></td>
+                        <td th:text="${tarea.prioridad != null} ? ${tarea.prioridad.etiqueta} : '-'"></td>
+                        <td th:text="${#strings.isEmpty(tarea.usuarioNombre)
+                            ? 'Sin nombre indicado'
+                            : tarea.usuarioNombre}"></td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary"
+                               th:href="@{/equipos/{equipoId}/tareas/{tareaId}/editar(equipoId=${equipo.id},tareaId=${tarea.id})}">
+                                Editar
+                            </a>
+
+                            <form th:action="@{/equipos/{equipoId}/tareas/{tareaId}/borrar(equipoId=${equipo.id},tareaId=${tarea.id})}"
+                                  method="post" style="display:inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Borrar</button>
+                            </form>
+
+                            <form th:action="${tarea.completada} ? @{/equipos/{equipoId}/tareas/{tareaId}/reabrir(equipoId=${equipo.id},tareaId=${tarea.id})} : @{/equipos/{equipoId}/tareas/{tareaId}/completar(equipoId=${equipo.id},tareaId=${tarea.id})}"
+                                  method="post" style="display:inline;">
+                                <button type="submit"
+                                        class="btn btn-sm"
+                                        th:classappend="${tarea.completada} ? 'btn-success' : 'btn-outline-success'"
+                                        th:title="${tarea.completada} ? 'Reabrir tarea' : 'Completar tarea'"
+                                        aria-label="Marcar tarea">
+                                    &#10003;
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
 
             <a class="btn btn-secondary" th:href="@{/equipos}">
                 Volver

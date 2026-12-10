@@ -1,7 +1,9 @@
 package madstodolist.service;
 
-import madstodolist.model.Tarea;
+import madstodolist.model.Equipo;
 import madstodolist.model.EstadoTarea;
+import madstodolist.model.Tarea;
+import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
@@ -32,6 +34,8 @@ public class TareaService {
     private UsuarioRepository usuarioRepository;
     @Autowired
     private TareaRepository tareaRepository;
+    @Autowired
+    private EquipoRepository equipoRepository;
     @Autowired
     private ModelMapper modelMapper;
 
@@ -82,6 +86,7 @@ public class TareaService {
         }
         // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
         List<TareaData> tareas = usuario.getTareas().stream()
+                .filter(tarea -> tarea.getEquipo() == null)
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
         // Ordenamos la lista por id de tarea
@@ -143,34 +148,52 @@ public class TareaService {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
         if (tarea == null) return null;
-        else return modelMapper.map(tarea, TareaData.class);
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getEquipo() != null) {
+            tareaData.setEquipoId(tarea.getEquipo().getId());
+        }
+        return tareaData;
     }
 
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo) {
-        logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
-        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
-        if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
+            throw new TareaServiceException("El título de la tarea no puede estar vacío");
         }
-        tarea.setTitulo(nuevoTitulo);
-        tarea = tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+
+        tarea.setTitulo(nuevoTitulo.trim());
+        tareaRepository.save(tarea);
+
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getEquipo() != null) {
+            tareaData.setEquipoId(tarea.getEquipo().getId());
+        }
+        return tareaData;
     }
 
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo,
                                    LocalDate nuevaFechaLimite, Prioridad nuevaPrioridad) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
-        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
-        if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
+            throw new TareaServiceException("El título de la tarea no puede estar vacío");
         }
-        tarea.setTitulo(nuevoTitulo);
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+
+        tarea.setTitulo(nuevoTitulo.trim());
         tarea.setFechaLimite(nuevaFechaLimite);
         tarea.setPrioridad(nuevaPrioridad);
         tarea = tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getEquipo() != null) {
+            tareaData.setEquipoId(tarea.getEquipo().getId());
+        }
+        return tareaData;
     }
 
 
@@ -205,17 +228,109 @@ public class TareaService {
     }
 
     @Transactional
-    public void completaTarea(Long usuarioId, Long tareaId) {
-        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
+    public TareaData completaTarea(Long usuarioId, Long tareaId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+
+        if (tarea.getEquipo() != null) {
+            Equipo equipo = tarea.getEquipo();
+            boolean esMiembro = equipo.getUsuarios().contains(usuario)
+                    || usuario.getEquipos().contains(equipo);
+            if (!esMiembro) {
+                throw new TareaServiceException("El usuario no pertenece al equipo");
+            }
+        } else if (!tarea.getUsuario().getId().equals(usuarioId)) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+
         tarea.setCompletada(true);
         tareaRepository.save(tarea);
+
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getEquipo() != null) {
+            tareaData.setEquipoId(tarea.getEquipo().getId());
+        }
+        return tareaData;
     }
 
     @Transactional
-    public void reabreTarea(Long usuarioId, Long tareaId) {
-        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
+    public TareaData reabreTarea(Long usuarioId, Long tareaId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+
+        if (tarea.getEquipo() != null) {
+            Equipo equipo = tarea.getEquipo();
+            boolean esMiembro = equipo.getUsuarios().contains(usuario)
+                    || usuario.getEquipos().contains(equipo);
+            if (!esMiembro) {
+                throw new TareaServiceException("El usuario no pertenece al equipo");
+            }
+        } else if (!tarea.getUsuario().getId().equals(usuarioId)) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+
         tarea.setCompletada(false);
         tareaRepository.save(tarea);
+
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getEquipo() != null) {
+            tareaData.setEquipoId(tarea.getEquipo().getId());
+        }
+        return tareaData;
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long equipoId, Long usuarioId, String titulo) {
+        if (titulo == null || titulo.trim().isEmpty()) {
+            throw new TareaServiceException("El título de la tarea no puede estar vacío");
+        }
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException("Equipo no encontrado"));
+
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+
+        Tarea tarea = new Tarea(usuario, titulo.trim());
+        tarea.setEquipo(equipo);
+        tareaRepository.save(tarea);
+
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        tareaData.setEquipoId(equipo.getId());
+        return tareaData;
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasEquipo(Long equipoId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException(
+                        "El equipo " + equipoId + " no existe al listar tareas"));
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException(
+                        "Usuario " + usuarioId + " no existe al listar tareas del equipo"));
+
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new TareaServiceException(
+                    "El usuario " + usuarioId + " no pertenece al equipo " + equipoId);
+        }
+
+        return tareaRepository.findByEquipoIdOrderByIdAsc(equipoId).stream()
+                .map(tarea -> {
+                    TareaData data = modelMapper.map(tarea, TareaData.class);
+                    data.setEquipoId(equipo.getId());
+                    return data;
+                })
+                .collect(Collectors.toList());
     }
 
     // 025 · Mover una tarea de columna en el tablero Kanban.
@@ -252,8 +367,9 @@ public class TareaService {
         tarea.setFechaMiDia(null);
         tareaRepository.save(tarea);
     }
+
     // Devuelve la tarea si existe y pertenece al usuario; si no, lanza excepción.
-    // Extraído de completaTarea, reabreTarea, añadirAMiDia, quitarDeMiDia y cambiarEstado.
+    // Extraído de añadirAMiDia, quitarDeMiDia y cambiarEstado.
     private Tarea buscarTareaDelUsuario(Long usuarioId, Long tareaId) {
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);

@@ -34,6 +34,11 @@ public class Equipo implements Serializable {
     )
     private Set<Usuario> usuarios = new HashSet<>();
 
+    @OneToMany(mappedBy = "equipo", cascade = CascadeType.REMOVE)
+    private Set<Tarea> tareas = new HashSet<>();
+
+    public Set<Tarea> getTareas() { return tareas; }
+
     public Equipo() {
     }
 

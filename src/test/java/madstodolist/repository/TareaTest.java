@@ -1,9 +1,10 @@
 package madstodolist.repository;
 
 
+import madstodolist.model.Equipo;
+import madstodolist.model.EstadoTarea;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
-import madstodolist.model.EstadoTarea;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,7 @@ import madstodolist.model.Prioridad;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.time.LocalDate;
+
 
 import java.util.Set;
 
@@ -29,6 +31,9 @@ public class TareaTest {
 
     @Autowired
     TareaRepository tareaRepository;
+
+    @Autowired
+    EquipoRepository equipoRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -285,6 +290,26 @@ public class TareaTest {
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
         assertThat(tareaBD.getFechaLimite()).isEqualTo(LocalDate.of(2026, 12, 13));
         assertThat(tareaBD.getPrioridad()).isEqualTo(Prioridad.ALTA);
+    }
+
+    @Test
+    @Transactional
+    public void guardarTareaDeEquipoEnBaseDatos() {
+        // GIVEN: un usuario y un equipo guardados
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Equipo equipo = new Equipo("Proyecto P1");
+        equipoRepository.save(equipo);
+
+        // WHEN: guardamos una tarea del usuario asociada al equipo
+        Tarea tarea = new Tarea(usuario, "Preparar la demo");
+        tarea.setEquipo(equipo);
+        tareaRepository.save(tarea);
+
+        // THEN: al recuperarla conserva el equipo
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getEquipo()).isEqualTo(equipo);
     }
 
     @Test
