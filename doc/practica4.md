@@ -174,3 +174,11 @@ La migración `sql/schema-1.3.0-1.4.0.sql` añade una columna entera opcional co
 Los ciclos de TDD cubrieron la persistencia tras vaciar el contexto JPA, la creación y edición (incluido borrar la estimación), el rechazo de valores fuera de rango y la actualización del total al cambiar la selección, el estado o el día.
 
 El 10/12/2026 la suite completa en WSL terminó con 305 pruebas, 0 fallos, 0 errores y 0 omitidas.
+
+### Interfaz de tiempo estimado (#48)
+
+Los formularios personales de alta y edición de tareas muestran «Tiempo estimado (min)». El GET de edición precarga los minutos guardados. Al enviar el formulario vacío en ese campo se borra la estimación. Los POST comprueban los permisos antes de guardar y usan `BindingResult` para devolver el formulario con un error de campo si la conversión a entero falla o si el valor queda fuera de 1–1440.
+
+El listado general muestra los minutos junto al título en las filas de tareas estimadas. MiDia muestra «Total previsto» en horas y minutos a partir de `totalPrevistoMiDia`. La división entera entre 60 da las horas y el resto da los minutos.
+
+El 10/12/2026 se ejecutó en WSL la suite completa con `./mvnw test`: 334 pruebas, 0 fallos, 0 errores y 0 omitidas. En Chromium se comprobó el recorrido con una cuenta verificada y una base H2 en memoria. Al seleccionar tareas de 90 min, 45 min y una sin estimación, el total fue 2 h 15 min. Tras completar la de 90 min pasó a 0 h 45 min, y al quitar la de 45 min pasó a cero. También se comprobó que borrar una estimación desde el formulario de edición se conserva al recargar el listado.
