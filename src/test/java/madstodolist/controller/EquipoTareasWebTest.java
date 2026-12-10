@@ -1,0 +1,236 @@
+package madstodolist.controller;
+
+import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
+import madstodolist.service.EquipoService;
+import madstodolist.service.TareaService;
+import madstodolist.service.UsuarioService;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Sql(scripts = "/clean-db.sql")
+public class EquipoTareasWebTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private EquipoService equipoService;
+
+    @Autowired
+    private UsuarioService usuarioService;
+
+    @Autowired
+    private TareaService tareaService;
+
+    @MockBean
+    private ManagerUserSession managerUserSession;
+
+    // Registra un usuario y lo deja logueado en la sesión simulada
+    private Long autenticarUsuario(String email) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setPassword("123");
+        usuario.setNombre("Usuario " + email);
+
+        usuario = usuarioService.registrar(usuario);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuario.getId());
+        return usuario.getId();
+    }
+
+    // Crea un equipo del que el usuario es miembro
+    private Long crearEquipoConMiembro(Long usuarioId) {
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        return equipoId;
+    }
+
+    @Test
+    public void miembroCreaTareaDeEquipo() throws Exception {
+        // GIVEN: un usuario logueado que es miembro de un equipo
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+
+        // WHEN: envía el formulario de nueva tarea del equipo
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas")
+                        .param("titulo", "Preparar entrega"))
+                // THEN: vuelve a la página del equipo con un mensaje
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"))
+                .andExpect(flash().attribute("mensaje", "Tarea creada correctamente"));
+
+        // y la tarea queda guardada en el equipo
+        assertThat(tareaService.allTareasEquipo(equipoId, usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Preparar entrega");
+    }
+
+    @Test
+    public void tituloVacioMuestraErrorSinCrearTarea() throws Exception {
+        // GIVEN: un miembro de un equipo
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+
+        // WHEN: envía un título en blanco
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas")
+                        .param("titulo", "   "))
+                // THEN: vuelve a la página del equipo con el error
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"))
+                .andExpect(flash().attribute("error",
+                        "El título de la tarea no puede estar vacío"));
+
+        // y no se crea ninguna tarea
+        assertThat(tareaService.allTareasEquipo(equipoId, usuarioId)).isEmpty();
+    }
+
+    @Test
+    public void noMiembroNoPuedeCrearTareaDeEquipo() throws Exception {
+        // GIVEN: un equipo con un miembro y otro usuario logueado que no pertenece a él
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+        autenticarUsuario("extrano@ua");
+
+        // WHEN / THEN: no puede crear tareas (403) y no se crea ninguna
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas")
+                        .param("titulo", "Intruso"))
+                .andExpect(status().isForbidden());
+
+        assertThat(tareaService.allTareasEquipo(equipoId, anaId)).isEmpty();
+    }
+
+    @Test
+    public void crearTareaEnEquipoInexistenteDevuelve404() throws Exception {
+        // GIVEN: un usuario logueado
+        autenticarUsuario("ana@ua");
+
+        // WHEN / THEN: el equipo no existe
+        mockMvc.perform(post("/equipos/999999/tareas")
+                        .param("titulo", "Tarea"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void visitanteNoPuedeCrearTareaDeEquipo() throws Exception {
+        // GIVEN: nadie logueado (el mock devuelve null)
+        // WHEN / THEN: 401
+        mockMvc.perform(post("/equipos/1/tareas")
+                        .param("titulo", "Tarea"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void paginaDelEquipoMuestraLasTareasYElCreadorAlMiembro() throws Exception {
+        // GIVEN: un miembro y una tarea de equipo creada por él
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+        tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
+
+        // WHEN / THEN: la página muestra la sección, el formulario, la tarea y su creador
+        mockMvc.perform(get("/equipos/" + equipoId + "/usuarios"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Tareas del equipo")))
+                .andExpect(content().string(containsString("name=\"titulo\"")))
+                .andExpect(content().string(containsString("Preparar entrega")))
+                .andExpect(content().string(containsString("Usuario ana@ua")));
+    }
+
+    @Test
+    public void paginaDelEquipoNoMuestraLasTareasAUnNoMiembro() throws Exception {
+        // GIVEN: un equipo con una tarea y un usuario logueado que no es miembro
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+        tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar entrega");
+        autenticarUsuario("extrano@ua");
+
+        // WHEN / THEN: ve la página, pero no la sección ni las tareas
+        mockMvc.perform(get("/equipos/" + equipoId + "/usuarios"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Tareas del equipo"))))
+                .andExpect(content().string(not(containsString("Preparar entrega"))));
+    }
+
+    @Test
+    public void paginaDelEquipoMuestraMensajeYError() throws Exception {
+        // GIVEN: un miembro y mensajes flash de una redirección anterior
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+
+        // WHEN / THEN: la página los muestra
+        mockMvc.perform(get("/equipos/" + equipoId + "/usuarios")
+                        .flashAttr("mensaje", "Tarea creada correctamente")
+                        .flashAttr("error", "El título de la tarea no puede estar vacío"))
+                .andExpect(content().string(containsString("Tarea creada correctamente")))
+                .andExpect(content().string(
+                        containsString("El título de la tarea no puede estar vacío")));
+    }
+
+    @Test
+    public void miembroPuedeCompletarYReabrirTareaDeEquipo() throws Exception {
+        // GIVEN: un miembro y una tarea de equipo
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega").getId();
+
+        // WHEN: completa la tarea
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/completar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"));
+
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+
+        // WHEN: reabre la tarea
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/reabrir"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"));
+
+        assertThat(tareaService.findById(tareaId).isCompletada()).isFalse();
+    }
+
+    @Test
+    public void miembroPuedeEditarTareaDeEquipo() throws Exception {
+        // GIVEN: un miembro y una tarea de equipo
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Borrador").getId();
+
+        // WHEN: envía el formulario de edición
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Título editado"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"));
+
+        assertThat(tareaService.findById(tareaId).getTitulo()).isEqualTo("Título editado");
+    }
+
+    @Test
+    public void miembroPuedeBorrarTareaDeEquipo() throws Exception {
+        // GIVEN: un miembro y una tarea de equipo
+        Long usuarioId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(usuarioId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Tarea a borrar").getId();
+
+        // WHEN: borra la tarea
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/borrar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"));
+
+        assertThat(tareaService.findById(tareaId)).isNull();
+    }
+}

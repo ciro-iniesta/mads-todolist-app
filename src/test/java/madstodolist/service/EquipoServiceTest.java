@@ -27,6 +27,9 @@ public class EquipoServiceTest {
     private UsuarioService usuarioService;
 
     @Autowired
+    private TareaService tareaService;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @Test
@@ -448,6 +451,28 @@ public class EquipoServiceTest {
         assertThat(equipoService.recuperarEquipo(equipo.getId())
                 .getNombre())
                 .isEqualTo("Proyecto válido");
+    }
+
+    @Test
+    public void eliminarEquipoConTareasEliminaLasTareasDelEquipoYConservaLasPersonales() {
+        // GIVEN: un usuario miembro con una tarea personal y una tarea de equipo
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ana@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        tareaService.nuevaTareaUsuario(usuarioId, "Lavar coche");
+        tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
+
+        // WHEN: se elimina el equipo
+        equipoService.eliminarEquipo(equipoId);
+
+        // THEN: la tarea del equipo desaparece y la personal se conserva
+        Integer tareas = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM tareas", Integer.class);
+        assertThat(tareas).isEqualTo(1);
+        assertThat(tareaService.allTareasUsuario(usuarioId)).hasSize(1);
     }
 
     @Test
