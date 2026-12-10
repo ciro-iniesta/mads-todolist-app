@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Modificar tarea')"></head>
 
 <body>
 <div th:replace="fragments :: navbar"></div>
@@ -9,24 +9,31 @@
 
     <h2 th:text="'Modificación de la tarea ' + ${tarea.getId()}"></h2>
 
-    <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
+    <div th:if="${error != null}" class="alert alert-danger" th:text="${error}"></div>
+
+    <form method="post"
+          th:action="${equipoId != null} ? @{/equipos/{equipoId}/tareas/{id}/editar(equipoId=${equipoId},id=${tarea.id})} : @{/tareas/{id}/editar(id=${tarea.id})}"
+          th:object="${tareaData}">
         <div class="col-6">
-        <div class="form-group">
-            <label for="titulo">Título de la tarea:</label>
-            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
-        </div>
-        <div class="form-group">
-            <label for="fechaLimite">Fecha límite (opcional):</label>
-            <input class="form-control" id="fechaLimite" th:field="*{fechaLimite}" type="date"/>
-        </div>
-        <div class="form-group">
-            <label for="prioridad">Prioridad:</label>
-            <select class="form-control" id="prioridad" th:field="*{prioridad}">
-                <option th:each="p : ${prioridades}" th:value="${p}" th:text="${p.etiqueta}"></option>
-            </select>
-        </div>
-        <button class="btn btn-primary" type="submit">Modificar tarea</button>
-        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
+            <div class="form-group">
+                <label for="titulo">Título de la tarea:</label>
+                <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+            </div>
+            <div class="form-group">
+                <label for="fechaLimite">Fecha límite (opcional):</label>
+                <input class="form-control" id="fechaLimite" th:field="*{fechaLimite}" type="date"/>
+            </div>
+            <div class="form-group">
+                <label for="prioridad">Prioridad:</label>
+                <select class="form-control" id="prioridad" th:field="*{prioridad}">
+                    <option th:each="p : ${prioridades}" th:value="${p}" th:text="${p.etiqueta}"></option>
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit">Modificar tarea</button>
+            <a class="btn btn-link"
+               th:href="${equipoId != null} ? @{/equipos/{equipoId}/usuarios(equipoId=${equipoId})} : @{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">
+                Cancelar
+            </a>
         </div>
     </form>
 </div>

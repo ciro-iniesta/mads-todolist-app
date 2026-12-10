@@ -1,29 +1,30 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.controller.exception.UsuarioNoAdministradorException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
-import madstodolist.dto.UsuarioData;
-import madstodolist.service.EquipoService;
-import madstodolist.service.UsuarioService;
-import madstodolist.service.TareaService;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
+import madstodolist.model.Prioridad;
+import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
+import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
-import madstodolist.controller.exception.UsuarioNoAdministradorException;
+import madstodolist.service.UsuarioService;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.server.ResponseStatusException;
-
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -215,7 +216,6 @@ public class EquipoController {
             throw new UsuarioNoLogeadoException();
         }
 
-        // Comprobamos que el equipo solicitado existe.
         try {
             equipoService.recuperarEquipo(id);
 
@@ -226,7 +226,6 @@ public class EquipoController {
                     e);
         }
 
-        // El servicio gestiona la pertenencia y sus validaciones.
         try {
             equipoService.añadirUsuarioAEquipo(id, idUsuario);
 
@@ -252,7 +251,6 @@ public class EquipoController {
             throw new UsuarioNoLogeadoException();
         }
 
-        // Traducir equipo inexistente a HTTP 404.
         try {
             equipoService.recuperarEquipo(id);
 
@@ -264,7 +262,6 @@ public class EquipoController {
         }
 
         try {
-            // Toda la lógica de eliminación pertenece al servicio.
             equipoService.eliminarUsuarioDeEquipo(id, idUsuario);
 
             flash.addFlashAttribute(
@@ -336,7 +333,6 @@ public class EquipoController {
     public String eliminarEquipo(@PathVariable("id") Long id,
                                  RedirectAttributes flash) {
 
-        // Autorización obligatoria antes de eliminar.
         exigirAdministrador();
 
         try {
@@ -421,38 +417,60 @@ public class EquipoController {
         if (usuarioId == null) {
             throw new UsuarioNoLogeadoException();
         }
+        exigirMiembro(equipoId, usuarioId);
+
         TareaData tarea = tareaService.findById(tareaId);
         if (tarea == null || tarea.getEquipoId() == null || !tarea.getEquipoId().equals(equipoId)) {
-            throw new TareaServiceException("No se encuentra esa tarea");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Tarea no encontrada");
         }
+
         model.addAttribute("tarea", tarea);
+        model.addAttribute("tareaData", tarea);
+        model.addAttribute("prioridades", Prioridad.values());
         model.addAttribute("equipoId", equipoId);
-        return "formEditarTareaEquipo";
+        return "formEditarTarea";
     }
 
     @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/editar")
     public String editarTareaEquipo(@PathVariable Long equipoId,
                                     @PathVariable Long tareaId,
                                     @RequestParam("titulo") String titulo,
+                                    @RequestParam(value = "fechaLimite", required = false) String fechaLimite,
+                                    @RequestParam(value = "prioridad", required = false) Prioridad prioridad,
                                     Model model,
                                     RedirectAttributes redirectAttributes) {
         Long usuarioId = managerUserSession.usuarioLogeado();
         if (usuarioId == null) {
             throw new UsuarioNoLogeadoException();
         }
+        exigirMiembro(equipoId, usuarioId);
+
+        TareaData existente = tareaService.findById(tareaId);
+        if (existente == null || existente.getEquipoId() == null || !existente.getEquipoId().equals(equipoId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Tarea no encontrada");
+        }
+
+        LocalDate fechaParseada = (fechaLimite != null && !fechaLimite.trim().isEmpty())
+                ? LocalDate.parse(fechaLimite)
+                : null;
+        Prioridad prioridadFinal = prioridad != null ? prioridad : existente.getPrioridad();
+
         try {
-            tareaService.modificaTarea(tareaId, titulo);
+            tareaService.modificaTarea(tareaId, titulo, fechaParseada, prioridadFinal);
             redirectAttributes.addFlashAttribute("mensaje", "Tarea modificada correctamente");
             return "redirect:/equipos/" + equipoId + "/usuarios";
         } catch (TareaServiceException ex) {
-            TareaData tarea = new TareaData();
-            tarea.setId(tareaId);
-            tarea.setTitulo(titulo);
-            tarea.setEquipoId(equipoId);
-            model.addAttribute("tarea", tarea);
+            TareaData tareaForm = new TareaData();
+            tareaForm.setId(tareaId);
+            tareaForm.setTitulo(titulo);
+            tareaForm.setFechaLimite(fechaParseada);
+            tareaForm.setPrioridad(prioridadFinal);
+            model.addAttribute("tarea", existente);
+            model.addAttribute("tareaData", tareaForm);
+            model.addAttribute("prioridades", Prioridad.values());
             model.addAttribute("equipoId", equipoId);
             model.addAttribute("error", ex.getMessage());
-            return "formEditarTareaEquipo";
+            return "formEditarTarea";
         }
     }
 

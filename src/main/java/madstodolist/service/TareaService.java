@@ -98,7 +98,11 @@ public class TareaService {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
         if (tarea == null) return null;
-        else return modelMapper.map(tarea, TareaData.class);
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getEquipo() != null) {
+            tareaData.setEquipoId(tarea.getEquipo().getId());
+        }
+        return tareaData;
     }
 
     @Transactional
@@ -124,15 +128,22 @@ public class TareaService {
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo,
                                    LocalDate nuevaFechaLimite, Prioridad nuevaPrioridad) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
-        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
-        if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
+            throw new TareaServiceException("El título de la tarea no puede estar vacío");
         }
-        tarea.setTitulo(nuevoTitulo);
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+
+        tarea.setTitulo(nuevoTitulo.trim());
         tarea.setFechaLimite(nuevaFechaLimite);
         tarea.setPrioridad(nuevaPrioridad);
         tarea = tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getEquipo() != null) {
+            tareaData.setEquipoId(tarea.getEquipo().getId());
+        }
+        return tareaData;
     }
 
 
@@ -230,10 +241,12 @@ public class TareaService {
             throw new TareaServiceException("El usuario no pertenece al equipo");
         }
 
-        Tarea tarea = new Tarea(usuario, titulo);
+        Tarea tarea = new Tarea(usuario, titulo.trim());
         tarea.setEquipo(equipo);
         tareaRepository.save(tarea);
+
         TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        tareaData.setEquipoId(equipo.getId());
         return tareaData;
     }
 
@@ -252,7 +265,11 @@ public class TareaService {
         }
 
         return tareaRepository.findByEquipoIdOrderByIdAsc(equipoId).stream()
-                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .map(tarea -> {
+                    TareaData data = modelMapper.map(tarea, TareaData.class);
+                    data.setEquipoId(equipo.getId());
+                    return data;
+                })
                 .collect(Collectors.toList());
     }
 }

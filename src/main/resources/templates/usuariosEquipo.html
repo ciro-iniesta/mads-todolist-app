@@ -15,7 +15,7 @@
                 Participantes de
                 <span th:text="${equipo.nombre}">Equipo</span>
             </h2>
-            <p th:if="${equipo.descripcion != null and !#strings.isEmpty(equipo.descripcion)}"   
+            <p th:if="${equipo.descripcion != null and !#strings.isEmpty(equipo.descripcion)}"
                th:text="${equipo.descripcion}"></p>
         </div>
     </div>
@@ -73,27 +73,43 @@
                     <thead>
                     <tr>
                         <th>Tarea</th>
+                        <th>Fecha límite</th>
+                        <th>Prioridad</th>
                         <th>Creada por</th>
+                        <th>Acciones</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="tarea : ${tareas}">
-                        <form th:if="${!tarea.completada}"
-                              th:action="@{/equipos/{equipoId}/tareas/{tareaId}/completar(equipoId=${equipo.id},tareaId=${tarea.id})}"
-                              method="post" style="display:inline;">
-                            <button type="submit" class="btn btn-sm btn-outline-success">Completar</button>
-                        </form>
-
-                        <form th:if="${tarea.completada}"
-                              th:action="@{/equipos/{equipoId}/tareas/{tareaId}/reabrir(equipoId=${equipo.id},tareaId=${tarea.id})}"
-                              method="post" style="display:inline;">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">Reabrir</button>
-                        </form>
-                        <td th:text="${tarea.titulo}"></td>
+                        <td th:text="${tarea.titulo}"
+                            th:classappend="${tarea.completada} ? 'text-muted' : ''"></td>
+                        <td th:text="${tarea.fechaLimite != null} ? ${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')} : '-'"></td>
+                        <td th:text="${tarea.prioridad != null} ? ${tarea.prioridad.etiqueta} : '-'"></td>
                         <td th:text="${#strings.isEmpty(tarea.usuarioNombre)
                             ? 'Sin nombre indicado'
                             : tarea.usuarioNombre}"></td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary"
+                               th:href="@{/equipos/{equipoId}/tareas/{tareaId}/editar(equipoId=${equipo.id},tareaId=${tarea.id})}">
+                                Editar
+                            </a>
 
+                            <form th:action="@{/equipos/{equipoId}/tareas/{tareaId}/borrar(equipoId=${equipo.id},tareaId=${tarea.id})}"
+                                  method="post" style="display:inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Borrar</button>
+                            </form>
+
+                            <form th:action="${tarea.completada} ? @{/equipos/{equipoId}/tareas/{tareaId}/reabrir(equipoId=${equipo.id},tareaId=${tarea.id})} : @{/equipos/{equipoId}/tareas/{tareaId}/completar(equipoId=${equipo.id},tareaId=${tarea.id})}"
+                                  method="post" style="display:inline;">
+                                <button type="submit"
+                                        class="btn btn-sm"
+                                        th:classappend="${tarea.completada} ? 'btn-success' : 'btn-outline-success'"
+                                        th:title="${tarea.completada} ? 'Reabrir tarea' : 'Completar tarea'"
+                                        aria-label="Marcar tarea">
+                                    &#10003;
+                                </button>
+                            </form>
+                        </td>
                     </tr>
                     </tbody>
                 </table>
