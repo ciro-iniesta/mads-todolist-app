@@ -876,4 +876,34 @@ public class EquipoServiceTest {
                 assertThat(equipoService.invitacionesPendientesUsuario(invitado.getId())).isEmpty();
                 assertThat(equipoService.contarInvitacionesPendientes(invitado.getId())).isZero();
         }
+
+        @Test
+        public void rechazarInvitacionEliminaDelBuzonSinUnirAlEquipo() {
+                // GIVEN: un equipo, un miembro y un invitado con invitación pendiente
+                UsuarioData miembro = new UsuarioData();
+                miembro.setEmail("miembro-rech@ua");
+                miembro.setPassword("123");
+                miembro = usuarioService.registrar(miembro);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("invitado-rech@ua");
+                invitado.setPassword("123");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipo = equipoService.crearEquipo("Equipo Rechazo");
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+                InvitacionEquipoData invitacion = equipoService.invitarUsuarioAEquipo(
+                                equipo.getId(), miembro.getId(), "invitado-rech@ua");
+
+                // WHEN: el invitado rechaza la invitación
+                equipoService.rechazarInvitacion(invitacion.getId(), invitado.getId());
+
+                // THEN: la invitación desaparece y el usuario sigue sin pertenecer al equipo
+                assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                                .extracting(UsuarioData::getId)
+                                .containsExactly(miembro.getId());
+                assertThat(equipoService.invitacionesPendientesUsuario(invitado.getId())).isEmpty();
+                assertThat(equipoService.contarInvitacionesPendientes(invitado.getId())).isZero();
+        }
 }

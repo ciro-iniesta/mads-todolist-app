@@ -439,4 +439,13 @@ public class EquipoService {
 
         invitacionEquipoRepository.delete(invitacion);
     }
+
+    @Transactional
+    public void rechazarInvitacion(Long invitacionId, Long usuarioId) {
+        InvitacionEquipo invitacion = invitacionEquipoRepository.findById(invitacionId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "La invitación con id " + invitacionId + " no existe"));
+
+        invitacionEquipoRepository.delete(invitacion);
+    }
 }
