@@ -20,6 +20,11 @@
             <input class="form-control" id="fechaLimite" th:field="*{fechaLimite}" type="date"/>
         </div>
         <div class="form-group">
+            <label for="tiempoEstimado">Tiempo estimado (min)</label>
+            <input class="form-control" th:field="*{tiempoEstimado}" type="number" min="1" max="1440" step="1"/>
+            <small class="text-danger" th:if="${#fields.hasErrors('tiempoEstimado')}">Introduce un número entero entre 1 y 1440.</small>
+        </div>
+        <div class="form-group">
             <label for="prioridad">Prioridad:</label>
             <select class="form-control" id="prioridad" th:field="*{prioridad}">
                 <option th:each="p : ${prioridades}" th:value="${p}" th:text="${p.etiqueta}"></option>

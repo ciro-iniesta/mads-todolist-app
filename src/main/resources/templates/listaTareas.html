@@ -70,6 +70,8 @@
                         <td th:text="${tarea.id}"></td>
                         <td>
                             <strong th:text="${tarea.titulo}"></strong>
+                            <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
+                                   th:text="|${tarea.tiempoEstimado} min|"></small>
                         
                             <details class="mt-2" style="cursor: pointer;">
                                 <summary class="text-muted small">Notas (<span th:text="${#lists.size(tarea.notas)}">0</span>)</summary>
@@ -149,6 +151,8 @@
                         <td th:text="${tarea.id}"></td>
                         <td>
                             <strong th:text="${tarea.titulo}"></strong>
+                            <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
+                                   th:text="|${tarea.tiempoEstimado} min|"></small>
                         
                             <details class="mt-2" style="cursor: pointer;">
                                 <summary class="text-muted small">Notas (<span th:text="${#lists.size(tarea.notas)}">0</span>)</summary>

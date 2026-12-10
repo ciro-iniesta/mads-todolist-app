@@ -923,4 +923,89 @@ public class TareaWebTest {
                         .containsExactly(tareaId);
         }
 
+        @Test
+        public void altaValidaTiempoEstimadoAntesDeGuardar() throws Exception {
+                Long usuario = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                String url = "/usuarios/" + usuario + "/tareas/nueva";
+                mockMvc.perform(get(url)).andExpect(content().string(containsString("Tiempo estimado (min)")));
+                for (String valor : new String[] {"0", "-1", "1441", "1.5", "abc"}) {
+                        mockMvc.perform(post(url).param("titulo", "Inválida").param("tiempoEstimado", valor))
+                                .andExpect(view().name("formNuevaTarea"))
+                                .andExpect(model().attributeHasFieldErrors("tareaData", "tiempoEstimado"))
+                                .andExpect(content().string(containsString("Introduce un número entero")));
+                }
+                assertThat(tareaService.buscarTareasUsuario(usuario, "Inválida")).isEmpty();
+                for (String valor : new String[] {"", "1", "1440"}) {
+                        String titulo = "Estimación " + valor;
+                        mockMvc.perform(post(url).param("titulo", titulo).param("tiempoEstimado", valor))
+                                .andExpect(status().is3xxRedirection());
+                        assertThat(tareaService.buscarTareasUsuario(usuario, titulo).get(0).getTiempoEstimado())
+                                .isEqualTo(valor.isEmpty() ? null : Integer.valueOf(valor));
+                }
+        }
+
+        @Test
+        public void editarTiempoEstimadoPermiteCambiarloYVaciarlo() throws Exception {
+                Long usuario = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                Long id = tareaService.nuevaTareaUsuario(usuario, "Estudiar", null, null, 30).getId();
+                String url = "/tareas/" + id + "/editar";
+                mockMvc.perform(get(url)).andExpect(model().attribute("tareaData",
+                                hasProperty("tiempoEstimado", is(30))));
+                for (String valor : new String[] {"0", "-1", "1441", "1.5", "abc"}) {
+                        mockMvc.perform(post(url).param("titulo", "Otro").param("tiempoEstimado", valor))
+                                .andExpect(view().name("formEditarTarea"))
+                                .andExpect(model().attributeHasFieldErrors("tareaData", "tiempoEstimado"))
+                                .andExpect(content().string(containsString("Introduce un número entero")));
+                        assertThat(tareaService.findById(id).getTitulo()).isEqualTo("Estudiar");
+                        assertThat(tareaService.findById(id).getTiempoEstimado()).isEqualTo(30);
+                }
+                mockMvc.perform(post(url).param("titulo", "Estudiar").param("tiempoEstimado", "45"))
+                        .andExpect(status().is3xxRedirection());
+                assertThat(tareaService.findById(id).getTiempoEstimado()).isEqualTo(45);
+                mockMvc.perform(post(url).param("titulo", "Estudiar").param("tiempoEstimado", ""))
+                        .andExpect(status().is3xxRedirection());
+                assertThat(tareaService.findById(id).getTiempoEstimado()).isNull();
+        }
+
+        @Test
+        public void listadoMuestraMinutosSoloEnLasTareasEstimadas() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuario = ids.get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                Long pendiente = tareaService.nuevaTareaUsuario(usuario, "Leer", null, null, 30).getId();
+                Long hecha = tareaService.nuevaTareaUsuario(usuario, "Escribir", null, null, 45).getId();
+                tareaService.completaTarea(usuario, hecha);
+                String html = mockMvc.perform(get("/usuarios/{id}/tareas", usuario))
+                                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                assertThat(filaDeTarea(html, pendiente)).contains("30 min");
+                assertThat(filaDeTarea(html, hecha)).contains("45 min");
+                assertThat(filaDeTarea(html, ids.get("tareaId"))).doesNotContain(" min");
+        }
+
+        @Test
+        public void miDiaActualizaElTotalPrevistoTrasCadaAccion() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuario = ids.get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                String url = "/usuarios/" + usuario + "/mi-dia";
+                mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 0 h 0 min")));
+                Long leer = tareaService.nuevaTareaUsuario(usuario, "Leer", null, null, 90).getId();
+                Long escribir = tareaService.nuevaTareaUsuario(usuario, "Escribir", null, null, 45).getId();
+                for (Long id : new Long[] { leer, escribir, ids.get("tareaId") }) {
+                        mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", id)).andExpect(redirectedUrl(url));
+                }
+                mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 2 h 15 min")));
+                mockMvc.perform(post("/tareas/{id}/completar", leer)).andExpect(status().is3xxRedirection());
+                String html = mockMvc.perform(get(url))
+                                .andExpect(content().string(containsString("Total previsto: 0 h 45 min")))
+                                .andReturn().getResponse().getContentAsString();
+                assertThat(html).containsPattern("<s>Leer</s>\\s*<small[^>]*>90 min</small>");
+                assertThat(html).containsPattern("<span>Escribir</span>\\s*<small[^>]*>45 min</small>");
+                assertThat(html).containsPattern("<span>Lavar coche</span>\\s*</td>");
+                mockMvc.perform(post("/tareas/{id}/mi-dia/quitar", escribir)).andExpect(redirectedUrl(url));
+                mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 0 h 0 min")));
+        }
+
 }
