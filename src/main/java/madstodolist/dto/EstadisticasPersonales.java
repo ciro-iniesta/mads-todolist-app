@@ -73,4 +73,11 @@ public class EstadisticasPersonales {
     public List<Long> getPendientesPorPrioridad() {
         return new ArrayList<>(pendientesPorPrioridad.values());
     }
+
+    // "1 h 15 min", o solo "45 min" si es menos de una hora
+    public String getTiempoPendiente() {
+        long horas = minutosPendientes / 60;
+        long minutos = minutosPendientes % 60;
+        return horas == 0 ? minutos + " min" : horas + " h " + minutos + " min";
+    }
 }
