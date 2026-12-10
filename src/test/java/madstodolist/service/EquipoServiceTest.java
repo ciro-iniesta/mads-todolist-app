@@ -606,4 +606,59 @@ public class EquipoServiceTest {
                 assertThat(equipoPublico.isPrivado()).isFalse();
                 assertThat(equipoPublico.getCodigoInvitacion()).isNull();
         }
+
+        @Test
+        public void unirseAEquipoPrivadoRequiereCodigoValidoYRespetaCapacidad() {
+                // GIVEN: tres usuarios y un equipo privado con capacidad máxima de 2
+                UsuarioData creador = new UsuarioData();
+                creador.setEmail("creador-cod@ua");
+                creador.setPassword("123");
+                creador = usuarioService.registrar(creador);
+
+                UsuarioData invitado1 = new UsuarioData();
+                invitado1.setEmail("inv1-cod@ua");
+                invitado1.setPassword("123");
+                invitado1 = usuarioService.registrar(invitado1);
+
+                UsuarioData invitado2 = new UsuarioData();
+                invitado2.setEmail("inv2-cod@ua");
+                invitado2.setPassword("123");
+                invitado2 = usuarioService.registrar(invitado2);
+
+                EquipoData equipoPrivado = equipoService.crearEquipo(
+                                "Equipo Privado Cap 2", null, creador.getId(), 2, true);
+                Long equipoId = equipoPrivado.getId();
+                String codigoValido = equipoPrivado.getCodigoInvitacion();
+                Long creadorId = creador.getId();
+                Long inv1Id = invitado1.getId();
+                Long inv2Id = invitado2.getId();
+
+                // WHEN / THEN: intentar unirse directamente sin código falla
+                assertThatThrownBy(() -> equipoService.añadirUsuarioAEquipo(equipoId, creadorId))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("privado");
+
+                // WHEN / THEN: intentar unirse con código erróneo o vacío falla
+                assertThatThrownBy(() -> equipoService.unirseAEquipoConCodigo(equipoId, creadorId, "00000"))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("código");
+
+                assertThatThrownBy(() -> equipoService.unirseAEquipoConCodigo(equipoId, creadorId, ""))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("código");
+
+                // WHEN: creador e invitado1 se unen con el código válido
+                equipoService.unirseAEquipoConCodigo(equipoId, creadorId, codigoValido);
+                equipoService.unirseAEquipoConCodigo(equipoId, inv1Id, codigoValido.toLowerCase());
+
+                assertThat(equipoService.usuariosEquipo(equipoId))
+                                .extracting(UsuarioData::getId)
+                                .containsExactlyInAnyOrder(creadorId, inv1Id);
+
+                // WHEN / THEN: invitado2 intenta unirse con código válido pero el equipo ya
+                // está lleno
+                assertThatThrownBy(() -> equipoService.unirseAEquipoConCodigo(equipoId, inv2Id, codigoValido))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("lleno");
+        }
 }

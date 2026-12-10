@@ -108,6 +108,43 @@ public class EquipoService {
                 .orElseThrow(() -> new EquipoServiceException(
                         "El usuario con id " + usuarioId + " no existe"));
 
+        if (equipo.isPrivado()) {
+            throw new EquipoServiceException(
+                    "No puedes unirte directamente a un equipo privado sin invitación o código");
+        }
+
+        if (equipo.getUsuarios().contains(usuario)) {
+            throw new EquipoServiceException(
+                    "El usuario con id " + usuarioId
+                            + " ya pertenece al equipo con id " + equipoId);
+        }
+
+        if (equipo.getCapacidadMaxima() != null
+                && equipo.getUsuarios().size() >= equipo.getCapacidadMaxima()) {
+            throw new EquipoServiceException("El equipo ya está lleno");
+        }
+
+        equipo.addUsuario(usuario);
+    }
+
+    @Transactional
+    public void unirseAEquipoConCodigo(Long equipoId, Long usuarioId, String codigo) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + equipoId + " no existe"));
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El usuario con id " + usuarioId + " no existe"));
+
+        if (equipo.isPrivado()) {
+            if (codigo == null || codigo.trim().isEmpty()
+                    || equipo.getCodigoInvitacion() == null
+                    || !equipo.getCodigoInvitacion().equalsIgnoreCase(codigo.trim())) {
+                throw new EquipoServiceException("El código de invitación no es válido");
+            }
+        }
+
         if (equipo.getUsuarios().contains(usuario)) {
             throw new EquipoServiceException(
                     "El usuario con id " + usuarioId
