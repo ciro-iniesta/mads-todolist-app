@@ -998,7 +998,12 @@ public class TareaWebTest {
                 }
                 mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 2 h 15 min")));
                 mockMvc.perform(post("/tareas/{id}/completar", leer)).andExpect(status().is3xxRedirection());
-                mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 0 h 45 min")));
+                String html = mockMvc.perform(get(url))
+                                .andExpect(content().string(containsString("Total previsto: 0 h 45 min")))
+                                .andReturn().getResponse().getContentAsString();
+                assertThat(html).containsPattern("<s>Leer</s>\\s*<small[^>]*>90 min</small>");
+                assertThat(html).containsPattern("<span>Escribir</span>\\s*<small[^>]*>45 min</small>");
+                assertThat(html).containsPattern("<span>Lavar coche</span>\\s*</td>");
                 mockMvc.perform(post("/tareas/{id}/mi-dia/quitar", escribir)).andExpect(redirectedUrl(url));
                 mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 0 h 0 min")));
         }
