@@ -112,13 +112,14 @@ public class TareaController {
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setFechaLimite(tarea.getFechaLimite());
         tareaData.setPrioridad(tarea.getPrioridad());
+        tareaData.setTiempoEstimado(tarea.getTiempoEstimado());
         model.addAttribute("prioridades", Prioridad.values());
         return "formEditarTarea";
     }
 
     @PostMapping("/tareas/{id}/editar")
-    public String grabaTareaModificada(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
-                                       Model model, RedirectAttributes flash, HttpSession session) {
+    public String grabaTareaModificada(@PathVariable(value="id") Long idTarea, @Valid @ModelAttribute TareaData tareaData,
+                                       BindingResult errores, Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -128,8 +129,13 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
+        if (errores.hasErrors()) {
+            model.addAttribute("tarea", tarea);
+            model.addAttribute("prioridades", Prioridad.values());
+            return "formEditarTarea";
+        }
         tareaService.modificaTarea(idTarea, tareaData.getTitulo(),
-                tareaData.getFechaLimite(), tareaData.getPrioridad());
+                tareaData.getFechaLimite(), tareaData.getPrioridad(), tareaData.getTiempoEstimado());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }

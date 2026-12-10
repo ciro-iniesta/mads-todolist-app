@@ -945,4 +945,28 @@ public class TareaWebTest {
                 }
         }
 
+        @Test
+        public void editarTiempoEstimadoPermiteCambiarloYVaciarlo() throws Exception {
+                Long usuario = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                Long id = tareaService.nuevaTareaUsuario(usuario, "Estudiar", null, null, 30).getId();
+                String url = "/tareas/" + id + "/editar";
+                mockMvc.perform(get(url)).andExpect(model().attribute("tareaData",
+                                hasProperty("tiempoEstimado", is(30))));
+                for (String valor : new String[] {"0", "-1", "1441", "1.5", "abc"}) {
+                        mockMvc.perform(post(url).param("titulo", "Otro").param("tiempoEstimado", valor))
+                                .andExpect(view().name("formEditarTarea"))
+                                .andExpect(model().attributeHasFieldErrors("tareaData", "tiempoEstimado"))
+                                .andExpect(content().string(containsString("Introduce un número entero")));
+                        assertThat(tareaService.findById(id).getTitulo()).isEqualTo("Estudiar");
+                        assertThat(tareaService.findById(id).getTiempoEstimado()).isEqualTo(30);
+                }
+                mockMvc.perform(post(url).param("titulo", "Estudiar").param("tiempoEstimado", "45"))
+                        .andExpect(status().is3xxRedirection());
+                assertThat(tareaService.findById(id).getTiempoEstimado()).isEqualTo(45);
+                mockMvc.perform(post(url).param("titulo", "Estudiar").param("tiempoEstimado", ""))
+                        .andExpect(status().is3xxRedirection());
+                assertThat(tareaService.findById(id).getTiempoEstimado()).isNull();
+        }
+
 }
