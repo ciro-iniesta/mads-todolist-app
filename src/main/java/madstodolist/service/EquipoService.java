@@ -17,6 +17,7 @@ import java.util.HashSet;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
+import java.security.SecureRandom;
 
 @Service
 public class EquipoService {
@@ -30,6 +31,9 @@ public class EquipoService {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    private static final String CARACTERES_CODIGO = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     @Transactional
     public EquipoData crearEquipo(String nombre) {
         return crearEquipo(nombre, null, null, null);
@@ -42,6 +46,12 @@ public class EquipoService {
 
     @Transactional
     public EquipoData crearEquipo(String nombre, String descripcion, Long propietarioId, Integer capacidadMaxima) {
+        return crearEquipo(nombre, descripcion, propietarioId, capacidadMaxima, false);
+    }
+
+    @Transactional
+    public EquipoData crearEquipo(String nombre, String descripcion, Long propietarioId, Integer capacidadMaxima,
+            boolean privado) {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
         }
@@ -55,6 +65,10 @@ public class EquipoService {
         Equipo equipo = new Equipo(nombre);
         equipo.setDescripcion(descripcion);
         equipo.setCapacidadMaxima(capacidadMaxima);
+        equipo.setPrivado(privado);
+        if (privado) {
+            equipo.setCodigoInvitacion(generarCodigoInvitacion());
+        }
 
         if (propietarioId != null) {
             Usuario propietario = usuarioRepository.findById(propietarioId)
@@ -67,7 +81,6 @@ public class EquipoService {
         return mapToEquipoData(equipo);
     }
 
-
     @Transactional(readOnly = true)
     public List<EquipoData> findAllOrdenadoPorNombre() {
         return equipoRepository.findAll().stream()
@@ -75,7 +88,6 @@ public class EquipoService {
                 .sorted(Comparator.comparing(EquipoData::getNombre))
                 .collect(Collectors.toList());
     }
-
 
     @Transactional(readOnly = true)
     public EquipoData recuperarEquipo(Long id) {
@@ -228,5 +240,13 @@ public class EquipoService {
         EquipoData data = modelMapper.map(equipo, EquipoData.class);
         data.setNumeroMiembros(equipo.getUsuarios() != null ? equipo.getUsuarios().size() : 0);
         return data;
+    }
+
+    private String generarCodigoInvitacion() {
+        StringBuilder sb = new StringBuilder(5);
+        for (int i = 0; i < 5; i++) {
+            sb.append(CARACTERES_CODIGO.charAt(RANDOM.nextInt(CARACTERES_CODIGO.length())));
+        }
+        return sb.toString();
     }
 }
