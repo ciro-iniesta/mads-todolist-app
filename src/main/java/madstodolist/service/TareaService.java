@@ -361,6 +361,13 @@ public class TareaService {
     }
 
     @Transactional
+    public void posponerTarea(Long usuarioId, Long tareaId, LocalDate fechaProgramada) {
+        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
+        tarea.setFechaMiDia(fechaProgramada);
+        tareaRepository.save(tarea);
+    }
+
+    @Transactional
     public void quitarDeMiDia(Long usuarioId, Long tareaId) {
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 

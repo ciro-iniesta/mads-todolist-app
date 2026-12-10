@@ -100,6 +100,20 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void posponerTareaGuardaFechaProgramadaYConservaPlazo() {
+        Long usuario = addUsuarioTareasBD().get("usuarioId");
+        LocalDate plazo = HOY.plusDays(7);
+        LocalDate fechaElegida = HOY.plusDays(3);
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario, "Entregar práctica", plazo, Prioridad.ALTA);
+
+        tareaService.posponerTarea(usuario, tarea.getId(), fechaElegida);
+
+        TareaData guardada = tareaService.findById(tarea.getId());
+        assertThat(guardada.getFechaMiDia()).isEqualTo(fechaElegida);
+        assertThat(guardada.getFechaLimite()).isEqualTo(plazo);
+    }
+
+    @Test
     public void totalPrevistoSumaSoloPendientesSeleccionadasDeHoy() {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuario = ids.get("usuarioId");
