@@ -30,7 +30,7 @@ public class EquipoTest {
 
     @Test
     @Transactional
-    public void grabarYBuscarEquipo(){
+    public void grabarYBuscarEquipo() {
         // Equipo nuevo
         Equipo equipoVacio = new Equipo();
         assertThat(equipoVacio).isNotNull();
@@ -87,11 +87,9 @@ public class EquipoTest {
         equipo.addUsuario(usuario);
 
         // THEN: comprobamos ambos lados de la relación
-        Equipo equipoBD =
-                equipoRepository.findById(equipo.getId()).orElse(null);
+        Equipo equipoBD = equipoRepository.findById(equipo.getId()).orElse(null);
 
-        Usuario usuarioBD =
-                usuarioRepository.findById(usuario.getId()).orElse(null);
+        Usuario usuarioBD = usuarioRepository.findById(usuario.getId()).orElse(null);
 
         assertThat(equipoBD).isNotNull();
         assertThat(usuarioBD).isNotNull();
@@ -170,4 +168,19 @@ public class EquipoTest {
         assertThat(equipoDB.getCapacidadMaxima()).isEqualTo(4);
     }
 
+    @Test
+    public void crearEquipoPrivadoYCodigoInvitacion() {
+        // GIVEN: un equipo recién creado es público por defecto
+        Equipo equipo = new Equipo("Equipo Secreto");
+        assertThat(equipo.isPrivado()).isFalse();
+        assertThat(equipo.getCodigoInvitacion()).isNull();
+
+        // WHEN: lo marcamos como privado y asignamos un código de 5 caracteres
+        equipo.setPrivado(true);
+        equipo.setCodigoInvitacion("A9X2K");
+
+        // THEN: se mantienen los valores asignados
+        assertThat(equipo.isPrivado()).isTrue();
+        assertThat(equipo.getCodigoInvitacion()).isEqualTo("A9X2K");
+    }
 }
