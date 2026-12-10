@@ -844,4 +844,36 @@ public class EquipoServiceTest {
                                 .isInstanceOf(EquipoServiceException.class)
                                 .hasMessageContaining("pendiente");
         }
+
+        @Test
+        public void aceptarInvitacionUneAlUsuarioAEquipoPrivadoYEliminaInvitacion() {
+                // GIVEN: un equipo privado, un miembro y un invitado con invitación pendiente
+                UsuarioData miembro = new UsuarioData();
+                miembro.setEmail("miembro-acep@ua");
+                miembro.setPassword("123");
+                miembro = usuarioService.registrar(miembro);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("invitado-acep@ua");
+                invitado.setPassword("123");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipoPrivado = equipoService.crearEquipo(
+                                "Privado Invitación", null, miembro.getId(), 5, true);
+                equipoService.unirseAEquipoConCodigo(
+                                equipoPrivado.getId(), miembro.getId(), equipoPrivado.getCodigoInvitacion());
+
+                InvitacionEquipoData invitacion = equipoService.invitarUsuarioAEquipo(
+                                equipoPrivado.getId(), miembro.getId(), "invitado-acep@ua");
+
+                // WHEN: el invitado acepta la invitación
+                equipoService.aceptarInvitacion(invitacion.getId(), invitado.getId());
+
+                // THEN: pasa a ser miembro del equipo privado y desaparece del buzón
+                assertThat(equipoService.usuariosEquipo(equipoPrivado.getId()))
+                                .extracting(UsuarioData::getId)
+                                .containsExactlyInAnyOrder(miembro.getId(), invitado.getId());
+                assertThat(equipoService.invitacionesPendientesUsuario(invitado.getId())).isEmpty();
+                assertThat(equipoService.contarInvitacionesPendientes(invitado.getId())).isZero();
+        }
 }

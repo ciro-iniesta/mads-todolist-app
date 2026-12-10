@@ -423,4 +423,20 @@ public class EquipoService {
         data.setFechaCreacion(invitacion.getFechaCreacion());
         return data;
     }
+
+    @Transactional
+    public void aceptarInvitacion(Long invitacionId, Long usuarioId) {
+        InvitacionEquipo invitacion = invitacionEquipoRepository.findById(invitacionId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "La invitación con id " + invitacionId + " no existe"));
+
+        Equipo equipo = invitacion.getEquipo();
+        Usuario destinatario = invitacion.getDestinatario();
+
+        if (!equipo.getUsuarios().contains(destinatario)) {
+            equipo.addUsuario(destinatario);
+        }
+
+        invitacionEquipoRepository.delete(invitacion);
+    }
 }
