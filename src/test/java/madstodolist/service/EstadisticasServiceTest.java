@@ -4,6 +4,7 @@ import madstodolist.dto.EstadisticasPersonales;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTarea;
 import madstodolist.model.Prioridad;
+import madstodolist.dto.EstadisticasEquipo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -188,5 +189,91 @@ public class EstadisticasServiceTest {
     public void lasEstadisticasDeUnUsuarioInexistenteLanzanExcepcion() {
         assertThatThrownBy(() -> estadisticasService.personales(999L))
                 .isInstanceOf(EstadisticasServiceException.class);
+    }
+
+        //
+    // Equipo
+    //
+
+    // COS 5
+    @Test
+    public void cuentaLasTareasCompletadasPorCadaMiembroDelEquipo() {
+        // GIVEN un equipo con Ana, Luis y Marta
+        Long ana = registrar("ana@ua", "Ana");
+        Long luis = registrar("luis@ua", "Luis");
+        Long marta = registrar("marta@ua", "Marta");
+        Long equipo = equipoService.crearEquipo("MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipo, ana);
+        equipoService.añadirUsuarioAEquipo(equipo, luis);
+        equipoService.añadirUsuarioAEquipo(equipo, marta);
+
+        Long diseño = tareaService.nuevaTareaEquipo(equipo, ana, "Diseño").getId();
+        Long tests = tareaService.nuevaTareaEquipo(equipo, ana, "Tests").getId();
+        Long docker = tareaService.nuevaTareaEquipo(equipo, luis, "Docker").getId();
+        tareaService.nuevaTareaEquipo(equipo, marta, "Memoria");      // pendiente
+        tareaService.completaTarea(luis, diseño);   // la creó Ana pero la completa Luis
+        tareaService.completaTarea(ana, tests);
+        tareaService.completaTarea(luis, docker);
+
+        // y tareas que NO deben contar: otro equipo y tareas personales
+        Long otro = equipoService.crearEquipo("Otro").getId();
+        equipoService.añadirUsuarioAEquipo(otro, ana);
+        Long ajena = tareaService.nuevaTareaEquipo(otro, ana, "Ajena").getId();
+        tareaService.completaTarea(ana, ajena);
+        Long personal = nuevaTarea(ana, "Personal");
+        tareaService.completaTarea(ana, personal);
+
+        // WHEN
+        EstadisticasEquipo estadisticas = estadisticasService.deEquipo(equipo, ana);
+
+        // THEN
+        assertThat(estadisticas.getNombre()).isEqualTo("MADS");
+        assertThat(estadisticas.getTotal()).isEqualTo(4);
+        assertThat(estadisticas.getCompletadas()).isEqualTo(3);
+        assertThat(estadisticas.getPorcentajeCompletado()).isEqualTo(75);
+        // todos los miembros (también quien lleva 0), ordenados por nombre
+        assertThat(estadisticas.getNombresMiembros()).containsExactly("Ana", "Luis", "Marta");
+        assertThat(estadisticas.getCompletadasMiembros()).containsExactly(1L, 2L, 0L);
+    }
+
+    // COS 4
+    @Test
+    public void noPuedoVerLasEstadisticasDeUnEquipoDelQueNoSoyMiembro() {
+        // GIVEN
+        Long ana = registrar("ana@ua", "Ana");
+        Long luis = registrar("luis@ua", "Luis");
+        Long equipo = equipoService.crearEquipo("MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipo, luis);
+
+        // WHEN / THEN
+        assertThatThrownBy(() -> estadisticasService.deEquipo(equipo, ana))
+                .isInstanceOf(EstadisticasServiceException.class);
+    }
+
+    @Test
+    public void lasEstadisticasDeUnEquipoInexistenteLanzanExcepcion() {
+        Long ana = registrar("ana@ua", "Ana");
+
+        assertThatThrownBy(() -> estadisticasService.deEquipo(999L, ana))
+                .isInstanceOf(EstadisticasServiceException.class);
+    }
+
+    // COS 6 (en equipo)
+    @Test
+    public void unEquipoSinTareasTieneTodoACero() {
+        // GIVEN
+        Long ana = registrar("ana@ua", "Ana");
+        Long equipo = equipoService.crearEquipo("MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipo, ana);
+
+        // WHEN
+        EstadisticasEquipo estadisticas = estadisticasService.deEquipo(equipo, ana);
+
+        // THEN
+        assertThat(estadisticas.isSinTareas()).isTrue();
+        assertThat(estadisticas.getTotal()).isZero();
+        assertThat(estadisticas.getPorcentajeCompletado()).isZero();
+        assertThat(estadisticas.getNombresMiembros()).containsExactly("Ana");
+        assertThat(estadisticas.getCompletadasMiembros()).containsExactly(0L);
     }
 }
