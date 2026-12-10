@@ -21,6 +21,7 @@ public class TareaData implements Serializable {
     private boolean completada;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) // el <input type="date"> envía yyyy-MM-dd
     private LocalDate fechaLimite;
+    private Integer tiempoEstimado;
     private Prioridad prioridad = Prioridad.MEDIA;
     private EstadoTarea estado = EstadoTarea.PENDIENTE;
     private List<NotaData> notas = new ArrayList<>();
@@ -64,6 +65,14 @@ public class TareaData implements Serializable {
 
     public void setCompletada(boolean completada) {
         this.completada = completada;
+    }
+
+    public Integer getTiempoEstimado() {
+        return tiempoEstimado;
+    }
+
+    public void setTiempoEstimado(Integer tiempoEstimado) {
+        this.tiempoEstimado = tiempoEstimado;
     }
 
     public LocalDate getFechaLimite() {

@@ -100,6 +100,51 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void totalPrevistoSumaSoloPendientesSeleccionadasDeHoy() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuario = ids.get("usuarioId");
+        Long leer = tareaService.nuevaTareaUsuario(usuario, "Leer", null, null, 90).getId();
+        Long estudiar = tareaService.nuevaTareaUsuario(usuario, "Estudiar", null, null, 45).getId();
+        tareaService.añadirAMiDia(usuario, ids.get("tareaId"));
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isZero();
+        tareaService.añadirAMiDia(usuario, leer);
+        tareaService.añadirAMiDia(usuario, estudiar);
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isEqualTo(135);
+        tareaService.quitarDeMiDia(usuario, estudiar);
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isEqualTo(90);
+        tareaService.completaTarea(usuario, leer);
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isZero();
+        tareaService.añadirAMiDia(usuario, estudiar);
+        fijarFecha(HOY.plusDays(1));
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isZero();
+    }
+
+    @Test
+    public void estimacionFueraDeRangoNoModificaTareas() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        for (int minutos : new int[] {-1, 0, 1441}) {
+            assertThatThrownBy(() -> tareaService.nuevaTareaUsuario(ids.get("usuarioId"), "Nueva", null, null, minutos))
+                    .isInstanceOf(TareaServiceException.class);
+            assertThatThrownBy(() -> tareaService.modificaTarea(ids.get("tareaId"), "Cambio", null, null, minutos))
+                    .isInstanceOf(TareaServiceException.class);
+        }
+        assertThat(tareaService.allTareasUsuario(ids.get("usuarioId"))).hasSize(2);
+        assertThat(tareaService.findById(ids.get("tareaId")).getTitulo()).isEqualTo("Lavar coche");
+    }
+
+    @Test
+    public void crearEditarYBorrarEstimacion() {
+        Long usuario = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario, "Estudiar", null, null, 1);
+        assertThat(tarea.getTiempoEstimado()).isEqualTo(1);
+        tareaService.modificaTarea(tarea.getId(), "Leer", null, null, 1440);
+        tareaService.modificaTarea(tarea.getId(), "Leer más", null, null);
+        assertThat(tareaService.findById(tarea.getId()).getTiempoEstimado()).isEqualTo(1440);
+        tareaService.modificaTarea(tarea.getId(), "Leer", null, null, null);
+        assertThat(tareaService.findById(tarea.getId()).getTiempoEstimado()).isNull();
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD

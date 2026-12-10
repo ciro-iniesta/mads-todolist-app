@@ -313,6 +313,19 @@ public class TareaTest {
     }
 
     @Test
+    @Transactional
+    public void tiempoEstimadoOpcionalSeConservaAlRecargar() {
+        Usuario usuario = usuarioRepository.save(new Usuario("tiempo@ua"));
+        Tarea tarea = new Tarea(usuario, "Estudiar");
+        assertThat(tarea.getTiempoEstimado()).isNull();
+        tarea.setTiempoEstimado(45);
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(tareaRepository.findById(tarea.getId()).get().getTiempoEstimado()).isEqualTo(45);
+    }
+
+    @Test
     public void unaTareaNuevaNoTieneFechaMiDia() {
         Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
 

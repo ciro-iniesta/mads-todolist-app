@@ -130,6 +130,17 @@ public class Tarea implements Serializable {
         return estado == EstadoTarea.HECHA;
     }
 
+    @Column(name = "tiempo_estimado")
+    private Integer tiempoEstimado;
+
+    public Integer getTiempoEstimado() {
+        return tiempoEstimado;
+    }
+
+    public void setTiempoEstimado(Integer tiempoEstimado) {
+        this.tiempoEstimado = tiempoEstimado;
+    }
+
     public LocalDate getFechaLimite() { return fechaLimite; }
 
     public void setFechaLimite(LocalDate fechaLimite) {
