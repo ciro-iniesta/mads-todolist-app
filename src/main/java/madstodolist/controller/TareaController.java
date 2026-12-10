@@ -12,6 +12,8 @@ import madstodolist.service.TareaServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import javax.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -56,14 +58,17 @@ public class TareaController {
     }
 
     @PostMapping("/usuarios/{id}/tareas/nueva")
-    public String nuevaTarea(@PathVariable(value="id") Long idUsuario, @ModelAttribute TareaData tareaData,
-                             Model model, RedirectAttributes flash,
+    public String nuevaTarea(@PathVariable(value="id") Long idUsuario, @Valid @ModelAttribute TareaData tareaData,
+                             BindingResult errores, Model model, RedirectAttributes flash,
                              HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
+        if (errores.hasErrors()) {
+            return formNuevaTarea(idUsuario, tareaData, model, session);
+        }
         tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(),
-                tareaData.getFechaLimite(), tareaData.getPrioridad());
+                tareaData.getFechaLimite(), tareaData.getPrioridad(), tareaData.getTiempoEstimado());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
      }

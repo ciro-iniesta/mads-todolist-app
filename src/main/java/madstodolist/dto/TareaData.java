@@ -21,6 +21,8 @@ public class TareaData implements Serializable {
     private boolean completada;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) // el <input type="date"> envía yyyy-MM-dd
     private LocalDate fechaLimite;
+    @javax.validation.constraints.Min(1)
+    @javax.validation.constraints.Max(1440)
     private Integer tiempoEstimado;
     private Prioridad prioridad = Prioridad.MEDIA;
     private EstadoTarea estado = EstadoTarea.PENDIENTE;

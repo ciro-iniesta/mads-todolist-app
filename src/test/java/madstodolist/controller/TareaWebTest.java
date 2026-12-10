@@ -923,4 +923,26 @@ public class TareaWebTest {
                         .containsExactly(tareaId);
         }
 
+        @Test
+        public void altaValidaTiempoEstimadoAntesDeGuardar() throws Exception {
+                Long usuario = addUsuarioTareasBD().get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                String url = "/usuarios/" + usuario + "/tareas/nueva";
+                mockMvc.perform(get(url)).andExpect(content().string(containsString("Tiempo estimado (min)")));
+                for (String valor : new String[] {"0", "-1", "1441", "1.5", "abc"}) {
+                        mockMvc.perform(post(url).param("titulo", "Inválida").param("tiempoEstimado", valor))
+                                .andExpect(view().name("formNuevaTarea"))
+                                .andExpect(model().attributeHasFieldErrors("tareaData", "tiempoEstimado"))
+                                .andExpect(content().string(containsString("Introduce un número entero")));
+                }
+                assertThat(tareaService.buscarTareasUsuario(usuario, "Inválida")).isEmpty();
+                for (String valor : new String[] {"", "1", "1440"}) {
+                        String titulo = "Estimación " + valor;
+                        mockMvc.perform(post(url).param("titulo", titulo).param("tiempoEstimado", valor))
+                                .andExpect(status().is3xxRedirection());
+                        assertThat(tareaService.buscarTareasUsuario(usuario, titulo).get(0).getTiempoEstimado())
+                                .isEqualTo(valor.isEmpty() ? null : Integer.valueOf(valor));
+                }
+        }
+
 }
