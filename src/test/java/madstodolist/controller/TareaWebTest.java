@@ -969,4 +969,19 @@ public class TareaWebTest {
                 assertThat(tareaService.findById(id).getTiempoEstimado()).isNull();
         }
 
+        @Test
+        public void listadoMuestraMinutosSoloEnLasTareasEstimadas() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuario = ids.get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                Long pendiente = tareaService.nuevaTareaUsuario(usuario, "Leer", null, null, 30).getId();
+                Long hecha = tareaService.nuevaTareaUsuario(usuario, "Escribir", null, null, 45).getId();
+                tareaService.completaTarea(usuario, hecha);
+                String html = mockMvc.perform(get("/usuarios/{id}/tareas", usuario))
+                                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                assertThat(filaDeTarea(html, pendiente)).contains("30 min");
+                assertThat(filaDeTarea(html, hecha)).contains("45 min");
+                assertThat(filaDeTarea(html, ids.get("tareaId"))).doesNotContain(" min");
+        }
+
 }
