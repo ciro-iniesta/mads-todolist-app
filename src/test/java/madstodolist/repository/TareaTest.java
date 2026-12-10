@@ -447,5 +447,75 @@ public class TareaTest {
         assertThat(tareaBD.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
         assertThat(tareaBD.isCompletada()).isFalse();
     }
+        //
+    // 033 · Fecha y autor del completado (para las estadísticas)
+    //
+
+    @Test
+    public void unaTareaNuevaNoTieneFechaNiAutorDeCompletado() {
+        // GIVEN / WHEN
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        // THEN
+        assertThat(tarea.getFechaCompletada()).isNull();
+        assertThat(tarea.getCompletadaPor()).isNull();
+    }
+
+    @Test
+    public void registrarCompletadoGuardaFechaYAutorYLaPasaAHecha() {
+        // GIVEN
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        // WHEN
+        tarea.registrarCompletado(usuario, LocalDate.of(2026, 12, 10));
+
+        // THEN
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.HECHA);
+        assertThat(tarea.getFechaCompletada()).isEqualTo(LocalDate.of(2026, 12, 10));
+        assertThat(tarea.getCompletadaPor()).isSameAs(usuario);
+    }
+
+    @Test
+    public void alSalirDeHechaSeBorranLaFechaYElAutor() {
+        // GIVEN una tarea completada
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.registrarCompletado(usuario, LocalDate.of(2026, 12, 10));
+
+        // WHEN se reabre desde la lista
+        tarea.setCompletada(false);
+
+        // THEN ya no cuenta como completada ningún día
+        assertThat(tarea.getFechaCompletada()).isNull();
+        assertThat(tarea.getCompletadaPor()).isNull();
+
+        // Y lo mismo si se mueve a "En curso" en el Kanban
+        tarea.registrarCompletado(usuario, LocalDate.of(2026, 12, 10));
+        tarea.setEstado(EstadoTarea.EN_CURSO);
+        assertThat(tarea.getFechaCompletada()).isNull();
+        assertThat(tarea.getCompletadaPor()).isNull();
+    }
+
+    @Test
+    @Transactional
+    public void guardarYRecuperarLaFechaYElAutorDelCompletado() {
+        // GIVEN una tarea completada de un usuario de la BD
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Entregar práctica 5");
+        tarea.registrarCompletado(usuario, LocalDate.of(2026, 12, 10));
+
+        // WHEN la guardamos y vaciamos la caché de JPA
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+
+        // THEN al leerla de la BD conserva fecha y autor
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getFechaCompletada()).isEqualTo(LocalDate.of(2026, 12, 10));
+        assertThat(tareaBD.getCompletadaPor().getId()).isEqualTo(usuario.getId());
+    }
 
 }
