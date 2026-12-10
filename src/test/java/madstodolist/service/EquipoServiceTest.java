@@ -16,6 +16,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.LocalDateTime;
+import madstodolist.dto.InvitacionEquipoData;
+
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
 public class EquipoServiceTest {
@@ -763,5 +766,40 @@ public class EquipoServiceTest {
                 EquipoData publicoDeNuevo = equipoService.actualizarPrivacidadEquipo(equipoId, adminId, false);
                 assertThat(publicoDeNuevo.isPrivado()).isFalse();
                 assertThat(publicoDeNuevo.getCodigoInvitacion()).isNull();
+        }
+
+        @Test
+        public void invitarUsuarioAEquipoApareceEnSuBuzon() {
+                // GIVEN: un miembro de un equipo y otro usuario registrado
+                UsuarioData miembro = new UsuarioData();
+                miembro.setEmail("miembro-inv@ua");
+                miembro.setPassword("123");
+                miembro.setNombre("Carlos");
+                miembro = usuarioService.registrar(miembro);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("invitado-inv@ua");
+                invitado.setPassword("123");
+                invitado.setNombre("Laura");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipo = equipoService.crearEquipo("Equipo MADS");
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+                // WHEN: el miembro invita al usuario por su email
+                InvitacionEquipoData invitacion = equipoService.invitarUsuarioAEquipo(
+                                equipo.getId(), miembro.getId(), "invitado-inv@ua");
+
+                // THEN: la invitación se guarda y aparece en el buzón y contador del invitado
+                assertThat(invitacion.getId()).isNotNull();
+                assertThat(invitacion.getEquipoId()).isEqualTo(equipo.getId());
+                assertThat(invitacion.getEquipoNombre()).isEqualTo("Equipo MADS");
+                assertThat(invitacion.getEmisorNombre()).isEqualTo("Carlos");
+                assertThat(invitacion.getFechaCreacion()).isBeforeOrEqualTo(LocalDateTime.now());
+
+                List<InvitacionEquipoData> buzon = equipoService.invitacionesPendientesUsuario(invitado.getId());
+                assertThat(buzon).hasSize(1);
+                assertThat(buzon.get(0).getId()).isEqualTo(invitacion.getId());
+                assertThat(equipoService.contarInvitacionesPendientes(invitado.getId())).isEqualTo(1L);
         }
 }
