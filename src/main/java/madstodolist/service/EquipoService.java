@@ -368,9 +368,28 @@ public class EquipoService {
                 .orElseThrow(() -> new EquipoServiceException(
                         "El usuario con id " + emisorId + " no existe"));
 
+        if (!equipo.getUsuarios().contains(emisor)) {
+            throw new EquipoServiceException(
+                    "Solo los miembros del equipo pueden enviar invitaciones");
+        }
+
+        if (emailDestinatario == null || emailDestinatario.trim().isEmpty()) {
+            throw new EquipoServiceException("Debes indicar el email del usuario a invitar");
+        }
+
         Usuario destinatario = usuarioRepository.findByEmail(emailDestinatario.trim().toLowerCase())
                 .orElseThrow(() -> new EquipoServiceException(
-                        "No existe ningún usuario con el email " + emailDestinatario));
+                        "No existe ningún usuario con el email " + emailDestinatario.trim()));
+
+        if (equipo.getUsuarios().contains(destinatario)) {
+            throw new EquipoServiceException(
+                    "El usuario ya pertenece a este equipo");
+        }
+
+        if (invitacionEquipoRepository.existsByEquipoIdAndDestinatarioId(equipoId, destinatario.getId())) {
+            throw new EquipoServiceException(
+                    "El usuario ya tiene una invitación pendiente para este equipo");
+        }
 
         InvitacionEquipo invitacion = new InvitacionEquipo(equipo, emisor, destinatario);
         invitacionEquipoRepository.save(invitacion);

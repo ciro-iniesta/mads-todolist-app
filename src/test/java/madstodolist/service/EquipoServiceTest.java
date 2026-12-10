@@ -802,4 +802,46 @@ public class EquipoServiceTest {
                 assertThat(buzon.get(0).getId()).isEqualTo(invitacion.getId());
                 assertThat(equipoService.contarInvitacionesPendientes(invitado.getId())).isEqualTo(1L);
         }
+
+        @Test
+        public void invitarUsuarioAEquipoValidaPermisosYDuplicados() {
+                // GIVEN: un miembro, un ajeno y un invitado
+                UsuarioData miembro = new UsuarioData();
+                miembro.setEmail("miembro-val@ua");
+                miembro.setPassword("123");
+                miembro = usuarioService.registrar(miembro);
+
+                UsuarioData ajeno = new UsuarioData();
+                ajeno.setEmail("ajeno-val@ua");
+                ajeno.setPassword("123");
+                ajeno = usuarioService.registrar(ajeno);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("invitado-val@ua");
+                invitado.setPassword("123");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipo = equipoService.crearEquipo("Equipo Validaciones");
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+                Long equipoId = equipo.getId();
+                Long miembroId = miembro.getId();
+                Long ajenoId = ajeno.getId();
+
+                // WHEN / THEN: alguien que no es miembro no puede invitar
+                assertThatThrownBy(() -> equipoService.invitarUsuarioAEquipo(equipoId, ajenoId, "invitado-val@ua"))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("miembro");
+
+                // WHEN / THEN: no se puede invitar a quien ya es miembro
+                assertThatThrownBy(() -> equipoService.invitarUsuarioAEquipo(equipoId, miembroId, "miembro-val@ua"))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("pertenece");
+
+                // WHEN / THEN: no se puede invitar dos veces al mismo usuario pendiente
+                equipoService.invitarUsuarioAEquipo(equipoId, miembroId, "invitado-val@ua");
+                assertThatThrownBy(() -> equipoService.invitarUsuarioAEquipo(equipoId, miembroId, "invitado-val@ua"))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("pendiente");
+        }
 }
