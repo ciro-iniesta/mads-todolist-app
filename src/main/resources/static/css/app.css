@@ -1074,4 +1074,196 @@ body {
     }
 }
 
+/* --- 033 · Estadísticas -------------------------------------------------- */
+.est-aviso {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .6rem;
+    padding: .9rem 1.1rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid #c7d2fe;
+    border-radius: var(--radio);
+    background: var(--color-primario-suave);
+    color: #3730a3;
+}
+.est-aviso a { font-weight: 600; color: var(--color-primario); }
 
+/* Tarjetas de resumen */
+.est-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.est-kpi {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+    padding: 1.1rem 1.2rem 1.1rem 1.35rem;
+    background: #fff;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra-sm);
+    overflow: hidden;
+    transition: transform .15s, box-shadow .15s;
+}
+.est-kpi:hover { transform: translateY(-2px); box-shadow: var(--sombra); }
+.est-kpi::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: 4px;
+    background: var(--color-primario);
+}
+.est-kpi--exito::before    { background: var(--color-exito); }
+.est-kpi--error::before    { background: var(--color-error); }
+.est-kpi--tiempo::before   { background: #f59e0b; }
+.est-kpi--progreso::before { background: linear-gradient(var(--color-primario), var(--color-acento)); }
+.est-kpi__etiqueta {
+    font-size: .75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--color-texto-suave);
+}
+.est-kpi__valor {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -.03em;
+    color: var(--color-texto);
+    font-variant-numeric: tabular-nums;
+}
+.est-kpi--alerta .est-kpi__valor { color: var(--color-error); }
+.est-kpi__nota { font-size: .82rem; color: var(--color-texto-suave); }
+.est-barra {
+    height: 6px;
+    margin-top: .55rem;
+    border-radius: 999px;
+    background: #eef2f7;
+    overflow: hidden;
+}
+.est-barra span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--color-primario), var(--color-acento));
+    transition: width .6s ease;
+}
+
+/* Tarjetas con gráficos */
+.est-graficos {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 1rem;
+}
+@media (max-width: 991.98px) {
+    .est-graficos { grid-template-columns: minmax(0, 1fr); }
+}
+.est-card {
+    padding: 1.25rem 1.35rem;
+    background: #fff;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra-sm);
+}
+.est-card__cabecera {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+.est-card__cabecera h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+.est-card__dato {
+    font-size: .85rem;
+    color: var(--color-texto-suave);
+    white-space: nowrap;
+}
+.est-grafico { position: relative; height: 260px; }
+.est-grafico--circular { height: 220px; }
+.est-grafico__centro {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.est-grafico__centro strong { font-size: 1.9rem; font-weight: 700; line-height: 1; }
+.est-grafico__centro span { font-size: .8rem; color: var(--color-texto-suave); }
+.est-grafico__vacio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 220px;
+    margin: 0;
+    padding: 1rem;
+    border: 1px dashed var(--color-borde);
+    border-radius: var(--radio-sm);
+    background: var(--color-fondo);
+    color: var(--color-texto-suave);
+    text-align: center;
+}
+.est-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem 1.25rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: .88rem;
+}
+.est-leyenda__item { display: inline-flex; align-items: center; gap: .4rem; color: var(--color-texto-suave); }
+.est-leyenda__item strong { color: var(--color-texto); }
+.est-leyenda__punto { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+.est-leyenda__item--alta  .est-leyenda__punto { background: var(--color-error); }
+.est-leyenda__item--media .est-leyenda__punto { background: #f59e0b; }
+.est-leyenda__item--baja  .est-leyenda__punto { background: #94a3b8; }
+
+/* Pestaña Equipos */
+.est-selector {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+}
+.est-selector label {
+    margin: 0;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--color-texto-suave);
+}
+.est-selector select {
+    width: auto;
+    min-width: 220px;
+    border-color: var(--color-borde);
+    border-radius: var(--radio-sm);
+}
+.est-vacio {
+    max-width: 520px;
+    margin: 3rem auto;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    background: #fff;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-lg);
+    box-shadow: var(--sombra);
+}
+.est-vacio__icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 1rem;
+    border-radius: 16px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+}
+.est-vacio h2 { font-size: 1.25rem; font-weight: 700; }
+.est-vacio p { color: var(--color-texto-suave); }

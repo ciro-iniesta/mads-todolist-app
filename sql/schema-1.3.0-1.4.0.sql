@@ -74,3 +74,20 @@ ALTER TABLE public.equipos
 -- 023: tiempo estimado opcional en minutos.
 ALTER TABLE public.tareas
     ADD COLUMN tiempo_estimado integer CHECK (tiempo_estimado BETWEEN 1 AND 1440);
+
+
+-- 033 · Estadísticas: cuándo y quién completó cada tarea.
+-- Las tareas que ya estaban hechas no tienen fecha conocida (quedan a NULL,
+-- no salen en el gráfico de los últimos 7 días) y se atribuyen a su usuario.
+ALTER TABLE public.tareas
+    ADD COLUMN fecha_completada date;
+
+ALTER TABLE public.tareas
+    ADD COLUMN completada_por bigint;
+
+ALTER TABLE public.tareas
+    ADD CONSTRAINT fk_tarea_completada_por FOREIGN KEY (completada_por) REFERENCES public.usuarios(id);
+
+UPDATE public.tareas
+SET completada_por = usuario_id
+WHERE estado = 'HECHA';

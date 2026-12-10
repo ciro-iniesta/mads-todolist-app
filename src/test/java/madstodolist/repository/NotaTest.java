@@ -1,5 +1,11 @@
-package madstodolist.model;
+package madstodolist.repository;
 
+import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import madstodolist.model.Nota;
+import madstodolist.model.Tarea;
+import madstodolist.model.Usuario;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 

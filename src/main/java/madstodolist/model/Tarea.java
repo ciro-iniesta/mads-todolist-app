@@ -54,6 +54,17 @@ public class Tarea implements Serializable {
 
     private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "MiDia"
 
+        // 033 · Estadísticas: cuándo y quién completó la tarea.
+    // Solo tienen valor mientras la tarea está HECHA (ver setEstado).
+    @Column(name = "fecha_completada")
+    private LocalDate fechaCompletada;
+
+    // En una tarea de equipo puede completarla cualquier miembro,
+    // no tiene por qué ser quien la creó (el "usuario" de la tarea).
+    @ManyToOne
+    @JoinColumn(name = "completada_por")
+    private Usuario completadaPor;
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
     public Tarea() {
@@ -112,18 +123,39 @@ public class Tarea implements Serializable {
         return estado;
     }
 
-    public void setEstado(EstadoTarea estado){
+        public void setEstado(EstadoTarea estado){
         this.estado = estado == null ? EstadoTarea.PENDIENTE : estado;
+        // 033 · Si deja de estar hecha, ya no cuenta como completada ningún día ni por nadie.
+        if (this.estado != EstadoTarea.HECHA) {
+            fechaCompletada = null;
+            completadaPor = null;
+        }
     }
 
     // Completar la lleva a "Hecha". Reabrir solo afecta a una tarea hecha
     // (vuelve a "Pendiente"); una tarea en curso no cambia.
     public void setCompletada(boolean completada) {
         if (completada) {
-            estado = EstadoTarea.HECHA;
+            setEstado(EstadoTarea.HECHA);
         } else if (estado == EstadoTarea.HECHA) {
-            estado = EstadoTarea.PENDIENTE;
+            setEstado(EstadoTarea.PENDIENTE);
         }
+    }
+
+    // 033 · Lo llama el servicio al completar: él conoce la fecha de hoy (Clock)
+    // y quién está completando. La entidad no debe leer el reloj por su cuenta.
+    public void registrarCompletado(Usuario usuario, LocalDate fecha) {
+        this.estado = EstadoTarea.HECHA;
+        this.completadaPor = usuario;
+        this.fechaCompletada = fecha;
+    }
+
+    public LocalDate getFechaCompletada() {
+        return fechaCompletada;
+    }
+
+    public Usuario getCompletadaPor() {
+        return completadaPor;
     }
 
     public boolean isCompletada() {
