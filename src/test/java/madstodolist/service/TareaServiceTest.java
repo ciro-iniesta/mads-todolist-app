@@ -1229,4 +1229,20 @@ public class TareaServiceTest {
                 .isInstanceOf(TareaServiceException.class);
     }
 
+    @Test
+    public void posponerTareaSinPlazoConservaFechaLimiteNula() {
+        // GIVEN un usuario con una tarea sin fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        LocalDate fechaElegida = HOY.plusDays(3);
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea", null, null);
+
+        // WHEN posponemos la tarea
+        tareaService.posponerTarea(usuarioId, tarea.getId(), fechaElegida);
+
+        // THEN sigue sin tener fecha límite
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getFechaMiDia()).isEqualTo(fechaElegida);
+        assertThat(tareaBD.getFechaLimite()).isNull();
+    }
+
 }
