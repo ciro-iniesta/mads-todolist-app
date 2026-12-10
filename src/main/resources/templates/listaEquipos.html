@@ -41,125 +41,190 @@
             </p>
 
             <!-- Tabla de equipos -->
-            <table class="table table-striped"
-                   th:unless="${#lists.isEmpty(equipos)}">
-
+            <table class="table table-striped" th:unless="${#lists.isEmpty(equipos)}">
+            
                 <thead>
-                <tr>
-                    <th>Identificador</th>
-                    <th>Nombre del equipo</th>
-                    <th>Capacidad</th>
-                    <th>Participación</th>
-                    <th>Acciones</th>
-                </tr>
+                    <tr>
+                        <th>Identificador</th>
+                        <th>Nombre del equipo</th>
+                        <th>Capacidad</th>
+                        <th>Participación</th>
+                        <th>Acciones</th>
+                    </tr>
                 </thead>
-
+            
                 <tbody>
-                <tr th:each="equipo : ${equipos}">
-
-                    <!-- Primera columna: identificador -->
-                    <td th:text="${equipo.id}"></td>
-
-                    <!-- Segunda columna: enlace a participantes -->
-                    <td>
-                        <a th:href="@{/equipos/{id}/usuarios(id=${equipo.id})}"
-                           th:text="${equipo.nombre}">
-                            Nombre del equipo
-                        </a>
-                    </td>
-
-                    <!-- Tercera columna: ocupación / capacidad máxima -->
-                    <td>
-                        <span th:text="${equipo.numeroMiembros}">0</span>
-                        <th:block th:if="${equipo.capacidadMaxima != null}">
-                            <span>/</span>
-                            <span th:text="${equipo.capacidadMaxima}">2</span>
-                        </th:block>
-                        <span class="badge badge-warning ml-1"
-                              th:if="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}">
-                            Completo
-                        </span>
-                    </td>
-
-                    <!-- Cuarta columna: participación -->
-                    <td>
-
-                        <!-- Usuario que ya pertenece al equipo -->
-                        <span class="text-success"
-                              th:if="${idsEquiposUsuario.contains(equipo.id)}">
-                            Miembro
-                        </span>
-
-                        <!-- Botón Abandonar: solo para miembros -->
-                        <form method="post"
-                              class="d-inline ml-2"
-                              th:if="${idsEquiposUsuario.contains(equipo.id)}"
-                              th:action="@{/equipos/{id}/abandonar(id=${equipo.id})}">
-
-                            <button type="submit"
-                                    class="btn btn-outline-danger btn-sm">
-                                Abandonar
-                            </button>
-
-                        </form>
-
-                        <!-- Botón Unirse: solo para no miembros -->
-                        <form method="post"
-                              class="d-inline"
-                              th:unless="${idsEquiposUsuario.contains(equipo.id)}"
-                              th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
-
-                            <button type="submit"
-                                    class="btn btn-primary btn-sm"
-                                    th:disabled="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}">
-                                Unirse
-                            </button>
-
-                        </form>
-
-                    </td>
-
-                    <!-- Quinta columna: gestión de capacidad (propietario o admin) y administración -->
-                    <td>
-                        <a class="btn btn-outline-secondary btn-sm"
-                           th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
-                           th:href="@{/equipos/{id}/capacidad(id=${equipo.id})}">
-                            Capacidad
-                        </a>
-
-                        <th:block th:if="${usuario.administrador}">
-                            <!-- Renombrar equipo -->
-                            <a class="btn btn-outline-primary btn-sm ml-1"
-                               th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
-                                Renombrar
+                    <tr th:each="equipo : ${equipos}">
+            
+                        <!-- Primera columna: identificador -->
+                        <td th:text="${equipo.id}"></td>
+            
+                        <!-- Segunda columna: enlace a participantes -->
+                        <td>
+                            <a th:href="@{/equipos/{id}/usuarios(id=${equipo.id})}" th:text="${equipo.nombre}">
+                                Nombre del equipo
                             </a>
-
-                            <!-- Eliminar equipo -->
-                            <form method="post"
-                                  class="d-inline ml-1"
-                                  th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
-                                  onsubmit="return confirm('¿Seguro que deseas eliminar este equipo?');">
-
-                                <button type="submit"
-                                        class="btn btn-outline-danger btn-sm">
-                                    Eliminar
+                            <span th:if="${equipo.privado}" title="Equipo privado" class="ml-1">🔒</span>
+                        </td>
+            
+                        <!-- Tercera columna: ocupación / capacidad máxima -->
+                        <td>
+                            <span th:text="${equipo.numeroMiembros}">0</span>
+                            <th:block th:if="${equipo.capacidadMaxima != null}">
+                                <span>/</span>
+                                <span th:text="${equipo.capacidadMaxima}">2</span>
+                            </th:block>
+                            <span class="badge badge-warning ml-1"
+                                th:if="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}">
+                                Completo
+                            </span>
+                        </td>
+            
+                        <!-- Cuarta columna: participación y código de acceso -->
+                        <td>
+                            <!-- Usuario que ya pertenece al equipo -->
+                            <th:block th:if="${idsEquiposUsuario.contains(equipo.id)}">
+                                <span class="text-success">Miembro</span>
+            
+                                <!-- Código visible para todos los miembros de un equipo privado -->
+                                <span class="ml-2 badge badge-light border"
+                                    th:if="${equipo.privado and equipo.codigoInvitacion != null}">
+                                    Código: <code th:text="${equipo.codigoInvitacion}">ABC12</code>
+                                </span>
+            
+                                <!-- Botón compacto de refrescar código (dos flechas): solo propietario o admin -->
+                                <form method="post" class="d-inline ml-1"
+                                    th:if="${equipo.privado and (usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id))}"
+                                    th:action="@{/equipos/{id}/regenerar-codigo(id=${equipo.id})}">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-1"
+                                        title="Refrescar código de invitación">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor"
+                                            viewBox="0 0 16 16" aria-hidden="true">
+                                            <path
+                                                d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9z" />
+                                            <path fill-rule="evenodd"
+                                                d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5.002 5.002 0 0 0 8 3zM3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9H3.1z" />
+                                        </svg>
+                                    </button>
+                                </form>
+            
+                                <!-- Botón Abandonar: solo para miembros -->
+                                <form method="post" class="d-inline ml-2" th:action="@{/equipos/{id}/abandonar(id=${equipo.id})}">
+            
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        Abandonar
+                                    </button>
+            
+                                </form>
+                            </th:block>
+            
+                            <!-- Usuario que NO pertenece al equipo -->
+                            <th:block th:unless="${idsEquiposUsuario.contains(equipo.id)}">
+                                <!-- Equipo público: botón Unirse -->
+                                <form method="post" class="d-inline" th:unless="${equipo.privado}"
+                                    th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
+            
+                                    <button type="submit" class="btn btn-primary btn-sm"
+                                        th:disabled="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}">
+                                        Unirse
+                                    </button>
+            
+                                </form>
+            
+                                <!-- Equipo privado: candado que abre ventana para introducir el código -->
+                                <button type="button" class="btn btn-outline-dark btn-sm" th:if="${equipo.privado}"
+                                    th:disabled="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}"
+                                    data-toggle="modal" data-target="#modalCodigoEquipo"
+                                    th:attr="data-equipo-id=${equipo.id},data-equipo-nombre=${equipo.nombre}"
+                                    title="Introducir código de invitación">
+                                    🔒
                                 </button>
-
-                            </form>
-                        </th:block>
-                    </td>
-
-                </tr>
+                            </th:block>
+            
+                        </td>
+            
+                        <!-- Quinta columna: gestión (propietario o admin) y administración -->
+                        <td>
+                            <a class="btn btn-outline-secondary btn-sm"
+                                th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
+                                th:href="@{/equipos/{id}/capacidad(id=${equipo.id})}">
+                                Capacidad
+                            </a>
+            
+                            <a class="btn btn-outline-secondary btn-sm ml-1"
+                                th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
+                                th:href="@{/equipos/{id}/privacidad(id=${equipo.id})}">
+                                Privacidad
+                            </a>
+            
+                            <th:block th:if="${usuario.administrador}">
+                                <!-- Renombrar equipo -->
+                                <a class="btn btn-outline-primary btn-sm ml-1" th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
+                                    Renombrar
+                                </a>
+            
+                                <!-- Eliminar equipo -->
+                                <form method="post" class="d-inline ml-1" th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
+                                    onsubmit="return confirm('¿Seguro que deseas eliminar este equipo?');">
+            
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        Eliminar
+                                    </button>
+            
+                                </form>
+                            </th:block>
+                        </td>
+            
+                    </tr>
                 </tbody>
-
+            
             </table>
 
         </div>
     </div>
 
 </div>
+<!-- Modal para introducir código de equipo privado -->
+<div class="modal fade" id="modalCodigoEquipo" tabindex="-1" role="dialog" aria-labelledby="modalCodigoLabel"
+    aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form id="formCodigoEquipo" method="post" action="">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalCodigoLabel">Unirse a equipo privado</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p>Introduce el código de invitación de 5 caracteres para unirte a <strong
+                            id="nombreEquipoModal"></strong>:</p>
+                    <div class="form-group">
+                        <input type="text" class="form-control text-uppercase" name="codigo" maxlength="5" minlength="5"
+                            placeholder="Ej. A9X2K" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Entrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <div th:replace="fragments :: javascript"></div>
+
+<script>
+    $('#modalCodigoEquipo').on('show.bs.modal', function (event) {
+        var button = $(event.relatedTarget);
+        var equipoId = button.data('equipo-id');
+        var equipoNombre = button.data('equipo-nombre');
+        var modal = $(this);
+        modal.find('#nombreEquipoModal').text(equipoNombre);
+        modal.find('#formCodigoEquipo').attr('action', '/equipos/' + equipoId + '/unirse-codigo');
+    });
+</script>
 
 </body>
 </html>
