@@ -57,3 +57,7 @@ ALTER TABLE public.equipos
 
 ALTER TABLE public.equipos
     ADD CONSTRAINT fk_equipo_propietario FOREIGN KEY (fk_propietario) REFERENCES public.usuarios(id);
+
+-- 023: tiempo estimado opcional en minutos.
+ALTER TABLE public.tareas
+    ADD COLUMN tiempo_estimado integer CHECK (tiempo_estimado BETWEEN 1 AND 1440);

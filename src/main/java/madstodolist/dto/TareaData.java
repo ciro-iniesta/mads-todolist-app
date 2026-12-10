@@ -21,9 +21,12 @@ public class TareaData implements Serializable {
     private boolean completada;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) // el <input type="date"> envía yyyy-MM-dd
     private LocalDate fechaLimite;
+    private Integer tiempoEstimado;
     private Prioridad prioridad = Prioridad.MEDIA;
     private EstadoTarea estado = EstadoTarea.PENDIENTE;
     private List<NotaData> notas = new ArrayList<>();
+    private Long equipoId;
+    private String usuarioNombre;
     private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "MiDia"
 
     // Getters y setters
@@ -52,12 +55,24 @@ public class TareaData implements Serializable {
         this.usuarioId = usuarioId;
     }
 
+    public Long getEquipoId() { return equipoId; }
+
+    public void setEquipoId(Long equipoId) { this.equipoId = equipoId; }
+
     public boolean isCompletada() {
         return completada;
     }
 
     public void setCompletada(boolean completada) {
         this.completada = completada;
+    }
+
+    public Integer getTiempoEstimado() {
+        return tiempoEstimado;
+    }
+
+    public void setTiempoEstimado(Integer tiempoEstimado) {
+        this.tiempoEstimado = tiempoEstimado;
     }
 
     public LocalDate getFechaLimite() {
@@ -83,6 +98,10 @@ public class TareaData implements Serializable {
     public void setNotas(List<NotaData> notas) {
         this.notas = notas;
     }
+
+    public String getUsuarioNombre() { return usuarioNombre; }
+
+    public void setUsuarioNombre(String usuarioNombre) { this.usuarioNombre = usuarioNombre; }
 
     public EstadoTarea getEstado() {
         return estado;

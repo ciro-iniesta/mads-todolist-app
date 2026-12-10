@@ -8,6 +8,8 @@ import java.util.List;
 
 public interface TareaRepository extends CrudRepository<Tarea, Long> {
 
+    List<Tarea> findByEquipoIdOrderByIdAsc(Long equipoId);
+
     // 025 · Calendario. Spring Data genera la consulta a partir del nombre:
     // tareas del usuario con fecha límite entre "desde" y "hasta" (ambos incluidos),
     // ordenadas por fecha y, a igual fecha, por id.

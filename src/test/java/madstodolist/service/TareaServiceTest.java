@@ -2,29 +2,33 @@ package madstodolist.service;
 
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
-import madstodolist.model.Tarea;
+import madstodolist.model.Equipo;
 import madstodolist.model.EstadoTarea;
+import madstodolist.model.Prioridad;
+import madstodolist.model.Tarea;
+import madstodolist.model.Usuario;
+import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.TareaRepository;
-import org.junit.jupiter.api.Test;
+import madstodolist.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.time.Clock;
-import java.time.ZoneId;
-import java.time.YearMonth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import madstodolist.model.Prioridad;
-import java.time.LocalDate;
+import static org.mockito.Mockito.when;
 
 // Hemos eliminado todos los @Transactional de los tests
 // y usado un script para limpiar la BD de test después de
@@ -36,13 +40,20 @@ import java.time.LocalDate;
 public class TareaServiceTest {
 
     @Autowired
+    private UsuarioRepository usuarioRepository;
+    @Autowired
+    private TareaRepository tareaRepository;
+    @Autowired
+    private EquipoRepository equipoRepository;
+
+    @Autowired
     UsuarioService usuarioService;
 
     @Autowired
     TareaService tareaService;
 
     @Autowired
-    TareaRepository tareaRepository;
+    EquipoService equipoService;
 
     @MockBean
     Clock clock;
@@ -79,6 +90,58 @@ public class TareaServiceTest {
         ids.put("usuarioId", usuarioNuevo.getId());
         ids.put("tareaId", tarea1.getId());
         return ids;
+    }
+
+    private Long registrarUsuario(String email) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setPassword("123");
+        return usuarioService.registrar(usuario).getId();
+    }
+
+    @Test
+    public void totalPrevistoSumaSoloPendientesSeleccionadasDeHoy() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuario = ids.get("usuarioId");
+        Long leer = tareaService.nuevaTareaUsuario(usuario, "Leer", null, null, 90).getId();
+        Long estudiar = tareaService.nuevaTareaUsuario(usuario, "Estudiar", null, null, 45).getId();
+        tareaService.añadirAMiDia(usuario, ids.get("tareaId"));
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isZero();
+        tareaService.añadirAMiDia(usuario, leer);
+        tareaService.añadirAMiDia(usuario, estudiar);
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isEqualTo(135);
+        tareaService.quitarDeMiDia(usuario, estudiar);
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isEqualTo(90);
+        tareaService.completaTarea(usuario, leer);
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isZero();
+        tareaService.añadirAMiDia(usuario, estudiar);
+        fijarFecha(HOY.plusDays(1));
+        assertThat(tareaService.totalPrevistoMiDia(usuario)).isZero();
+    }
+
+    @Test
+    public void estimacionFueraDeRangoNoModificaTareas() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        for (int minutos : new int[] {-1, 0, 1441}) {
+            assertThatThrownBy(() -> tareaService.nuevaTareaUsuario(ids.get("usuarioId"), "Nueva", null, null, minutos))
+                    .isInstanceOf(TareaServiceException.class);
+            assertThatThrownBy(() -> tareaService.modificaTarea(ids.get("tareaId"), "Cambio", null, null, minutos))
+                    .isInstanceOf(TareaServiceException.class);
+        }
+        assertThat(tareaService.allTareasUsuario(ids.get("usuarioId"))).hasSize(2);
+        assertThat(tareaService.findById(ids.get("tareaId")).getTitulo()).isEqualTo("Lavar coche");
+    }
+
+    @Test
+    public void crearEditarYBorrarEstimacion() {
+        Long usuario = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario, "Estudiar", null, null, 1);
+        assertThat(tarea.getTiempoEstimado()).isEqualTo(1);
+        tareaService.modificaTarea(tarea.getId(), "Leer", null, null, 1440);
+        tareaService.modificaTarea(tarea.getId(), "Leer más", null, null);
+        assertThat(tareaService.findById(tarea.getId()).getTiempoEstimado()).isEqualTo(1440);
+        tareaService.modificaTarea(tarea.getId(), "Leer", null, null, null);
+        assertThat(tareaService.findById(tarea.getId()).getTiempoEstimado()).isNull();
     }
 
     @Test
@@ -328,6 +391,7 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaLimite()).isNull();
         assertThat(tareaBD.getPrioridad()).isEqualTo(Prioridad.MEDIA);
     }
+
     @Test
     public void modificarTareaCambiaFechaLimiteYPrioridad() {
         // GIVEN
@@ -357,6 +421,184 @@ public class TareaServiceTest {
 
         // THEN
         assertThat(tareaService.findById(tarea.getId()).getFechaLimite()).isNull();
+    }
+
+    @Test
+    public void nuevaTareaEquipo() {
+        // GIVEN: un usuario que es miembro de un equipo
+        Long usuarioId = registrarUsuario("ana@ua.es");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+
+        // WHEN: crea una tarea dentro del equipo
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
+
+        // THEN: la tarea guarda título, creador y equipo
+        assertThat(tarea).isNotNull();
+        assertThat(tarea.getTitulo()).isEqualTo("Preparar entrega");
+        assertThat(tarea.getUsuarioId()).isEqualTo(usuarioId);
+        assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
+    }
+
+    @Test
+    public void nuevaTareaEquipoRechazaTituloVacio() {
+        // GIVEN: un usuario que pertenece a un equipo
+        Long usuarioId = registrarUsuario("miembro@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+
+        // WHEN / THEN: falla si el título solo tiene espacios
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipoId, usuarioId, "   "))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void nuevaTareaEquipoRechazaEquipoInexistente() {
+        // GIVEN: un usuario registrado
+        Long usuarioId = registrarUsuario("usuario@ua");
+
+        // WHEN / THEN: falla si el equipo no existe
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(999999L, usuarioId, "Tarea válida"))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void nuevaTareaEquipoRechazaUsuarioInexistente() {
+        // GIVEN: un equipo
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+
+        // WHEN / THEN: falla si el usuario no existe
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipoId, 999999L, "Tarea válida"))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void nuevaTareaEquipoRechazaUsuarioNoMiembro() {
+        // GIVEN: un usuario y un equipo al que NO pertenece
+        Long usuarioId = registrarUsuario("no-miembro@ua");
+        Long equipoId = equipoService.crearEquipo("Equipo ajeno").getId();
+
+        // WHEN / THEN: falla porque no es miembro
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Tarea válida"))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void allTareasEquipoDevuelveLasTareasDelEquipoOrdenadas() {
+        // GIVEN: un equipo con dos miembros y dos tareas de equipo
+        Long anaId = registrarUsuario("ana@ua");
+        Long luisId = registrarUsuario("luis@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        TareaData tarea1 = tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar la demo");
+        TareaData tarea2 = tareaService.nuevaTareaEquipo(equipoId, luisId, "Revisar la memoria");
+
+        // WHEN: un miembro lista las tareas del equipo
+        List<TareaData> tareas = tareaService.allTareasEquipo(equipoId, luisId);
+
+        // THEN: ve las dos, ordenadas por id
+        assertThat(tareas).containsExactly(tarea1, tarea2);
+    }
+
+    @Test
+    public void allTareasEquipoRechazaAUnUsuarioQueNoEsMiembro() {
+        // GIVEN: un equipo con una tarea y un usuario que no pertenece a él
+        Long anaId = registrarUsuario("ana@ua");
+        Long noMiembroId = registrarUsuario("noMiembro@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar la demo");
+
+        // WHEN / THEN: no puede listar las tareas del equipo
+        assertThatThrownBy(() -> tareaService.allTareasEquipo(equipoId, noMiembroId))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void allTareasUsuarioNoIncluyeLasTareasDeEquipo() {
+        // GIVEN: un usuario con una tarea personal y una tarea de equipo
+        Long usuarioId = registrarUsuario("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        TareaData personal = tareaService.nuevaTareaUsuario(usuarioId, "Lavar coche");
+        tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
+
+        // WHEN: pedimos sus tareas personales
+        List<TareaData> tareas = tareaService.allTareasUsuario(usuarioId);
+
+        // THEN: solo aparece la personal
+        assertThat(tareas).containsExactly(personal);
+    }
+
+    @Test
+    public void buscarTareasUsuarioNoDevuelveTareasDeEquipo() {
+        // GIVEN: una tarea de equipo creada por el usuario
+        Long usuarioId = registrarUsuario("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
+
+        // WHEN / THEN: la búsqueda personal no la encuentra
+        assertThat(tareaService.buscarTareasUsuario(usuarioId, "Preparar")).isEmpty();
+    }
+
+    @Test
+    public void completarYReabrirTareaDeEquipo() {
+        // GIVEN: un usuario miembro de un equipo y una tarea creada en ese equipo
+        Long usuarioId = registrarUsuario("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Preparar entrega");
+
+        // WHEN: completamos reutilizando completaTarea
+        tareaService.completaTarea(usuarioId, tarea.getId());
+
+        // THEN: aparece completada y mantiene su equipoId
+        TareaData tareaCompletada = tareaService.findById(tarea.getId());
+        assertThat(tareaCompletada.isCompletada()).isTrue();
+        assertThat(tareaCompletada.getEquipoId()).isEqualTo(equipoId);
+
+        // WHEN: reabrimos reutilizando reabreTarea
+        tareaService.reabreTarea(usuarioId, tarea.getId());
+
+        // THEN: vuelve a estar pendiente y conserva su equipoId
+        TareaData tareaReabierta = tareaService.findById(tarea.getId());
+        assertThat(tareaReabierta.isCompletada()).isFalse();
+        assertThat(tareaReabierta.getEquipoId()).isEqualTo(equipoId);
+    }
+
+    @Test
+    public void modificarTareaDeEquipoActualizaTituloYConservaEquipo() {
+        // GIVEN: un miembro en un equipo con una tarea creada
+        Long usuarioId = registrarUsuario("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Borrador inicial");
+
+        // WHEN: modificamos reutilizando modificaTarea
+        tareaService.modificaTarea(tarea.getId(), "Título final");
+
+        // THEN: se actualiza el título y mantiene el equipoId
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getTitulo()).isEqualTo("Título final");
+        assertThat(tareaBD.getEquipoId()).isEqualTo(equipoId);
+    }
+
+    @Test
+    public void borrarTareaDeEquipoLaEliminaDelEquipo() {
+        // GIVEN: un miembro en un equipo con una tarea creada
+        Long usuarioId = registrarUsuario("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Tarea temporal");
+
+        // WHEN: borramos reutilizando borraTarea
+        tareaService.borraTarea(tarea.getId());
+
+        // THEN: ya no existe en BD ni aparece en las tareas del equipo
+        assertThat(tareaService.findById(tarea.getId())).isNull();
+        assertThat(tareaService.allTareasEquipo(equipoId, usuarioId)).isEmpty();
     }
 
     @Test
@@ -972,4 +1214,5 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.tareasDelMes(999L, YearMonth.of(2026, 12)))
                 .isInstanceOf(TareaServiceException.class);
     }
+
 }
