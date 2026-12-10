@@ -165,6 +165,7 @@ public class EquipoController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("nombre", "");
         model.addAttribute("descripcion", "");
+        model.addAttribute("capacidadMaxima", null);
 
         return "formNuevoEquipo";
     }
@@ -172,6 +173,7 @@ public class EquipoController {
     @PostMapping("/equipos/nuevo")
     public String crearEquipo(@RequestParam("nombre") String nombre,
                               @RequestParam(value = "descripcion", required = false) String descripcion,
+                              @RequestParam(value = "capacidadMaxima", required = false) Integer capacidadMaxima,
                               Model model,
                               RedirectAttributes flash) {
 
@@ -188,7 +190,7 @@ public class EquipoController {
         }
 
         try {
-            equipoService.crearEquipo(nombre, descripcion);
+            equipoService.crearEquipo(nombre, descripcion, idUsuario, capacidadMaxima);
 
             flash.addFlashAttribute(
                     "mensaje", "Equipo creado correctamente");
@@ -199,6 +201,7 @@ public class EquipoController {
             model.addAttribute("usuario", usuario);
             model.addAttribute("nombre", nombre);
             model.addAttribute("descripcion", descripcion);
+            model.addAttribute("capacidadMaxima", capacidadMaxima);
             model.addAttribute("error", e.getMessage());
 
             return "formNuevoEquipo";
@@ -489,5 +492,70 @@ public class EquipoController {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
         return "redirect:/equipos/" + equipoId + "/usuarios";
+    @GetMapping("/equipos/{id}/capacidad")
+    public String formularioCapacidadEquipo(@PathVariable("id") Long id,
+                                            Model model) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        EquipoData equipo;
+        try {
+            equipo = equipoService.recuperarEquipo(id);
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Equipo no encontrado", e);
+        }
+
+        boolean esPropietario = equipo.getPropietarioId() != null
+                && equipo.getPropietarioId().equals(idUsuario);
+        if (!usuario.isAdministrador() && !esPropietario) {
+            throw new UsuarioNoAdministradorException();
+        }
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("equipo", equipo);
+        return "formCapacidadEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/capacidad")
+    public String actualizarCapacidadEquipo(@PathVariable("id") Long id,
+                                            @RequestParam(value = "capacidadMaxima", required = false) Integer capacidadMaxima,
+                                            Model model,
+                                            RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        EquipoData equipo;
+        try {
+            equipo = equipoService.recuperarEquipo(id);
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Equipo no encontrado", e);
+        }
+
+        try {
+            equipoService.actualizarCapacidadMaxima(id, idUsuario, capacidadMaxima);
+            flash.addFlashAttribute("mensaje", "Capacidad máxima actualizada correctamente");
+            return "redirect:/equipos";
+        } catch (EquipoServiceException e) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("equipo", equipo);
+            model.addAttribute("error", e.getMessage());
+            return "formCapacidadEquipo";
+        }
     }
 }

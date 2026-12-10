@@ -1,75 +1,71 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Registro')"></head>
+<head th:replace="fragments :: head (titulo='Crear cuenta')"></head>
 
-<body>
-<div class="container-fluid">
+<body class="auth-page">
+<main class="auth-card auth-card--ancha">
 
-    <div class="row justify-content-center mb-3">
-        <div class="col-auto">
-            <h2>Registro nuevo usuario</h2>
-        </div>
-    </div>
+    <a th:replace="fragments :: marca"></a>
 
-    <div class="row justify-content-center">
-        <div class="col-6">
-            <form method="post" th:action="@{/registro}" th:object="${registroData}">
-                <div class="row justify-content-center">
-                    <div class="col-6">
-                        <div class="form-group">
-                            <label for="eMail">Correo electrónico</label>
-                            <input id="eMail" class="form-control" name="eMail" placeholder="Correo electrónico"
-                                   type="text" th:field="*{email}" required/>
-                        </div>
-                        <div class="form-group">
-                            <label for="nombre">Nombre</label>
-                            <input id="nombre" class="form-control" name="nombre" placeholder="Nombre" type="text"
-                                   th:field="*{nombre}"/>
-                        </div>
-                        <div class="form-group">
-                            <label for="password">Contraseña</label>
-                            <input id="password" class="form-control" name="password" placeholder="Contraseña"
-                                   type="password" th:field="*{password}" required/>
-                        </div>
+    <h1 class="auth-titulo">Crea tu cuenta</h1>
+    <p class="auth-subtitulo">Te enviaremos un código para verificar tu correo.</p>
 
-                        <div class="form-group">
-                            <label for="fechaNacimiento">Fecha de nacimiento</label>
-                            <input id="fechaNacimiento" class="form-control" name="fechaNacimiento"
-                                   placeholder="01-12-2019" th:field="*{fechaNacimiento}"/>
-                        </div>
-
-                        <div class="form-check mb-3" th:if="${mostrarAdministrador}">
-                            <input  id="administrador" 
-                                    class="form-check-input"
-                                    type="checkbox"  
-                                    th:field="*{administrador}"/>
-                                    
-                            <label class="form-check-label" for="administrador">
-                                Registrar como administrador
-                            </label>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">Registro</button>
-                        <a class="btn btn-link" href="/login">Ir a login</a>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-    <div class="row mt-3 justify-content-center">
-        <div class="col-9">
-            <div th:object="${registroData}">
-                <ul th:if="${#fields.hasErrors('*')}" class="alert alert-danger">
-                    <li th:each="err : ${#fields.errors('*')}" th:text="${err}"></li>
-                </ul>
-            </div>
-            <ul th:if="${error != null}" class="alert alert-danger">
-                <li th:text="${error}"></li>
+    <!-- Errores de validación del formulario y del registro -->
+    <div th:object="${registroData}">
+        <div class="auth-aviso auth-aviso--error" role="alert"
+             th:if="${#fields.hasErrors('*') or error != null}">
+            <ul>
+                <li th:each="err : ${#fields.errors('*')}" th:text="${err}">Error de validación</li>
+                <li th:if="${error != null}" th:text="${error}">El usuario ana@ua.es ya existe</li>
             </ul>
         </div>
     </div>
-</div>
+
+    <form method="post" th:action="@{/registro}" th:object="${registroData}">
+        <div class="form-group">
+            <label for="email">Correo electrónico</label>
+            <input id="email" class="form-control" type="email" placeholder="tu@correo.com"
+                   autocomplete="email" th:field="*{email}" required autofocus/>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group col-sm-6">
+                <label for="nombre">Nombre</label>
+                <input id="nombre" class="form-control" type="text" placeholder="Tu nombre"
+                       autocomplete="name" th:field="*{nombre}"/>
+            </div>
+            <div class="form-group col-sm-6">
+                <label for="fechaNacimiento">Fecha de nacimiento</label>
+                <input id="fechaNacimiento" class="form-control" placeholder="01-12-2019"
+                       th:field="*{fechaNacimiento}"/>
+            </div>
+        </div>
+
+        <div class="form-group mb-4">
+            <label for="password">Contraseña</label>
+            <input id="password" class="form-control" type="password" placeholder="••••••••"
+                   autocomplete="new-password" th:field="*{password}" required/>
+        </div>
+
+        <div class="form-check auth-casilla mb-4" th:if="${mostrarAdministrador}">
+            <input id="administrador" class="form-check-input" type="checkbox"
+                   th:field="*{administrador}"/>
+            <label class="form-check-label" for="administrador">
+                Registrar como administrador
+            </label>
+            <small class="form-text mt-0">Solo puede haber un administrador en la aplicación.</small>
+        </div>
+
+        <button type="submit" class="btn-auth">
+            Crear cuenta
+        </button>
+    </form>
+
+    <div class="auth-pie">
+        ¿Ya tienes cuenta? <a href="/login">Inicia sesión</a>
+    </div>
+</main>
 
 <div th:replace="fragments::javascript"/>
 

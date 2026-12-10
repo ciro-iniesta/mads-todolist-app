@@ -16,6 +16,9 @@ public class UsuarioServiceTest {
     @Autowired
     private UsuarioService usuarioService;
 
+    @Autowired
+    private VerificacionService verificacionService;
+
     // Método para inicializar los datos de prueba en la BD
     // Devuelve el identificador del usuario de la BD
     Long addUsuarioBD() {
@@ -326,5 +329,35 @@ public class UsuarioServiceTest {
         assertThat(
                 usuarioService.findById(registrado.getId()).isBloqueado()
         ).isFalse();
+    }
+
+    //
+    // 029 · Login de usuarios pendientes de verificar el correo
+    //
+
+    @Test
+    public void loginDeUsuarioNoVerificadoDevuelveUserNotVerified() {
+        // GIVEN un usuario recién registrado que aún no ha verificado su correo
+        UsuarioData registrado = usuarioService.registrar(datosRegistro("pendiente@ua.es"));
+        verificacionService.iniciarVerificacion(registrado.getId());
+
+        // WHEN hace login con su contraseña correcta
+        UsuarioService.LoginStatus estado = usuarioService.login("pendiente@ua.es", "12345678");
+
+        // THEN no entra: tiene que verificar primero
+        assertThat(estado).isEqualTo(UsuarioService.LoginStatus.USER_NOT_VERIFIED);
+    }
+
+    @Test
+    public void loginDeUsuarioNoVerificadoConPasswordIncorrectaNoRevelaQueEstaPendiente() {
+        // GIVEN un usuario pendiente de verificar
+        UsuarioData registrado = usuarioService.registrar(datosRegistro("pendiente@ua.es"));
+        verificacionService.iniciarVerificacion(registrado.getId());
+
+        // WHEN alguien prueba con una contraseña incorrecta
+        UsuarioService.LoginStatus estado = usuarioService.login("pendiente@ua.es", "incorrecta");
+
+        // THEN solo se le dice que la contraseña es incorrecta
+        assertThat(estado).isEqualTo(UsuarioService.LoginStatus.ERROR_PASSWORD);
     }
 }

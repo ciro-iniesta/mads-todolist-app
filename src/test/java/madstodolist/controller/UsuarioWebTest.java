@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.UsuarioService;
 import madstodolist.service.UsuarioServiceException;
+import madstodolist.service.VerificacionService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.hamcrest.Matchers.nullValue;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -46,6 +48,9 @@ public class UsuarioWebTest {
     // las peticiones a los endpoint.
     @MockBean
     private UsuarioService usuarioService;
+
+    @MockBean
+    private VerificacionService verificacionService;
 
     @Test
     public void servicioLoginUsuarioOK() throws Exception {
@@ -160,17 +165,17 @@ public class UsuarioWebTest {
             peticion.param("administrador", "true");
         }
 
-        String destinoEsperado = administrador
-                ? "/registrados"
-                : "/usuarios/42/tareas";
-
+        // 029: el registro ya no inicia sesión; lleva a verificar el correo
+        // (también al administrador).
         mockMvc.perform(peticion)
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(destinoEsperado))
+                .andExpect(redirectedUrl("/verificacion"))
                 .andExpect(request().sessionAttribute(
-                        "idUsuarioLogeado", 42L))
+                        "idUsuarioPendienteVerificacion", 42L))
                 .andExpect(request().sessionAttribute(
-                        "usuarioAdministrador", administrador));
+                        "idUsuarioLogeado", nullValue()));
+
+        verify(verificacionService).iniciarVerificacion(42L);
 
         // Conservamos la comprobación existente.
         ArgumentCaptor<UsuarioData> captor =

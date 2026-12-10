@@ -33,8 +33,13 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
 
-    @Column(nullable = false)
-    private boolean completada = false; // Nuevo atributo para indicar si la tarea está completada
+    // 025 · Estado del tablero Kanban. Sustituye al antiguo boolean "completada":
+    // isCompletada() y setCompletada() se mantienen y se calculan a partir del estado,
+    // así el código existente (completar, reabrir, Mi día...) sigue funcionando igual.
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private EstadoTarea estado = EstadoTarea.PENDIENTE;
 
     @Column(name = "fecha_limite")
     private LocalDate fechaLimite; // Opcional: null si la tarea no tiene fecha límite
@@ -46,6 +51,8 @@ public class Tarea implements Serializable {
 
     @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Nota> notas = new HashSet<>();
+
+    private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "MiDia"
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -93,29 +100,45 @@ public class Tarea implements Serializable {
         }
     }
 
-    public Equipo getEquipo() { 
-        return equipo; 
+    public Equipo getEquipo() {
+        return equipo;
     }
 
-    public void setEquipo(Equipo equipo) { 
-        this.equipo = equipo; 
+    public void setEquipo(Equipo equipo) {
+        this.equipo = equipo;
     }
 
+    public EstadoTarea getEstado(){
+        return estado;
+    }
+
+    public void setEstado(EstadoTarea estado){
+        this.estado = estado == null ? EstadoTarea.PENDIENTE : estado;
+    }
+
+    // Completar la lleva a "Hecha". Reabrir solo afecta a una tarea hecha
+    // (vuelve a "Pendiente"); una tarea en curso no cambia.
     public void setCompletada(boolean completada) {
-        this.completada = completada;
+        if (completada) {
+            estado = EstadoTarea.HECHA;
+        } else if (estado == EstadoTarea.HECHA) {
+            estado = EstadoTarea.PENDIENTE;
+        }
     }
 
     public boolean isCompletada() {
-        return completada;
+        return estado == EstadoTarea.HECHA;
     }
 
-    public LocalDate getFechaLimite() {
-        return fechaLimite;
-    }
+    public LocalDate getFechaLimite() { return fechaLimite; }
 
     public void setFechaLimite(LocalDate fechaLimite) {
         this.fechaLimite = fechaLimite;
     }
+
+    public LocalDate getFechaMiDia() { return  fechaMiDia; }
+
+    public void setFechaMiDia(LocalDate fechaMiDia) { this.fechaMiDia = fechaMiDia; }
 
     public Prioridad getPrioridad() {
         return prioridad;

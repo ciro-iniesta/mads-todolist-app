@@ -17,6 +17,22 @@
             </h2>
             <p th:if="${equipo.descripcion != null and !#strings.isEmpty(equipo.descripcion)}"
                th:text="${equipo.descripcion}"></p>
+            <p class="text-muted">
+                Miembros:
+                <strong th:text="${equipo.numeroMiembros}">0</strong>
+                <th:block th:if="${equipo.capacidadMaxima != null}">
+                    / <strong th:text="${equipo.capacidadMaxima}">2</strong>
+                </th:block>
+                <span class="badge badge-warning ml-1"
+                      th:if="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}">
+                    Completo
+                </span>
+                <a class="btn btn-outline-secondary btn-sm ml-2"
+                   th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
+                   th:href="@{/equipos/{id}/capacidad(id=${equipo.id})}">
+                    Editar capacidad
+                </a>
+            </p>
         </div>
     </div>
 

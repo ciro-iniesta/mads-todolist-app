@@ -148,5 +148,26 @@ public class EquipoTest {
         assertThat(usuario.getEquipos()).isEmpty();
     }
 
+    @Test
+    @Transactional
+    public void grabarEquipoConPropietarioYCapacidadMaxima() {
+        // GIVEN: un usuario creador y un equipo con propietario y capacidad máxima
+        Usuario creador = new Usuario("creador@ua");
+        usuarioRepository.save(creador);
+
+        Equipo equipo = new Equipo("Proyecto Limitado");
+        equipo.setPropietario(creador);
+        equipo.setCapacidadMaxima(4);
+
+        // WHEN
+        equipoRepository.save(equipo);
+
+        // THEN
+        Equipo equipoDB = equipoRepository.findById(equipo.getId()).orElse(null);
+        assertThat(equipoDB).isNotNull();
+        assertThat(equipoDB.getPropietario()).isNotNull();
+        assertThat(equipoDB.getPropietario().getId()).isEqualTo(creador.getId());
+        assertThat(equipoDB.getCapacidadMaxima()).isEqualTo(4);
+    }
 
 }

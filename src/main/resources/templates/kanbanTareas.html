@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Tablero Kanban')"></head>
+
+<body class="tareas-page">
+<div th:replace="fragments :: navbar"></div>
+
+<main class="container-fluid pb-5">
+    <header class="tareas-cabecera">
+        <div>
+            <h1 class="tareas-titulo">Tablero</h1>
+            <p class="tareas-subtitulo">Arrastra las tarjetas entre columnas para cambiar su estado.</p>
+        </div>
+        <div class="tareas-cabecera__acciones">
+            <nav th:replace="fragments :: selectorVista ('kanban')"></nav>
+            <a class="btn-nueva-tarea" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
+        </div>
+    </header>
+
+    <div class="kanban">
+        <section class="kanban-columna kanban-columna--pendiente" data-estado="PENDIENTE"
+                 th:classappend="${#lists.isEmpty(pendientes)} ? 'kanban-columna--vacia'">
+            <header class="kanban-columna__cabecera">
+                <span class="kanban-columna__punto" aria-hidden="true"></span>
+                <h2>Pendiente</h2>
+                <span class="kanban-columna__contador" th:text="${#lists.size(pendientes)}">0</span>
+            </header>
+            <div class="kanban-columna__lista" data-estado="PENDIENTE">
+                <th:block th:each="tarea : ${pendientes}">
+                    <article th:replace="fragments :: tarjetaKanban"></article>
+                </th:block>
+            </div>
+        </section>
+
+        <section class="kanban-columna kanban-columna--en-curso" data-estado="EN_CURSO"
+                 th:classappend="${#lists.isEmpty(enCurso)} ? 'kanban-columna--vacia'">
+            <header class="kanban-columna__cabecera">
+                <span class="kanban-columna__punto" aria-hidden="true"></span>
+                <h2>En curso</h2>
+                <span class="kanban-columna__contador" th:text="${#lists.size(enCurso)}">0</span>
+            </header>
+            <div class="kanban-columna__lista" data-estado="EN_CURSO">
+                <th:block th:each="tarea : ${enCurso}">
+                    <article th:replace="fragments :: tarjetaKanban"></article>
+                </th:block>
+            </div>
+        </section>
+
+        <section class="kanban-columna kanban-columna--hecha" data-estado="HECHA"
+                 th:classappend="${#lists.isEmpty(hechas)} ? 'kanban-columna--vacia'">
+            <header class="kanban-columna__cabecera">
+                <span class="kanban-columna__punto" aria-hidden="true"></span>
+                <h2>Hecha</h2>
+                <span class="kanban-columna__contador" th:text="${#lists.size(hechas)}">0</span>
+            </header>
+            <div class="kanban-columna__lista" data-estado="HECHA">
+                <th:block th:each="tarea : ${hechas}">
+                    <article th:replace="fragments :: tarjetaKanban"></article>
+                </th:block>
+            </div>
+        </section>
+    </div>
+</main>
+
+<div id="kanban-aviso" class="kanban-aviso" role="status" aria-live="polite" hidden></div>
+
+<div th:replace="fragments::javascript"/>
+<script th:src="@{/js/kanban.js}"></script>
+</body>
+</html>

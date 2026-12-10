@@ -8,6 +8,7 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.Prioridad;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
+import madstodolist.service.TareaServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,6 +18,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import javax.servlet.http.HttpSession;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.time.Clock;
+import java.time.LocalDate;
 
 @Controller
 public class TareaController {
@@ -29,6 +32,9 @@ public class TareaController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    Clock clock;
 
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
@@ -81,6 +87,7 @@ public class TareaController {
         model.addAttribute("completadas", completadas);
 
         model.addAttribute("q", q);
+        model.addAttribute("hoy", LocalDate.now(clock));
         
         return "listaTareas";
     }
@@ -163,5 +170,61 @@ public class TareaController {
         flash.addFlashAttribute("mensaje", "Tarea reabierta correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
+
+    @GetMapping("/usuarios/{id}/mi-dia")
+    public String listadoTareasMiDia(@PathVariable(value="id") Long idUsuario, Model model, HttpSession session) {
+
+        comprobarUsuarioLogeado(idUsuario);
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        List<TareaData> tareasMiDia = tareaService.tareasMiDia(idUsuario);
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("tareasMiDia", tareasMiDia);
+
+        return "miDia";
+    }
+
+    @PostMapping("/tareas/{id}/mi-dia/añadir")
+    public String añadirAMiDia(@PathVariable(value="id") Long idTarea,  RedirectAttributes flash, HttpSession session) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        try {
+            tareaService.añadirAMiDia(managerUserSession.usuarioLogeado(), idTarea);
+        } catch (TareaServiceException exception) {
+            flash.addFlashAttribute("mensaje", exception.getMessage());
+            return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+        }
+
+        flash.addFlashAttribute("mensaje", "Tarea añadida a MiDia correctamente");
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/mi-dia";
+
+    }
+
+    @PostMapping("/tareas/{id}/mi-dia/quitar")
+    public String quitarDeMiDia(@PathVariable(value="id") Long idTarea,  RedirectAttributes flash, HttpSession session) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        try{
+            tareaService.quitarDeMiDia(managerUserSession.usuarioLogeado(), idTarea);
+        } catch (TareaServiceException exception) {
+            flash.addFlashAttribute("mensaje", exception.getMessage());
+            return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+        }
+
+        flash.addFlashAttribute("mensaje", "Tarea quitada de MiDia correctamente");
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/mi-dia";
+
+    }
+
+
 }
 

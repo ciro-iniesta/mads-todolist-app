@@ -7,6 +7,7 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "usuarios")
@@ -35,6 +36,17 @@ public class Usuario implements Serializable {
 
     @Column(nullable = false)
     private boolean bloqueado = false;
+
+    // 029 · Verificación por correo.
+    // true por defecto: los usuarios anteriores a la 1.4.0 ya cuentan como verificados.
+    @Column(nullable = false)
+    private boolean verificado = true;
+
+    @Column(name = "codigo_verificacion", length = 6)
+    private String codigoVerificacion;
+
+    @Column(name = "codigo_verificacion_expira")
+    private LocalDateTime codigoVerificacionExpira;
 
     // La relación es lazy por defecto,
     // es necesario acceder a la lista de tareas para que se carguen
@@ -151,5 +163,29 @@ public class Usuario implements Serializable {
 
     public void setBloqueado(boolean bloqueado) {
         this.bloqueado = bloqueado;
+    }
+
+    public boolean isVerificado() {
+        return verificado;
+    }
+
+    public void setVerificado(boolean verificado) {
+        this.verificado = verificado;
+    }
+
+    public String getCodigoVerificacion() {
+        return codigoVerificacion;
+    }
+
+    public void setCodigoVerificacion(String codigoVerificacion) {
+        this.codigoVerificacion = codigoVerificacion;
+    }
+
+    public LocalDateTime getCodigoVerificacionExpira() {
+        return codigoVerificacionExpira;
+    }
+
+    public void setCodigoVerificacionExpira(LocalDateTime codigoVerificacionExpira) {
+        this.codigoVerificacionExpira = codigoVerificacionExpira;
     }
 }
