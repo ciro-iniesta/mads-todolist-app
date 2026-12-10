@@ -1245,4 +1245,28 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaLimite()).isNull();
     }
 
+
+    @Test
+    public void posponerAMañanaTrasladaLaTareaYSusMinutos() {
+        // GIVEN un usuario con una tarea con fecha límite y hora
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea",null, null, 45);
+        tareaService.añadirAMiDia(usuarioId, tarea.getId());
+
+        // WHEN posponemos la tarea a mañana
+        tareaService.posponerTarea(usuarioId, tarea.getId());
+
+        // THEN la fecha se traslada a mañana y conserva los minutos
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getFechaMiDia()).isEqualTo(HOY.plusDays(1));
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+        assertThat(tareaService.totalPrevistoMiDia(usuarioId)).isEqualTo(0);
+        //WHEN adelantamos el reloj a mañana
+        fijarFecha(HOY.plusDays(1));
+
+        //THEN
+        assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId).containsExactly(tarea.getId());
+        assertThat(tareaService.totalPrevistoMiDia(usuarioId)).isEqualTo(45);
+    }
+
 }

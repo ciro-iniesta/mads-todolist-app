@@ -368,6 +368,11 @@ public class TareaService {
     }
 
     @Transactional
+    public void posponerTarea(Long usuarioId, Long tareaId) {
+        posponerTarea(usuarioId, tareaId, LocalDate.now(clock).plusDays(1));
+    }
+
+    @Transactional
     public void quitarDeMiDia(Long usuarioId, Long tareaId) {
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 
