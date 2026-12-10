@@ -661,4 +661,82 @@ public class EquipoServiceTest {
                                 .isInstanceOf(EquipoServiceException.class)
                                 .hasMessageContaining("lleno");
         }
+
+        @Test
+        public void cambiarPrivacidadYRefrescarCodigoValidaPermisosEInvalidaCodigoAnterior() {
+                // GIVEN: un propietario, un administrador, otro usuario y un equipo público
+                UsuarioData propietario = new UsuarioData();
+                propietario.setEmail("prop-priv@ua");
+                propietario.setPassword("123");
+                propietario = usuarioService.registrar(propietario);
+
+                UsuarioData admin = new UsuarioData();
+                admin.setEmail("admin-priv@ua");
+                admin.setPassword("123");
+                admin.setAdministrador(true);
+                admin = usuarioService.registrar(admin);
+
+                UsuarioData otro = new UsuarioData();
+                otro.setEmail("otro-priv@ua");
+                otro.setPassword("123");
+                otro = usuarioService.registrar(otro);
+
+                EquipoData equipo = equipoService.crearEquipo(
+                                "Equipo Cambiable", null, propietario.getId(), null, false);
+                Long equipoId = equipo.getId();
+                Long propId = propietario.getId();
+                Long adminId = admin.getId();
+                Long otroId = otro.getId();
+
+                // WHEN / THEN: otro usuario no puede cambiar privacidad ni regenerar código
+                assertThatThrownBy(() -> equipoService.actualizarPrivacidadEquipo(equipoId, otroId, true))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("permiso");
+
+                // WHEN: el propietario lo convierte a privado -> genera código de 5 caracteres
+                EquipoData privado = equipoService.actualizarPrivacidadEquipo(equipoId, propId, true);
+                assertThat(privado.isPrivado()).isTrue();
+                String primerCodigo = privado.getCodigoInvitacion();
+                assertThat(primerCodigo).isNotNull().hasSize(5).matches("[A-Z0-9]{5}");
+
+                // WHEN / THEN: otro usuario (ni propietario ni admin) no puede refrescar el
+                // código
+                assertThatThrownBy(() -> equipoService.regenerarCodigoInvitacion(equipoId, otroId))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("permiso");
+
+                // WHEN: el propietario refresca el código -> cambia y el anterior deja de
+                // servir
+                EquipoData refrescadoProp = equipoService.regenerarCodigoInvitacion(equipoId, propId);
+                String segundoCodigo = refrescadoProp.getCodigoInvitacion();
+                assertThat(segundoCodigo)
+                                .isNotNull()
+                                .hasSize(5)
+                                .matches("[A-Z0-9]{5}")
+                                .isNotEqualTo(primerCodigo);
+
+                // WHEN: el administrador también puede refrescar el código -> vuelve a cambiar
+                EquipoData refrescadoAdmin = equipoService.regenerarCodigoInvitacion(equipoId, adminId);
+                String tercerCodigo = refrescadoAdmin.getCodigoInvitacion();
+                assertThat(tercerCodigo)
+                                .isNotNull()
+                                .hasSize(5)
+                                .matches("[A-Z0-9]{5}")
+                                .isNotEqualTo(segundoCodigo);
+
+                assertThatThrownBy(() -> equipoService.unirseAEquipoConCodigo(equipoId, otroId, segundoCodigo))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("código");
+
+                equipoService.unirseAEquipoConCodigo(equipoId, otroId, tercerCodigo);
+                assertThat(equipoService.usuariosEquipo(equipoId))
+                                .extracting(UsuarioData::getId)
+                                .containsExactly(otroId);
+
+                // WHEN: el administrador lo vuelve a poner público -> privado=false y
+                // código=null
+                EquipoData publicoDeNuevo = equipoService.actualizarPrivacidadEquipo(equipoId, adminId, false);
+                assertThat(publicoDeNuevo.isPrivado()).isFalse();
+                assertThat(publicoDeNuevo.getCodigoInvitacion()).isNull();
+        }
 }

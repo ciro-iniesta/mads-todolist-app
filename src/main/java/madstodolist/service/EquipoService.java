@@ -273,6 +273,70 @@ public class EquipoService {
         return mapToEquipoData(equipo);
     }
 
+    @Transactional
+    public EquipoData actualizarPrivacidadEquipo(Long equipoId, Long usuarioId, boolean privado) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + equipoId + " no existe"));
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El usuario con id " + usuarioId + " no existe"));
+
+        boolean esAdmin = usuario.isAdministrador();
+        boolean esPropietario = equipo.getPropietario() != null
+                && equipo.getPropietario().getId().equals(usuarioId);
+
+        if (!esAdmin && !esPropietario) {
+            throw new EquipoServiceException(
+                    "No tienes permiso para modificar la privacidad de este equipo");
+        }
+
+        equipo.setPrivado(privado);
+        if (privado) {
+            if (equipo.getCodigoInvitacion() == null || equipo.getCodigoInvitacion().isEmpty()) {
+                equipo.setCodigoInvitacion(generarCodigoInvitacion());
+            }
+        } else {
+            equipo.setCodigoInvitacion(null);
+        }
+
+        return mapToEquipoData(equipo);
+    }
+
+    @Transactional
+    public EquipoData regenerarCodigoInvitacion(Long equipoId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + equipoId + " no existe"));
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El usuario con id " + usuarioId + " no existe"));
+
+        boolean esAdmin = usuario.isAdministrador();
+        boolean esPropietario = equipo.getPropietario() != null
+                && equipo.getPropietario().getId().equals(usuarioId);
+
+        if (!esAdmin && !esPropietario) {
+            throw new EquipoServiceException(
+                    "No tienes permiso para regenerar el código de invitación de este equipo");
+        }
+
+        if (!equipo.isPrivado()) {
+            throw new EquipoServiceException(
+                    "No se puede generar un código de invitación para un equipo público");
+        }
+
+        String nuevoCodigo;
+        do {
+            nuevoCodigo = generarCodigoInvitacion();
+        } while (nuevoCodigo.equals(equipo.getCodigoInvitacion()));
+
+        equipo.setCodigoInvitacion(nuevoCodigo);
+        return mapToEquipoData(equipo);
+    }
+
     private EquipoData mapToEquipoData(Equipo equipo) {
         EquipoData data = modelMapper.map(equipo, EquipoData.class);
         data.setNumeroMiembros(equipo.getUsuarios() != null ? equipo.getUsuarios().size() : 0);
