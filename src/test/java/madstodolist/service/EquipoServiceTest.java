@@ -906,4 +906,36 @@ public class EquipoServiceTest {
                 assertThat(equipoService.invitacionesPendientesUsuario(invitado.getId())).isEmpty();
                 assertThat(equipoService.contarInvitacionesPendientes(invitado.getId())).isZero();
         }
+
+        @Test
+        public void soloElDestinatarioPuedeAceptarORechazarInvitacion() {
+                // GIVEN: un equipo, un miembro con invitación enviada y otro usuario ajeno
+                UsuarioData miembro = new UsuarioData();
+                miembro.setEmail("miembro-dest@ua");
+                miembro.setPassword("123");
+                miembro = usuarioService.registrar(miembro);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("invitado-dest@ua");
+                invitado.setPassword("123");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipo = equipoService.crearEquipo("Equipo Destinatario");
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+                InvitacionEquipoData invitacion = equipoService.invitarUsuarioAEquipo(
+                                equipo.getId(), miembro.getId(), "invitado-dest@ua");
+
+                Long invitacionId = invitacion.getId();
+                Long miembroId = miembro.getId();
+
+                // WHEN / THEN: otro usuario distinto al destinatario no puede aceptar ni
+                // rechazar
+                assertThatThrownBy(() -> equipoService.aceptarInvitacion(invitacionId, miembroId))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("destinatario");
+                assertThatThrownBy(() -> equipoService.rechazarInvitacion(invitacionId, miembroId))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("destinatario");
+        }
 }

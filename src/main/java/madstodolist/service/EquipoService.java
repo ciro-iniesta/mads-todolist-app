@@ -430,6 +430,11 @@ public class EquipoService {
                 .orElseThrow(() -> new EquipoServiceException(
                         "La invitación con id " + invitacionId + " no existe"));
 
+        if (!invitacion.getDestinatario().getId().equals(usuarioId)) {
+            throw new EquipoServiceException(
+                    "Solo el destinatario puede aceptar o rechazar su invitación");
+        }
+
         Equipo equipo = invitacion.getEquipo();
         Usuario destinatario = invitacion.getDestinatario();
 
@@ -445,6 +450,11 @@ public class EquipoService {
         InvitacionEquipo invitacion = invitacionEquipoRepository.findById(invitacionId)
                 .orElseThrow(() -> new EquipoServiceException(
                         "La invitación con id " + invitacionId + " no existe"));
+
+        if (!invitacion.getDestinatario().getId().equals(usuarioId)) {
+            throw new EquipoServiceException(
+                    "Solo el destinatario puede aceptar o rechazar su invitación");
+        }
 
         invitacionEquipoRepository.delete(invitacion);
     }
