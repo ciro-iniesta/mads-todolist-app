@@ -492,6 +492,8 @@ public class EquipoController {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
         }
         return "redirect:/equipos/" + equipoId + "/usuarios";
+    }
+    
     @GetMapping("/equipos/{id}/capacidad")
     public String formularioCapacidadEquipo(@PathVariable("id") Long id,
                                             Model model) {
