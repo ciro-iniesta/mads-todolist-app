@@ -191,6 +191,9 @@ public class TareaController {
         List<TareaData> tareasMiDia = tareaService.tareasMiDia(idUsuario);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareasMiDia", tareasMiDia);
+        long totalMinutos = tareaService.totalPrevistoMiDia(idUsuario);
+        model.addAttribute("horasPrevistas", totalMinutos / 60);
+        model.addAttribute("minutosPrevistos", totalMinutos % 60);
 
         return "miDia";
     }

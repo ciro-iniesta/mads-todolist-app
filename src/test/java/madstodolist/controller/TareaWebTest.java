@@ -984,4 +984,23 @@ public class TareaWebTest {
                 assertThat(filaDeTarea(html, ids.get("tareaId"))).doesNotContain(" min");
         }
 
+        @Test
+        public void miDiaActualizaElTotalPrevistoTrasCadaAccion() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuario = ids.get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                String url = "/usuarios/" + usuario + "/mi-dia";
+                mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 0 h 0 min")));
+                Long leer = tareaService.nuevaTareaUsuario(usuario, "Leer", null, null, 90).getId();
+                Long escribir = tareaService.nuevaTareaUsuario(usuario, "Escribir", null, null, 45).getId();
+                for (Long id : new Long[] { leer, escribir, ids.get("tareaId") }) {
+                        mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", id)).andExpect(redirectedUrl(url));
+                }
+                mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 2 h 15 min")));
+                mockMvc.perform(post("/tareas/{id}/completar", leer)).andExpect(status().is3xxRedirection());
+                mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 0 h 45 min")));
+                mockMvc.perform(post("/tareas/{id}/mi-dia/quitar", escribir)).andExpect(redirectedUrl(url));
+                mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 0 h 0 min")));
+        }
+
 }

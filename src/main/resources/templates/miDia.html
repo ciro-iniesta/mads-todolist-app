@@ -5,6 +5,7 @@
 <div th:replace="fragments :: navbar"></div>
 <main class="container-fluid">
     <h2>MiDia</h2>
+    <p th:text="|Total previsto: ${horasPrevistas} h ${minutosPrevistos} min|"></p>
     <p class="alert alert-success" role="status" th:if="${!#strings.isEmpty(mensaje)}"
        th:text="${mensaje}"></p>
     <p class="alert alert-info" th:if="${#lists.isEmpty(tareasMiDia)}">
