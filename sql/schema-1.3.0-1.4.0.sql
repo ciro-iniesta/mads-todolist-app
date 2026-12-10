@@ -38,6 +38,14 @@ WHERE completada = true;
 
 ALTER TABLE public.tareas
 DROP COLUMN completada;
+
+-- 031 · Equipos privados y código de acceso.
+-- Los equipos existentes quedan como públicos (DEFAULT false) y sin código de acceso hasta que se hagan privados.
+ALTER TABLE public.equipos
+    ADD COLUMN privado boolean NOT NULL DEFAULT false;
+
+ALTER TABLE public.equipos
+    ADD COLUMN codigo_invitacion character varying(5);
     
 -- 032 · Capacidad máxima y propietario en los equipos.
 -- Los equipos existentes quedan sin límite (NULL) y sin propietario asignado (NULL).
