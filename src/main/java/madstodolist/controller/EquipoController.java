@@ -28,6 +28,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import madstodolist.dto.InvitacionEquipoData;
+
 @Controller
 public class EquipoController {
 
@@ -358,8 +360,8 @@ public class EquipoController {
 
     @PostMapping("/equipos/{id}/tareas")
     public String nuevaTareaEquipo(@PathVariable("id") Long id,
-                                   @RequestParam("titulo") String titulo,
-                                   RedirectAttributes flash) {
+            @RequestParam("titulo") String titulo,
+            RedirectAttributes flash) {
 
         Long idUsuario = managerUserSession.usuarioLogeado();
 
@@ -382,8 +384,8 @@ public class EquipoController {
 
     @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/completar")
     public String completarTareaEquipo(@PathVariable Long equipoId,
-                                       @PathVariable Long tareaId,
-                                       RedirectAttributes redirectAttributes) {
+            @PathVariable Long tareaId,
+            RedirectAttributes redirectAttributes) {
         Long usuarioId = managerUserSession.usuarioLogeado();
         if (usuarioId == null) {
             throw new UsuarioNoLogeadoException();
@@ -399,8 +401,8 @@ public class EquipoController {
 
     @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/reabrir")
     public String reabrirTareaEquipo(@PathVariable Long equipoId,
-                                     @PathVariable Long tareaId,
-                                     RedirectAttributes redirectAttributes) {
+            @PathVariable Long tareaId,
+            RedirectAttributes redirectAttributes) {
         Long usuarioId = managerUserSession.usuarioLogeado();
         if (usuarioId == null) {
             throw new UsuarioNoLogeadoException();
@@ -416,8 +418,8 @@ public class EquipoController {
 
     @GetMapping("/equipos/{equipoId}/tareas/{tareaId}/editar")
     public String formEditarTareaEquipo(@PathVariable Long equipoId,
-                                        @PathVariable Long tareaId,
-                                        Model model) {
+            @PathVariable Long tareaId,
+            Model model) {
         Long usuarioId = managerUserSession.usuarioLogeado();
         if (usuarioId == null) {
             throw new UsuarioNoLogeadoException();
@@ -438,12 +440,12 @@ public class EquipoController {
 
     @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/editar")
     public String editarTareaEquipo(@PathVariable Long equipoId,
-                                    @PathVariable Long tareaId,
-                                    @RequestParam("titulo") String titulo,
-                                    @RequestParam(value = "fechaLimite", required = false) String fechaLimite,
-                                    @RequestParam(value = "prioridad", required = false) Prioridad prioridad,
-                                    Model model,
-                                    RedirectAttributes redirectAttributes) {
+            @PathVariable Long tareaId,
+            @RequestParam("titulo") String titulo,
+            @RequestParam(value = "fechaLimite", required = false) String fechaLimite,
+            @RequestParam(value = "prioridad", required = false) Prioridad prioridad,
+            Model model,
+            RedirectAttributes redirectAttributes) {
         Long usuarioId = managerUserSession.usuarioLogeado();
         if (usuarioId == null) {
             throw new UsuarioNoLogeadoException();
@@ -481,8 +483,8 @@ public class EquipoController {
 
     @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/borrar")
     public String borrarTareaEquipo(@PathVariable Long equipoId,
-                                    @PathVariable Long tareaId,
-                                    RedirectAttributes redirectAttributes) {
+            @PathVariable Long tareaId,
+            RedirectAttributes redirectAttributes) {
         Long usuarioId = managerUserSession.usuarioLogeado();
         if (usuarioId == null) {
             throw new UsuarioNoLogeadoException();
@@ -495,7 +497,7 @@ public class EquipoController {
         }
         return "redirect:/equipos/" + equipoId + "/usuarios";
     }
-    
+
     @GetMapping("/equipos/{id}/capacidad")
     public String formularioCapacidadEquipo(@PathVariable("id") Long id,
             Model model) {
@@ -697,5 +699,86 @@ public class EquipoController {
         }
 
         return "redirect:/equipos";
+    }
+
+    @PostMapping("/equipos/{id}/invitar")
+    public String invitarUsuarioAEquipo(@PathVariable("id") Long id,
+            @RequestParam("email") String email,
+            RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null || usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        exigirMiembro(id, idUsuario);
+
+        try {
+            equipoService.invitarUsuarioAEquipo(id, idUsuario, email);
+            flash.addFlashAttribute("mensaje", "Invitación enviada correctamente");
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos/" + id + "/usuarios";
+    }
+
+    @GetMapping("/buzon")
+    public String verBuzon(Model model) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        List<InvitacionEquipoData> invitaciones = equipoService.invitacionesPendientesUsuario(idUsuario);
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("invitaciones", invitaciones);
+
+        return "buzon";
+    }
+
+    @PostMapping("/buzon/invitaciones/{id}/aceptar")
+    public String aceptarInvitacionBuzon(@PathVariable("id") Long id,
+            RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null || usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        try {
+            equipoService.aceptarInvitacion(id, idUsuario);
+            flash.addFlashAttribute("mensaje", "Te has unido al equipo correctamente");
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/buzon";
+    }
+
+    @PostMapping("/buzon/invitaciones/{id}/rechazar")
+    public String rechazarInvitacionBuzon(@PathVariable("id") Long id,
+            RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+
+        if (idUsuario == null || usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        try {
+            equipoService.rechazarInvitacion(id, idUsuario);
+            flash.addFlashAttribute("mensaje", "Invitación rechazada");
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/buzon";
     }
 }

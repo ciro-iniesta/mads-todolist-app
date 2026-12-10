@@ -27,11 +27,6 @@
                       th:if="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}">
                     Completo
                 </span>
-                <a class="btn btn-outline-secondary btn-sm ml-2"
-                   th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
-                   th:href="@{/equipos/{id}/capacidad(id=${equipo.id})}">
-                    Editar capacidad
-                </a>
             </p>
         </div>
     </div>
@@ -72,6 +67,11 @@
             </table>
 
             <div th:if="${esMiembro}" class="mt-4 mb-4">
+                <h3>Invitar usuario</h3>
+                <form class="form-inline mb-4" method="post" th:action="@{/equipos/{id}/invitar(id=${equipo.id})}">
+                    <input type="email" class="form-control mr-2" name="email" placeholder="Email del usuario a invitar" required />
+                    <button type="submit" class="btn btn-outline-primary">Invitar</button>
+                </form>
                 <h3>Tareas del equipo</h3>
 
                 <form class="form-inline mb-3" method="post"
