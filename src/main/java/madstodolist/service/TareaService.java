@@ -363,6 +363,11 @@ public class TareaService {
     @Transactional
     public void posponerTarea(Long usuarioId, Long tareaId, LocalDate fechaProgramada) {
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
+
+        if (fechaProgramada.isBefore(LocalDate.now(clock))) {
+            throw new TareaServiceException("No se puede posponer a una fecha pasada");
+        }
+
         tarea.setFechaMiDia(fechaProgramada);
         tareaRepository.save(tarea);
     }

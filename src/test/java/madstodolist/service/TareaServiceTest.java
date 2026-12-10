@@ -28,6 +28,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 // Hemos eliminado todos los @Transactional de los tests
@@ -1267,6 +1268,23 @@ public class TareaServiceTest {
         //THEN
         assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId).containsExactly(tarea.getId());
         assertThat(tareaService.totalPrevistoMiDia(usuarioId)).isEqualTo(45);
+    }
+
+    @Test
+    public void posponerTareaRechazaAyerYConservaFechas() {
+
+        //GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea", HOY.plusDays(7), null);
+        LocalDate fechaElegida = HOY.plusDays(3);
+        tareaService.posponerTarea(usuarioId, tarea.getId(), fechaElegida);
+
+        //WHEN - THEN
+        TareaServiceException exception = assertThrows(TareaServiceException.class, () -> tareaService.posponerTarea(usuarioId, tarea.getId(), HOY.minusDays(1)));
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getFechaMiDia()).isEqualTo(fechaElegida);
+        assertThat(tareaBD.getFechaLimite()).isEqualTo(HOY.plusDays(7));
+        assertThat(exception.getMessage()).isEqualTo("No se puede posponer a una fecha pasada");
     }
 
 }
