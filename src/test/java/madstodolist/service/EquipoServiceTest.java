@@ -938,4 +938,43 @@ public class EquipoServiceTest {
                                 .isInstanceOf(EquipoServiceException.class)
                                 .hasMessageContaining("destinatario");
         }
+
+        @Test
+        public void aceptarInvitacionEnEquipoLlenoLanzaExcepcionYNoUneAlUsuario() {
+                // GIVEN: un equipo de capacidad 2 con 1 miembro e invitación enviada, que luego
+                // se llena
+                UsuarioData u1 = new UsuarioData();
+                u1.setEmail("u1-lleno@ua");
+                u1.setPassword("123");
+                u1 = usuarioService.registrar(u1);
+
+                UsuarioData u2 = new UsuarioData();
+                u2.setEmail("u2-lleno@ua");
+                u2.setPassword("123");
+                u2 = usuarioService.registrar(u2);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("inv-lleno@ua");
+                invitado.setPassword("123");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipo = equipoService.crearEquipo("Equipo Lleno", null, u1.getId(), 2);
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), u1.getId());
+
+                InvitacionEquipoData invitacion = equipoService.invitarUsuarioAEquipo(
+                                equipo.getId(), u1.getId(), "inv-lleno@ua");
+
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), u2.getId());
+
+                Long invitacionId = invitacion.getId();
+                Long invitadoId = invitado.getId();
+
+                // WHEN / THEN: al aceptar con el equipo lleno lanza excepción y sigue fuera
+                assertThatThrownBy(() -> equipoService.aceptarInvitacion(invitacionId, invitadoId))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("lleno");
+                assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                                .extracting(UsuarioData::getId)
+                                .doesNotContain(invitadoId);
+        }
 }

@@ -439,6 +439,10 @@ public class EquipoService {
         Usuario destinatario = invitacion.getDestinatario();
 
         if (!equipo.getUsuarios().contains(destinatario)) {
+            if (equipo.getCapacidadMaxima() != null
+                    && equipo.getUsuarios().size() >= equipo.getCapacidadMaxima()) {
+                throw new EquipoServiceException("El equipo ya está lleno");
+            }
             equipo.addUsuario(destinatario);
         }
 
