@@ -1454,6 +1454,35 @@ public class TareaServiceTest {
                 .isInstanceOf(TareaServiceException.class);
     }
 
+    @Test
+    public void reasignarUnaTareaLaQuitaDeMiDiaDelAnteriorAsignado() {
+        // GIVEN: una tarea asignada a Luis y añadida a su Mi día
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        tareaService.asignarTarea(ids.get("equipoId"), ids.get("tareaId"), anaId, luisId);
+        tareaService.añadirAMiDia(luisId, ids.get("tareaId"));
 
+        // WHEN: Ana se la reasigna a ella misma
+        tareaService.asignarTarea(ids.get("equipoId"), ids.get("tareaId"), anaId, anaId);
+
+        // THEN: no queda en el Mi día de nadie
+        assertThat(tareaService.tareasMiDia(luisId)).isEmpty();
+        assertThat(tareaService.tareasMiDia(anaId)).isEmpty();
+    }
+
+    @Test
+    public void abandonarEquipoQuitaLaTareaAsignadaDeMiDia() {
+        // GIVEN: una tarea asignada a Luis y añadida a su Mi día
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        tareaService.asignarTarea(ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), ids.get("luisId"));
+        tareaService.añadirAMiDia(ids.get("luisId"), ids.get("tareaId"));
+
+        // WHEN: Luis abandona el equipo
+        equipoService.eliminarUsuarioDeEquipo(ids.get("equipoId"), ids.get("luisId"));
+
+        // THEN: la tarea ya no está en ningún Mi día
+        assertThat(tareaService.findById(ids.get("tareaId")).getFechaMiDia()).isNull();
+    }
 
 }
