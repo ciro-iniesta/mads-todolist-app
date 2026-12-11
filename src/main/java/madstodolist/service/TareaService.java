@@ -364,6 +364,10 @@ public class TareaService {
     public void posponerTarea(Long usuarioId, Long tareaId, LocalDate fechaProgramada) {
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 
+        if (tarea.isCompletada()) {
+            throw new TareaServiceException("No se puede posponer una tarea completada");
+        }
+
         if (fechaProgramada == null) {
             throw new TareaServiceException("La fecha programada no puede ser nula");
         }

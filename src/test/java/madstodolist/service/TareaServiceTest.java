@@ -1318,4 +1318,56 @@ public class TareaServiceTest {
         assertThat(guardada.getFechaLimite()).isEqualTo(plazo);
     }
 
+    @Test
+    public void posponerTareaRechazaCompletadaYConservaFechas() {
+        Long usuario = registrarUsuario("propietario@ua");
+        LocalDate plazo = HOY.plusDays(5);
+        Long tarea = tareaService.nuevaTareaUsuario(usuario, "Entregar práctica", plazo, null).getId();
+        tareaService.añadirAMiDia(usuario, tarea);
+        tareaService.completaTarea(usuario, tarea);
+
+        assertThrows(TareaServiceException.class, () -> tareaService.posponerTarea(usuario, tarea));
+
+        TareaData guardada = tareaService.findById(tarea);
+        assertThat(guardada.getFechaMiDia()).isEqualTo(HOY);
+        assertThat(guardada.getFechaLimite()).isEqualTo(plazo);
+        assertThat(guardada.getEstado()).isEqualTo(EstadoTarea.HECHA);
+    }
+
+    @Test
+    public void posponerTareaAjenaConservaSuProgramacion() {
+        Long propietario = registrarUsuario("propietario@ua");
+        Long otro = registrarOtroUsuario();
+        LocalDate plazo = HOY.plusDays(7);
+        Long tarea = tareaService.nuevaTareaUsuario(propietario, "Entregar práctica", plazo, null).getId();
+        tareaService.añadirAMiDia(propietario, tarea);
+
+        assertThrows(TareaServiceException.class, () -> tareaService.posponerTarea(otro, tarea, HOY.plusDays(3)));
+
+        TareaData guardada = tareaService.findById(tarea);
+        assertThat(guardada.getFechaMiDia()).isEqualTo(HOY);
+        assertThat(guardada.getFechaLimite()).isEqualTo(plazo);
+        assertThat(guardada.getEstado()).isEqualTo(EstadoTarea.PENDIENTE);
+    }
+
+    @Test
+    public void posponerTareaInexistenteLanzaExcepcion() {
+        Long usuario = registrarUsuario("propietario@ua");
+        assertThrows(TareaServiceException.class, () -> tareaService.posponerTarea(usuario, -1L));
+        assertThat(tareaRepository.findById(-1L)).isEmpty();
+    }
+
+    @Test
+    public void posponerTareaEnCursoConservaSuEstado() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuario = ids.get("usuarioId");
+        Long tarea = ids.get("tareaId");
+        tareaService.cambiarEstado(usuario, tarea, EstadoTarea.EN_CURSO);
+
+        tareaService.posponerTarea(usuario, tarea, HOY.plusDays(2));
+
+        TareaData guardada = tareaService.findById(tarea);
+        assertThat(guardada.getFechaMiDia()).isEqualTo(HOY.plusDays(2));
+        assertThat(guardada.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+    }
 }
