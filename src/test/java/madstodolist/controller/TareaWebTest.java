@@ -21,7 +21,8 @@ import org.springframework.mock.web.MockHttpSession;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
-import java.util.List;
+//import java.util.List;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -1018,7 +1019,7 @@ public class TareaWebTest {
                 when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
                 String accion = "/tareas/" + tarea + "/posponer/manana";
 
-                for (String origen : List.of("tareas", "mi-dia")) {
+                for (String origen : Arrays.asList("tareas", "mi-dia")) {
                         tareaService.añadirAMiDia(usuario, tarea);
                         String url = "/usuarios/" + usuario + "/" + origen;
                         String html = mockMvc.perform(get(url)).andExpect(status().isOk())
@@ -1044,8 +1045,10 @@ public class TareaWebTest {
                 when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
                 String accion = "/tareas/" + tarea + "/posponer/dia";
                 String origen = "/usuarios/" + usuario + "/mi-dia";
-                Map<String, String> errores = Map.of("", "Elige una fecha", "2026-02-30", "La fecha introducida no es válida",
-                                hoy.minusDays(1).toString(), "No se puede posponer a una fecha pasada");
+                Map<String, String> errores = new HashMap<>();
+                errores.put("", "Elige una fecha");
+                errores.put("2026-02-30", "La fecha introducida no es válida");
+                errores.put(hoy.minusDays(1).toString(), "No se puede posponer a una fecha pasada");
                 for (String fecha : errores.keySet()) {
                         mockMvc.perform(post(accion).param("origen", "mi-dia").param("fecha", fecha))
                                         .andExpect(redirectedUrl(origen))
@@ -1109,7 +1112,7 @@ public class TareaWebTest {
                 tareaService.añadirAMiDia(usuario, hecha);
                 tareaService.completaTarea(usuario, hecha);
                 when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
-                for (String origen : List.of("tareas", "mi-dia")) {
+                for (String origen : Arrays.asList("tareas", "mi-dia")) {
                         String html = mockMvc.perform(get("/usuarios/" + usuario + "/" + origen))
                                         .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
                         assertThat(filaConTitulo(html, "Lavar coche")).contains("/tareas/" + pendiente + "/posponer/dia",
@@ -1117,7 +1120,7 @@ public class TareaWebTest {
                         assertThat(filaConTitulo(html, "Ya entregada")).doesNotContain("/posponer/")
                                         .contains("/tareas/" + hecha + "/plazo?origen=" + origen);
                 }
-                for (String accion : List.of("posponer/manana", "posponer/dia")) {
+                for (String accion : Arrays.asList("posponer/manana", "posponer/dia")) {
                         mockMvc.perform(post("/tareas/" + hecha + "/" + accion).param("fecha", LocalDate.now(clock).plusDays(2).toString()))
                                         .andExpect(flash().attribute("mensaje", "No se puede posponer una tarea completada"));
                         assertThat(tareaService.findById(hecha).getFechaMiDia()).isEqualTo(LocalDate.now(clock));
@@ -1133,7 +1136,7 @@ public class TareaWebTest {
                 otro.setEmail("otra-persona@ua");
                 otro.setPassword("123");
                 Long ajeno = usuarioService.registrar(otro).getId();
-                for (String accion : List.of("posponer/manana", "posponer/dia", "plazo")) {
+                for (String accion : Arrays.asList("posponer/manana", "posponer/dia", "plazo")) {
                         String ruta = "/tareas/{id}/" + accion;
                         when(managerUserSession.usuarioLogeado()).thenReturn(null);
                         mockMvc.perform(post(ruta, tarea)).andExpect(status().isUnauthorized());
