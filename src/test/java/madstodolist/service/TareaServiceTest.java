@@ -1386,4 +1386,25 @@ public class TareaServiceTest {
         assertThat(tareaService.allTareasUsuario(anaId)).isEmpty();
     }
 
+    @Test
+    public void tareasDelMesIncluyeLasAsignadasYNoLasDeEquipoSinAsignar() {
+        // GIVEN: dos tareas de equipo con fecha límite, una asignada a Luis
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        Long sinAsignarId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Sin asignar").getId();
+        LocalDate fecha = LocalDate.of(2026, 12, 20);
+        tareaService.modificaTarea(ids.get("tareaId"), "Preparar la demo", fecha, Prioridad.MEDIA);
+        tareaService.modificaTarea(sinAsignarId, "Sin asignar", fecha, Prioridad.MEDIA);
+        tareaService.asignarTarea(equipoId, ids.get("tareaId"), anaId, luisId);
+
+        // WHEN / THEN: solo Luis la ve en su calendario de diciembre
+        YearMonth mes = YearMonth.of(2026, 12);
+        assertThat(tareaService.tareasDelMes(luisId, mes))
+                .extracting(TareaData::getId)
+                .containsExactly(ids.get("tareaId"));
+        assertThat(tareaService.tareasDelMes(anaId, mes)).isEmpty();
+    }
+
 }
