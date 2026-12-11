@@ -1,0 +1,63 @@
+package madstodolist.service;
+
+import madstodolist.dto.Sugerencia;
+import madstodolist.dto.TareaData;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+// 024 · ¿Qué hago ahora? Heurística explicable (sin IA): cada tarea pendiente
+// recibe puntos por cada regla y se sugieren de más a menos puntos.
+@Service
+public class SugerenciaService {
+
+    // Niveles de urgencia según la fecha límite. Van de 100 en 100 para que la fecha
+    // pese siempre más que la prioridad, que suma como mucho 30 (COS 2).
+    enum Urgencia {
+        VENCIDA(500), HOY(400), MANANA(300), PROXIMOS_7_DIAS(200), MAS_ADELANTE(100), SIN_FECHA(0);
+
+        private final int puntos;
+
+        Urgencia(int puntos) {
+            this.puntos = puntos;
+        }
+
+        int getPuntos() {
+            return puntos;
+        }
+
+        static Urgencia de(LocalDate fechaLimite, LocalDate hoy) {
+            if (fechaLimite == null) {
+                return SIN_FECHA;
+            }
+            long dias = ChronoUnit.DAYS.between(hoy, fechaLimite);
+            if (dias < 0) return VENCIDA;
+            if (dias == 0) return HOY;
+            if (dias == 1) return MANANA;
+            if (dias <= 7) return PROXIMOS_7_DIAS;
+            return MAS_ADELANTE;
+        }
+    }
+
+    private static final Comparator<Sugerencia> ORDEN =
+            Comparator.comparingInt(Sugerencia::getPuntos).reversed();
+
+    // Pura: no lee la base de datos ni el reloj (recibe "hoy").
+    // Por eso sus reglas se prueban con tests unitarios.
+    public List<Sugerencia> clasificar(List<TareaData> tareas, LocalDate hoy) {
+        return tareas.stream()
+                .filter(tarea -> !tarea.isCompletada())
+                .map(tarea -> puntuar(tarea, hoy))
+                .sorted(ORDEN)
+                .collect(Collectors.toList());
+    }
+
+    private Sugerencia puntuar(TareaData tarea, LocalDate hoy) {
+        int urgencia = Urgencia.de(tarea.getFechaLimite(), hoy).getPuntos();
+        return new Sugerencia(tarea, urgencia, 0, 0);
+    }
+}
