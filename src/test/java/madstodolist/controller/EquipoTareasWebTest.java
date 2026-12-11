@@ -360,6 +360,15 @@ public class EquipoTareasWebTest {
                 .andExpect(redirectedUrl("/usuarios/" + luis.getId() + "/tareas"));
 
         assertThat(tareaService.findById(tareaId).isCompletada()).isFalse();
+
+        mockMvc.perform(post("/tareas/" + tareaId + "/posponer/manana").param("origen", "mi-dia"))
+                .andExpect(redirectedUrl("/usuarios/" + luis.getId() + "/mi-dia"));
+        assertThat(tareaService.tareasMiDia(luis.getId())).extracting(TareaData::getId).doesNotContain(tareaId);
+        mockMvc.perform(get("/usuarios/" + luis.getId() + "/tareas"))
+                .andExpect(content().string(containsString("Programada para mañana")))
+                .andExpect(content().string(not(containsString("/tareas/" + tareaId + "/plazo"))));
+        mockMvc.perform(post("/tareas/" + tareaId + "/plazo").param("confirmar", "si").param("fecha", "2030-01-01"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

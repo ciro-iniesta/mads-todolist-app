@@ -180,9 +180,21 @@ tiene prioridad alta y te llevará unos 25 min».
 
 **Técnica.** …
 
-### 027 · Posponer tarea _(pendiente)_
+### 027 · Posponer tarea
 
-**Para el usuario.** …
+**Para el usuario.** Desde el listado o MiDía puedes posponer una tarea pendiente
+o en curso a mañana o elegir una fecha a partir de hoy. El aviso confirma el título
+y la fecha guardada, que también aparece bajo el título en Mis tareas al recargar.
+Si se rechaza la programación, ambas vistas muestran el motivo en rojo.
+Para cambiar el vencimiento,
+abre «Mover fecha límite» en la fila de la tarea, revisa el plazo actual, introduce
+la fecha nueva y confirma. «Cancelar» vuelve a la vista de origen y conserva el plazo.
+
+**Web (#56).** Los formularios de programación envían por POST el ID de la fila.
+El controlador comprueba la sesión y el propietario, comunica los errores de fecha
+y limita el retorno al listado o a MiDía. La pantalla de vencimiento se abre con GET
+y solo guarda mediante un POST confirmado. Las pruebas MockMvc cubren los formularios,
+los permisos, las redirecciones y los datos persistidos.
 
 **Técnica (servicio, #54).** `TareaService.posponerTarea` guarda la fecha elegida en `fechaMiDia`. Admite
 desde hoy en adelante para tareas propias pendientes o en curso. La sobrecarga

@@ -8,7 +8,8 @@
         <!-- 024 · ¿Qué hago ahora? -->
     <a class="btn-que-hago mb-3" th:href="@{/usuarios/{id}/que-hago-ahora(id=${usuario.id})}">✨ ¿Qué hago ahora?</a>
     <p th:text="|Total previsto: ${horasPrevistas} h ${minutosPrevistos} min|"></p>
-    <p class="alert alert-success" role="status" th:if="${!#strings.isEmpty(mensaje)}"
+    <p class="alert" th:classappend="${errorProgramacion == true} ? 'alert-danger' : 'alert-success'"
+       th:attr="role=${errorProgramacion == true ? 'alert' : 'status'}" th:if="${!#strings.isEmpty(mensaje)}"
        th:text="${mensaje}"></p>
     <p class="alert alert-info" th:if="${#lists.isEmpty(tareasMiDia)}">
         No tienes tareas seleccionadas para hoy. Vuelve a mis tareas y pulsa «Añadir a MiDia» para elegir una.
@@ -34,6 +35,13 @@
             </td>
             <td th:text="${tarea.completada} ? 'Completada' : 'Pendiente'"></td>
             <td>
+                <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='mi-dia')}">Mover fecha límite</a>
+                <form method="post" class="d-inline" th:unless="${tarea.completada}"
+                      th:action="@{/tareas/{id}/posponer/manana(id=${tarea.id})}">
+                    <input type="hidden" name="origen" value="mi-dia">
+                    <button class="btn btn-secondary btn-xs" type="submit">Posponer → Mañana</button>
+                </form>
+                <div th:replace="fragments :: elegirDia(${tarea}, 'mi-dia')"></div>
                 <form method="post" class="d-inline" th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
                     <button class="btn btn-danger btn-xs" type="submit">Quitar de MiDia</button>
                 </form>

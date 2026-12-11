@@ -77,6 +77,7 @@
                             <span class="badge badge-info ml-1"
                                   th:if="${tarea.equipoNombre != null}"
                                   th:text="${tarea.equipoNombre}">Equipo</span>
+                            <small th:replace="fragments :: fechaProgramada"></small>
                             <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
                                    th:text="|${tarea.tiempoEstimado} min|"></small>
 
@@ -126,6 +127,7 @@
                                     th:if="${tarea.equipoId == null}"
                                     onmouseover="" style="cursor: pointer;"
                                     th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                            <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
                             <form method="post" class="d-inline"
                                   th:if="${tarea.fechaMiDia != hoy}"
                                   th:action="@{/tareas/{id}/mi-dia/añadir(id=${tarea.id})}">
@@ -136,6 +138,12 @@
                                   th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
                                 <button class="btn btn-secondary btn-xs" type="submit">Quitar</button>
                             </form>
+                            <form method="post" class="d-inline"
+                                  th:action="@{/tareas/{id}/posponer/manana(id=${tarea.id})}">
+                                <input type="hidden" name="origen" value="tareas">
+                                <button class="btn btn-secondary btn-xs" type="submit">Posponer → Mañana</button>
+                            </form>
+                            <div th:replace="fragments :: elegirDia(${tarea}, 'tareas')"></div>
                             <form method="post" th:action="@{/tareas/{id}/completar(id=${tarea.id})}"
                                   class="d-inline">
                                 <button class="btn btn-success btn-xs" type="submit">Completar</button>
@@ -166,6 +174,7 @@
                             <span class="badge badge-info ml-1"
                                   th:if="${tarea.equipoNombre != null}"
                                   th:text="${tarea.equipoNombre}">Equipo</span>
+                            <small th:replace="fragments :: fechaProgramada"></small>
                             <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
                                    th:text="|${tarea.tiempoEstimado} min|"></small>
 
@@ -215,6 +224,7 @@
                                     th:if="${tarea.equipoId == null}"
                                     onmouseover="" style="cursor: pointer;"
                                     th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                            <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
                             <form method="post" class="d-inline"
                                   th:if="${tarea.fechaMiDia == hoy}"
                                   th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
@@ -235,7 +245,7 @@
     </div>
     <div class="row mt-2">
         <div class="col">
-            <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
+            <div class="alert alert-dismissible fade show" th:classappend="${errorProgramacion == true} ? 'alert-danger' : 'alert-success'" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
                 <span th:text="${mensaje}"></span>
                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">&times;</span>

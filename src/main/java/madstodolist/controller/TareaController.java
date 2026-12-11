@@ -24,6 +24,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.time.format.DateTimeFormatter;
 
 @Controller
 public class TareaController {
@@ -218,6 +220,98 @@ public class TareaController {
         return "miDia";
     }
 
+    @PostMapping("/tareas/{id}/posponer/manana")
+    public String posponerAMañana(@PathVariable("id") Long tareaId,
+                                  @RequestParam(defaultValue = "tareas") String origen,
+                                  RedirectAttributes flash) {
+        Long usuarioId = comprobarPropietarioOAsignado(buscarTarea(tareaId));
+        try {
+            tareaService.posponerTarea(usuarioId, tareaId);
+            confirmarProgramacion(tareaId, flash);
+        } catch (TareaServiceException exception) {
+            flash.addFlashAttribute("mensaje", exception.getMessage());
+            flash.addFlashAttribute("errorProgramacion", true);
+        }
+        return volverAlOrigen(usuarioId, origen);
+    }
+
+    private void confirmarProgramacion(Long tareaId, RedirectAttributes flash) {
+        TareaData guardada = tareaService.findById(tareaId);
+        String fecha = guardada.getFechaMiDia().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        flash.addFlashAttribute("mensaje", "«" + guardada.getTitulo() + "» se ha programado para el " + fecha);
+    }
+
+    private TareaData buscarTarea(Long tareaId) {
+        TareaData tarea = tareaService.findById(tareaId);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        return tarea;
+    }
+
+    private String volverAlOrigen(Long usuarioId, String origen) {
+        return "redirect:/usuarios/" + usuarioId + ("mi-dia".equals(origen) ? "/mi-dia" : "/tareas");
+    }
+
+    @PostMapping("/tareas/{id}/posponer/dia")
+    public String elegirDia(@PathVariable("id") Long tareaId,
+                            @RequestParam(defaultValue = "") String fecha,
+                            @RequestParam(defaultValue = "tareas") String origen,
+                            RedirectAttributes flash) {
+        Long usuarioId = comprobarPropietarioOAsignado(buscarTarea(tareaId));
+        try {
+            tareaService.posponerTarea(usuarioId, tareaId, leerFecha(fecha));
+            confirmarProgramacion(tareaId, flash);
+        } catch (TareaServiceException exception) {
+            flash.addFlashAttribute("mensaje", exception.getMessage());
+            flash.addFlashAttribute("errorProgramacion", true);
+        }
+        return volverAlOrigen(usuarioId, origen);
+    }
+
+    private LocalDate leerFecha(String fecha) {
+        if (fecha.trim().isEmpty()) {
+            throw new TareaServiceException("Elige una fecha");
+        }
+        try {
+            return LocalDate.parse(fecha);
+        } catch (DateTimeParseException exception) {
+            throw new TareaServiceException("La fecha introducida no es válida");
+        }
+    }
+
+    @GetMapping("/tareas/{id}/plazo")
+    public String formularioPlazo(@PathVariable("id") Long tareaId,
+                                  @RequestParam(defaultValue = "tareas") String origen, Model model) {
+        TareaData tarea = buscarTarea(tareaId);
+        comprobarTareaPersonalEditable(tarea);
+        model.addAttribute("tarea", tarea);
+        model.addAttribute("usuario", usuarioService.findById(tarea.getUsuarioId()));
+        model.addAttribute("origen", "mi-dia".equals(origen) ? "mi-dia" : "tareas");
+        return "moverPlazo";
+    }
+
+    @PostMapping("/tareas/{id}/plazo")
+    public String confirmarPlazo(@PathVariable("id") Long tareaId,
+                                 @RequestParam(defaultValue = "") String fecha,
+                                 @RequestParam(defaultValue = "") String confirmar,
+                                 @RequestParam(defaultValue = "tareas") String origen,
+                                 RedirectAttributes flash) {
+        TareaData tarea = buscarTarea(tareaId);
+        comprobarTareaPersonalEditable(tarea);
+        Long usuarioId = tarea.getUsuarioId();
+        if ("si".equals(confirmar)) {
+            try {
+                tareaService.moverFechaLimite(usuarioId, tareaId, leerFecha(fecha));
+                flash.addFlashAttribute("mensaje", "Fecha límite actualizada");
+            } catch (TareaServiceException exception) {
+                flash.addFlashAttribute("mensaje", exception.getMessage());
+            }
+        } else {
+            flash.addFlashAttribute("mensaje", "El plazo se ha conservado");
+        }
+        return volverAlOrigen(usuarioId, origen);
+    }
     @PostMapping("/tareas/{id}/mi-dia/añadir")
     public String añadirAMiDia(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);

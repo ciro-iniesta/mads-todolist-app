@@ -154,4 +154,17 @@
     <span class="cal-tarea__titulo" th:text="${tarea.titulo}">Entregar práctica 5</span>
 </a>
 
+<small th:fragment="fechaProgramada" th:if="${tarea.fechaMiDia != null}" class="d-block text-muted"
+       th:with="prefijo=${tarea.fechaMiDia.equals(hoy) ? 'Programada para hoy · ' :
+                            (tarea.fechaMiDia.equals(hoy.plusDays(1)) ? 'Programada para mañana · ' : 'Programada para el ')}"
+       th:text="${prefijo + #temporals.format(tarea.fechaMiDia, 'dd/MM/yyyy')}"></small>
+
+<details th:fragment="elegirDia(tarea, origen)" th:unless="${tarea.completada}">
+    <summary>Posponer → Elegir día</summary>
+    <form method="post" th:action="@{/tareas/{id}/posponer/dia(id=${tarea.id})}">
+        <input type="hidden" name="origen" th:value="${origen}">
+        <label>Día programado <input type="date" name="fecha" required></label>
+        <button type="submit" class="btn btn-primary btn-sm">Posponer</button>
+    </form>
+</details>
 </html>
