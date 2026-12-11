@@ -498,6 +498,33 @@ public class EquipoController {
         return "redirect:/equipos/" + equipoId + "/usuarios";
     }
 
+    @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/asignar")
+    public String asignarTareaEquipo(@PathVariable Long equipoId,
+                                     @PathVariable Long tareaId,
+                                     @RequestParam(value = "asignadoId", required = false) Long asignadoId,
+                                     RedirectAttributes redirectAttributes) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null || usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        exigirMiembro(equipoId, idUsuario);
+
+        TareaData existente = tareaService.findById(tareaId);
+        if (existente == null || existente.getEquipoId() == null || !existente.getEquipoId().equals(equipoId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Tarea no encontrada");
+        }
+
+        try {
+            tareaService.asignarTarea(equipoId, tareaId, idUsuario, asignadoId);
+            redirectAttributes.addFlashAttribute("mensaje", "Asignación actualizada correctamente");
+        } catch (TareaServiceException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        }
+
+        return "redirect:/equipos/" + equipoId + "/usuarios";
+    }
+
     @GetMapping("/equipos/{id}/capacidad")
     public String formularioCapacidadEquipo(@PathVariable("id") Long id,
             Model model) {

@@ -92,6 +92,7 @@
                         <th>Fecha límite</th>
                         <th>Prioridad</th>
                         <th>Creada por</th>
+                        <th>Asignada a</th>
                         <th>Acciones</th>
                     </tr>
                     </thead>
@@ -104,6 +105,26 @@
                         <td th:text="${#strings.isEmpty(tarea.usuarioNombre)
                             ? 'Sin nombre indicado'
                             : tarea.usuarioNombre}"></td>
+                        <td>
+                            <span class="mr-2"
+                                  th:text="${tarea.asignadoId == null} ? 'Sin asignar' : (${!#strings.isEmpty(tarea.asignadoNombre)} ? ${tarea.asignadoNombre} : 'Asignada')">
+                                Sin asignar
+                            </span>
+                            <form th:action="@{/equipos/{equipoId}/tareas/{tareaId}/asignar(equipoId=${equipo.id},tareaId=${tarea.id})}"
+                                  method="post" class="d-inline">
+                                <select name="asignadoId"
+                                        class="form-control form-control-sm d-inline w-auto"
+                                        aria-label="Asignar responsable"
+                                        onchange="this.form.submit()">
+                                    <option value="" th:selected="${tarea.asignadoId == null}">Sin asignar</option>
+                                    <option th:each="miembro : ${miembros}"
+                                            th:value="${miembro.id}"
+                                            th:text="${!#strings.isEmpty(miembro.nombre) ? miembro.nombre : miembro.email}"
+                                            th:selected="${tarea.asignadoId != null && tarea.asignadoId == miembro.id}">
+                                    </option>
+                                </select>
+                            </form>
+                        </td>
                         <td>
                             <a class="btn btn-sm btn-outline-primary"
                                th:href="@{/equipos/{equipoId}/tareas/{tareaId}/editar(equipoId=${equipo.id},tareaId=${tarea.id})}">

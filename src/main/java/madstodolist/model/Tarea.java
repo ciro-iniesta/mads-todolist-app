@@ -33,6 +33,13 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
 
+    // Miembro responsable de la tarea de equipo. null = sin asignar.
+    @ManyToOne
+    @JoinColumn(name = "asignado_id")
+    private Usuario asignado;
+
+
+
     // 025 · Estado del tablero Kanban. Sustituye al antiguo boolean "completada":
     // isCompletada() y setCompletada() se mantienen y se calculan a partir del estado,
     // así el código existente (completar, reabrir, Mi día...) sigue funcionando igual.
@@ -118,6 +125,10 @@ public class Tarea implements Serializable {
     public void setEquipo(Equipo equipo) {
         this.equipo = equipo;
     }
+
+    public Usuario getAsignado() { return asignado; }
+
+    public void setAsignado(Usuario asignado) { this.asignado = asignado; }
 
     public EstadoTarea getEstado(){
         return estado;

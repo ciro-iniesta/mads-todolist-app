@@ -3,6 +3,8 @@ package madstodolist.service;
 import madstodolist.dto.EquipoData;
 import madstodolist.model.Equipo;
 import madstodolist.repository.EquipoRepository;
+import madstodolist.repository.TareaRepository;
+import madstodolist.model.Tarea;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +36,9 @@ public class EquipoService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private TareaRepository tareaRepository;
 
     @Autowired
     private InvitacionEquipoRepository invitacionEquipoRepository;
@@ -203,6 +208,12 @@ public class EquipoService {
             throw new EquipoServiceException(
                     "El usuario con id " + usuarioId
                             + " no pertenece al equipo con id " + equipoId);
+        }
+
+        // Sus tareas asignadas en este equipo quedan sin responsable.
+        for (Tarea tarea : tareaRepository.findByEquipoIdAndAsignadoId(equipoId, usuarioId)) {
+            tarea.setAsignado(null);
+            tarea.setFechaMiDia(null);
         }
 
         equipo.removeUsuario(usuario);

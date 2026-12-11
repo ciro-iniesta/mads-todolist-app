@@ -100,6 +100,22 @@ public class TareaServiceTest {
         return usuarioService.registrar(usuario).getId();
     }
 
+    private Map<String, Long> equipoConDosMiembrosYTarea() {
+        Long anaId = registrarUsuario("ana@ua");
+        Long luisId = registrarUsuario("luis@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar la demo").getId();
+
+        Map<String, Long> ids = new HashMap<>();
+        ids.put("anaId", anaId);
+        ids.put("luisId", luisId);
+        ids.put("equipoId", equipoId);
+        ids.put("tareaId", tareaId);
+        return ids;
+    }
+
     @Test
     public void posponerTareaGuardaFechaProgramadaYConservaPlazo() {
         Long usuario = addUsuarioTareasBD().get("usuarioId");
@@ -1452,4 +1468,209 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaCompletada()).isEqualTo(HOY);
     }
 
+
+    @Test
+    public void asignarTareaDeEquipoAUnMiembro() {
+        // GIVEN: un equipo con dos miembros y una tarea de equipo sin asignar
+        Long anaId = registrarUsuario("ana@ua");
+        Long luisId = registrarUsuario("luis@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar la demo");
+
+        // WHEN: Ana asigna la tarea a Luis
+        TareaData asignada = tareaService.asignarTarea(equipoId, tarea.getId(), anaId, luisId);
+
+        // THEN: la tarea queda asignada a Luis y se conserva al recuperarla
+        assertThat(asignada.getAsignadoId()).isEqualTo(luisId);
+        assertThat(tareaService.findById(tarea.getId()).getAsignadoId()).isEqualTo(luisId);
+    }
+
+    @Test
+    public void asignarTareaRechazaSolicitanteQueNoEsMiembro() {
+        // GIVEN: un equipo con una tarea y un usuario ajeno al equipo
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long extranoId = registrarUsuario("extrano@ua");
+
+        // WHEN / THEN: el ajeno no puede asignarla y la tarea sigue sin asignar
+        assertThatThrownBy(() -> tareaService.asignarTarea(
+                ids.get("equipoId"), ids.get("tareaId"), extranoId, ids.get("luisId")))
+                .isInstanceOf(TareaServiceException.class);
+        assertThat(tareaService.findById(ids.get("tareaId")).getAsignadoId()).isNull();
+    }
+
+    @Test
+    public void asignarTareaRechazaAsignadoQueNoEsMiembro() {
+        // GIVEN: un equipo con una tarea y un usuario ajeno al equipo
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long extranoId = registrarUsuario("extrano@ua");
+
+        // WHEN / THEN: no se puede asignar a alguien que no es miembro
+        assertThatThrownBy(() -> tareaService.asignarTarea(
+                ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), extranoId))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void asignarTareaRechazaUnaTareaQueNoEsDelEquipo() {
+        // GIVEN: un equipo y una tarea personal de Ana
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long personalId = tareaService.nuevaTareaUsuario(ids.get("anaId"), "Tarea personal").getId();
+
+        // WHEN / THEN: una tarea personal no se puede asignar a través del equipo
+        assertThatThrownBy(() -> tareaService.asignarTarea(
+                ids.get("equipoId"), personalId, ids.get("anaId"), ids.get("luisId")))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void asignarSinResponsableQuitaLaAsignacion() {
+        // GIVEN: una tarea asignada a Luis
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        tareaService.asignarTarea(
+                ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), ids.get("luisId"));
+
+        // WHEN: se vuelve a asignar sin responsable (null)
+        tareaService.asignarTarea(
+                ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), null);
+
+        // THEN: la tarea queda sin asignar
+        assertThat(tareaService.findById(ids.get("tareaId")).getAsignadoId()).isNull();
+    }
+
+    @Test
+    public void abandonarEquipoDejaSinAsignarSusTareas() {
+        // GIVEN: una tarea de equipo asignada a Luis
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        tareaService.asignarTarea(
+                ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), ids.get("luisId"));
+
+        // WHEN: Luis abandona el equipo
+        equipoService.eliminarUsuarioDeEquipo(ids.get("equipoId"), ids.get("luisId"));
+
+        // THEN: la tarea sigue en el equipo pero sin asignar
+        TareaData tarea = tareaService.findById(ids.get("tareaId"));
+        assertThat(tarea).isNotNull();
+        assertThat(tarea.getAsignadoId()).isNull();
+    }
+
+    @Test
+    public void allTareasUsuarioIncluyeLasAsignadasYNoLasDeEquipoSinAsignar() {
+        // GIVEN: Ana crea dos tareas de equipo y asigna una a Luis; Luis tiene una personal
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();   // tarea creada por Ana
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        tareaService.nuevaTareaEquipo(equipoId, anaId, "Sin asignar");
+        Long personalId = tareaService.nuevaTareaUsuario(luisId, "Personal de Luis").getId();
+        tareaService.asignarTarea(equipoId, ids.get("tareaId"), anaId, luisId);
+
+        // WHEN / THEN: Luis ve la asignada y la suya; Ana no ve ninguna de equipo
+        assertThat(tareaService.allTareasUsuario(luisId))
+                .extracting(TareaData::getId)
+                .containsExactly(ids.get("tareaId"), personalId);
+        assertThat(tareaService.allTareasUsuario(anaId)).isEmpty();
+    }
+
+    @Test
+    public void tareasDelMesIncluyeLasAsignadasYNoLasDeEquipoSinAsignar() {
+        // GIVEN: dos tareas de equipo con fecha límite, una asignada a Luis
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        Long sinAsignarId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Sin asignar").getId();
+        LocalDate fecha = LocalDate.of(2026, 12, 20);
+        tareaService.modificaTarea(ids.get("tareaId"), "Preparar la demo", fecha, Prioridad.MEDIA);
+        tareaService.modificaTarea(sinAsignarId, "Sin asignar", fecha, Prioridad.MEDIA);
+        tareaService.asignarTarea(equipoId, ids.get("tareaId"), anaId, luisId);
+
+        // WHEN / THEN: solo Luis la ve en su calendario de diciembre
+        YearMonth mes = YearMonth.of(2026, 12);
+        assertThat(tareaService.tareasDelMes(luisId, mes))
+                .extracting(TareaData::getId)
+                .containsExactly(ids.get("tareaId"));
+        assertThat(tareaService.tareasDelMes(anaId, mes)).isEmpty();
+    }
+
+    @Test
+    public void asignadoAnadeLaTareaDeEquipoAMiDia() {
+        // GIVEN: una tarea de equipo asignada a Luis
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        tareaService.asignarTarea(ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), ids.get("luisId"));
+
+        // WHEN: Luis la añade a su Mi día
+        tareaService.añadirAMiDia(ids.get("luisId"), ids.get("tareaId"));
+
+        // THEN: aparece en su Mi día
+        assertThat(tareaService.tareasMiDia(ids.get("luisId")))
+                .extracting(TareaData::getId)
+                .containsExactly(ids.get("tareaId"));
+    }
+
+    @Test
+    public void asignadoCompletaDesdeElKanbanYQuedaComoQuienLaCompleta() {
+        // GIVEN: una tarea de equipo creada por Ana y asignada a Luis
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        tareaService.asignarTarea(ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), ids.get("luisId"));
+
+        // WHEN: Luis la mueve a Hecha
+        tareaService.cambiarEstado(ids.get("luisId"), ids.get("tareaId"), EstadoTarea.HECHA);
+
+        // THEN: queda hecha y consta Luis (no el creador) como quien la completó
+        Tarea tarea = tareaRepository.findById(ids.get("tareaId")).orElse(null);
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.HECHA);
+        assertThat(tarea.getCompletadaPor().getId()).isEqualTo(ids.get("luisId"));
+    }
+
+    @Test
+    public void soloElAsignadoPuedeUsarLaTareaDeEquipoEnSusVistas() {
+        // GIVEN: una tarea de equipo creada por Ana y sin asignar
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long anaId = ids.get("anaId");
+        Long tareaId = ids.get("tareaId");
+
+        // WHEN / THEN: sin asignar, ni siquiera su creadora puede usarla en sus vistas
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(anaId, tareaId))
+                .isInstanceOf(TareaServiceException.class);
+
+        // y asignada a Luis, tampoco Ana
+        tareaService.asignarTarea(ids.get("equipoId"), tareaId, anaId, ids.get("luisId"));
+        assertThatThrownBy(() -> tareaService.cambiarEstado(anaId, tareaId, EstadoTarea.EN_CURSO))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void reasignarUnaTareaLaQuitaDeMiDiaDelAnteriorAsignado() {
+        // GIVEN: una tarea asignada a Luis y añadida a su Mi día
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        tareaService.asignarTarea(ids.get("equipoId"), ids.get("tareaId"), anaId, luisId);
+        tareaService.añadirAMiDia(luisId, ids.get("tareaId"));
+
+        // WHEN: Ana se la reasigna a ella misma
+        tareaService.asignarTarea(ids.get("equipoId"), ids.get("tareaId"), anaId, anaId);
+
+        // THEN: no queda en el Mi día de nadie
+        assertThat(tareaService.tareasMiDia(luisId)).isEmpty();
+        assertThat(tareaService.tareasMiDia(anaId)).isEmpty();
+    }
+
+    @Test
+    public void abandonarEquipoQuitaLaTareaAsignadaDeMiDia() {
+        // GIVEN: una tarea asignada a Luis y añadida a su Mi día
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        tareaService.asignarTarea(ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), ids.get("luisId"));
+        tareaService.añadirAMiDia(ids.get("luisId"), ids.get("tareaId"));
+
+        // WHEN: Luis abandona el equipo
+        equipoService.eliminarUsuarioDeEquipo(ids.get("equipoId"), ids.get("luisId"));
+
+        // THEN: la tarea ya no está en ningún Mi día
+        assertThat(tareaService.findById(ids.get("tareaId")).getFechaMiDia()).isNull();
+    }
+
 }
+
