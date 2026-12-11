@@ -5,7 +5,9 @@ import madstodolist.dto.TareaData;
 import madstodolist.model.Prioridad;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
@@ -18,6 +20,14 @@ import java.util.ArrayList;
 // recibe puntos por cada regla y se sugieren de más a menos puntos.
 @Service
 public class SugerenciaService {
+
+    // Inyectados por Spring. En los tests unitarios (new SugerenciaService()) quedan a null,
+    // y no pasa nada porque clasificar() no los usa.
+    @Autowired
+    private TareaService tareaService;
+
+    @Autowired
+    private Clock clock;
 
     // Niveles de urgencia según la fecha límite. Van de 100 en 100 para que la fecha
     // pese siempre más que la prioridad, que suma como mucho 30 (COS 2).
@@ -63,6 +73,11 @@ public class SugerenciaService {
                             Comparator.nullsLast(Comparator.<Integer>naturalOrder()))
                     .thenComparing((Sugerencia s) -> s.getTarea().getId());
     
+    // Lo que usa la página: mis tareas personales (allTareasUsuario ya excluye las de
+    // equipo y las de otros usuarios) clasificadas con la fecha de hoy según el Clock.
+    public List<Sugerencia> sugerencias(Long usuarioId) {
+        return clasificar(tareaService.allTareasUsuario(usuarioId), LocalDate.now(clock));
+    }
 
     // Pura: no lee la base de datos ni el reloj (recibe "hoy").
     // Por eso sus reglas se prueban con tests unitarios.
