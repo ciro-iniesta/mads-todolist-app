@@ -184,7 +184,16 @@ tiene prioridad alta y te llevará unos 25 min».
 
 **Para el usuario.** …
 
-**Técnica.** …
+**Técnica (servicio, #54).** `TareaService.posponerTarea` guarda la fecha elegida en `fechaMiDia`. Admite
+desde hoy en adelante para tareas propias pendientes o en curso. La sobrecarga
+sin fecha usa el `Clock` del servicio para calcular mañana. Al cambiar el día,
+la consulta de MiDía incluye las tareas programadas para esa fecha y suma sus
+minutos estimados.
+
+`TareaService.moverFechaLimite` permite al propietario cambiar únicamente el
+vencimiento, incluso a una fecha pasada. La programación, el estado y la
+estimación se conservan. Ambas operaciones usan columnas existentes y los
+datos anteriores son compatibles sin migración.
 
 ### 028 · Reordenación manual de Mi día _(pendiente)_
 
