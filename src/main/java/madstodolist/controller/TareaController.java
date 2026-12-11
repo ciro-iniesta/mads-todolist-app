@@ -251,7 +251,7 @@ public class TareaController {
     }
 
     private LocalDate leerFecha(String fecha) {
-        if (fecha.isBlank()) {
+        if (fecha.trim().isEmpty()) {
             throw new TareaServiceException("Elige una fecha");
         }
         try {
