@@ -669,8 +669,7 @@ public class TareaWebTest {
 
                 // THEN
                 Matcher fila = Pattern.compile(
-                                "<tr>\\s*<td>.*?/tareas/" + tareaId
-                                                + "/mi-dia/quitar.*?</tr>",
+                                "<tr data-id=\"" + tareaId + "\"[^>]*>.*?</tr>",
                                 Pattern.DOTALL).matcher(html);
                 assertThat(fila.find()).as("Fila de MiDia de la tarea %s", tareaId).isTrue();
                 assertThat(fila.group()).containsPattern(
@@ -987,6 +986,20 @@ public class TareaWebTest {
         }
 
         @Test
+        public void miDiaConUnaTareaDesactivaLosDosMovimientos() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuario = ids.get("usuarioId");
+                tareaService.añadirAMiDia(usuario, ids.get("tareaId"));
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                String html = mockMvc.perform(get("/usuarios/{id}/mi-dia", usuario))
+                        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                assertThat(html).contains("/tareas/" + ids.get("tareaId") + "/mi-dia/mover")
+                        .containsPattern("<button[^>]*disabled[^>]*>Subir</button>")
+                        .containsPattern("<button[^>]*disabled[^>]*>Bajar</button>")
+                        .doesNotContain("class=\"mi-dia-asa\"");
+        }
+
+        @Test
         public void moverEnMiDiaGuardaAntesDeLaReferenciaOAlFinal() throws Exception {
                 Map<String, Long> ids = addUsuarioTareasBD();
                 Long usuario = ids.get("usuarioId");
@@ -1129,7 +1142,7 @@ public class TareaWebTest {
         }
 
         private String filaConTitulo(String html, String titulo) {
-                Matcher filas = Pattern.compile("<tr>.*?</tr>", Pattern.DOTALL).matcher(html);
+                Matcher filas = Pattern.compile("<tr\\b[^>]*>.*?</tr>", Pattern.DOTALL).matcher(html);
                 while (filas.find()) {
                         if (filas.group().contains(">" + titulo + "<")) {
                                 return filas.group();

@@ -14,16 +14,30 @@
     <p class="alert alert-info" th:if="${#lists.isEmpty(tareasMiDia)}">
         No tienes tareas seleccionadas para hoy. Vuelve a mis tareas y pulsa «Añadir a MiDia» para elegir una.
     </p>
+    <p th:if="${#lists.size(tareasMiDia) > 1}">Arrastra una tarea por el asa ⠿ para cambiar su posición, o usa Subir y Bajar.</p>
     <table class="table table-striped" th:unless="${#lists.isEmpty(tareasMiDia)}">
         <thead>
         <tr>
+            <th scope="col">Orden</th>
             <th scope="col">Tarea</th>
             <th scope="col">Estado</th>
             <th scope="col">Acciones</th>
         </tr>
         </thead>
-        <tbody>
-        <tr th:each="tarea : ${tareasMiDia}">
+        <tbody id="orden-mi-dia">
+        <tr th:each="tarea, fila : ${tareasMiDia}" th:attr="data-id=${tarea.id}">
+            <td>
+                <span class="mi-dia-asa" draggable="true" aria-hidden="true"
+                      th:if="${#lists.size(tareasMiDia) > 1}">⠿</span>
+                <form method="post" class="mi-dia-orden" th:action="@{/tareas/{id}/mi-dia/mover(id=${tarea.id})}">
+                    <button class="btn btn-link btn-sm" type="submit" name="antesDeId"
+                            th:value="${fila.first ? null : tareasMiDia[fila.index - 1].id}"
+                            th:disabled="${fila.first}" th:attr="aria-label=|Subir ${tarea.titulo}|">Subir</button>
+                    <button class="btn btn-link btn-sm" type="submit" name="antesDeId"
+                            th:value="${fila.index + 2 < fila.size ? tareasMiDia[fila.index + 2].id : ''}"
+                            th:disabled="${fila.last}" th:attr="aria-label=|Bajar ${tarea.titulo}|">Bajar</button>
+                </form>
+            </td>
             <td>
                 <s th:if="${tarea.completada}" th:text="${tarea.titulo}"></s>
                 <span th:unless="${tarea.completada}" th:text="${tarea.titulo}"></span>
@@ -54,5 +68,7 @@
     </a>
 </main>
 <div th:replace="fragments :: javascript"></div>
+<script th:src="@{/js/arrastre.js}"></script>
+<script th:src="@{/js/miDia.js}"></script>
 </body>
 </html>
