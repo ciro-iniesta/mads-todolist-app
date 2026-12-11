@@ -1736,4 +1736,36 @@ public class TareaServiceTest {
         assertThat(tareaService.tareasMiDia(otro)).extracting(TareaData::getId)
                 .containsExactly(ajena);
     }
+
+    @Test
+    public void incorporarYReincorporarAlFinalRespetaElOrdenDeLasDemas() {
+        Long usuario = registrarUsuario("orden@ua");
+        Long antigua = tareaService.nuevaTareaUsuario(usuario, "Creada antes").getId();
+        Long a = crearTareaDeHoy(usuario, "A");
+        Long b = crearTareaDeHoy(usuario, "B");
+        tareaService.añadirAMiDia(usuario, antigua);
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(a, b, antigua);
+
+        tareaService.moverTareaMiDia(usuario, antigua, a);
+        tareaService.quitarDeMiDia(usuario, a);
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(antigua, b);
+        tareaService.añadirAMiDia(usuario, a);
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(antigua, b, a);
+    }
+
+    @Test
+    public void programarParaOtroDiaColocaAlFinalDelDiaDeDestino() {
+        Long usuario = registrarUsuario("orden@ua");
+        Long a = crearTareaDeHoy(usuario, "A");
+        Long b = crearTareaDeHoy(usuario, "B");
+        tareaService.moverTareaMiDia(usuario, b, a);
+        tareaService.posponerTarea(usuario, a);
+        tareaService.posponerTarea(usuario, b);
+        fijarFecha(HOY.plusDays(1));
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(a, b);
+    }
 }
