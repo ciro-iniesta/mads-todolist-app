@@ -346,7 +346,9 @@ public class TareaService {
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
         if (estado == EstadoTarea.HECHA) {
             // 033 · Soltarla en "Hecha" es completarla: guardamos fecha y autor.
-            tarea.registrarCompletado(tarea.getUsuario(), LocalDate.now(clock));
+            Usuario quienCompleta = usuarioRepository.findById(usuarioId)
+                    .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+            tarea.registrarCompletado(quienCompleta, LocalDate.now(clock));
         } else {
             tarea.setEstado(estado);
         }
@@ -387,7 +389,11 @@ public class TareaService {
         if (tarea == null || usuario == null) {
             throw new TareaServiceException("No existe tarea o usuario id");
         }
-        if (!usuario.getTareas().contains(tarea)) {
+
+        boolean esPersonal = tarea.getEquipo() == null && usuario.getTareas().contains(tarea);
+        boolean esAsignada = tarea.getAsignado() != null
+                && tarea.getAsignado().getId().equals(usuarioId);
+        if (!esPersonal && !esAsignada) {
             throw new TareaServiceException("La tarea no pertenece al usuario");
         }
         return tarea;
