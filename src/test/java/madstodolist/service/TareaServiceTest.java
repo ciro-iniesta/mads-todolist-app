@@ -1368,4 +1368,22 @@ public class TareaServiceTest {
         assertThat(tarea.getAsignadoId()).isNull();
     }
 
+    @Test
+    public void allTareasUsuarioIncluyeLasAsignadasYNoLasDeEquipoSinAsignar() {
+        // GIVEN: Ana crea dos tareas de equipo y asigna una a Luis; Luis tiene una personal
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();   // tarea creada por Ana
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        tareaService.nuevaTareaEquipo(equipoId, anaId, "Sin asignar");
+        Long personalId = tareaService.nuevaTareaUsuario(luisId, "Personal de Luis").getId();
+        tareaService.asignarTarea(equipoId, ids.get("tareaId"), anaId, luisId);
+
+        // WHEN / THEN: Luis ve la asignada y la suya; Ana no ve ninguna de equipo
+        assertThat(tareaService.allTareasUsuario(luisId))
+                .extracting(TareaData::getId)
+                .containsExactly(ids.get("tareaId"), personalId);
+        assertThat(tareaService.allTareasUsuario(anaId)).isEmpty();
+    }
+
 }
