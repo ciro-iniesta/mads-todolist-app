@@ -392,12 +392,31 @@ public class TareaService {
     public TareaData asignarTarea(Long equipoId, Long tareaId, Long solicitanteId, Long asignadoId) {
         Tarea tarea = tareaRepository.findById(tareaId)
                 .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
-        Usuario asignado = usuarioRepository.findById(asignadoId)
-                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Equipo equipo = tarea.getEquipo();
+        if (equipo == null || !equipo.getId().equals(equipoId)) {
+            throw new TareaServiceException("La tarea no pertenece a este equipo");
+        }
+        if (!esMiembro(equipo, solicitanteId)) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+
+        Usuario asignado = null;
+        if (asignadoId != null) {
+            if (!esMiembro(equipo, asignadoId)) {
+                throw new TareaServiceException("Solo se puede asignar a miembros del equipo");
+            }
+            asignado = usuarioRepository.findById(asignadoId)
+                    .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+        }
 
         tarea.setAsignado(asignado);
         tareaRepository.save(tarea);
 
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    private boolean esMiembro(Equipo equipo, Long usuarioId) {
+        return equipo.getUsuarios().stream().anyMatch(u -> u.getId().equals(usuarioId));
     }
 }
