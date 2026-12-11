@@ -116,6 +116,7 @@
                         </td>
                         <td th:text="${tarea.prioridad.etiqueta}"></td>
                         <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
+                            <a class="btn btn-secondary btn-xs" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
                             <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
                                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
                             <form method="post" class="d-inline"
@@ -203,6 +204,7 @@
                         </td>
                         <td th:text="${tarea.prioridad.etiqueta}"></td>
                         <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
+                            <a class="btn btn-secondary btn-xs" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
                             <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
                                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
                             <form method="post" class="d-inline"

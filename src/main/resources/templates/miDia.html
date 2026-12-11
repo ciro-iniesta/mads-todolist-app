@@ -31,6 +31,7 @@
             </td>
             <td th:text="${tarea.completada} ? 'Completada' : 'Pendiente'"></td>
             <td>
+                <a class="btn btn-secondary btn-xs" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='mi-dia')}">Mover fecha límite</a>
                 <form method="post" class="d-inline" th:unless="${tarea.completada}"
                       th:action="@{/tareas/{id}/posponer/manana(id=${tarea.id})}">
                     <input type="hidden" name="origen" value="mi-dia">

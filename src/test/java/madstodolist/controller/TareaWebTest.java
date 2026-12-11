@@ -1060,4 +1060,34 @@ public class TareaWebTest {
                                 .andExpect(redirectedUrl(origen));
                 assertThat(tareaService.findById(tarea).getFechaMiDia()).isEqualTo(hoy.plusDays(2));
         }
+
+        @Test
+        public void moverPlazoSoloGuardaTrasConfirmar() throws Exception {
+                Long usuario = addUsuarioTareasBD().get("usuarioId");
+                LocalDate plazo = LocalDate.of(2026, 12, 21);
+                Long tarea = tareaService.nuevaTareaUsuario(usuario, "Entregar", plazo, null).getId();
+                tareaService.añadirAMiDia(usuario, tarea);
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                String accion = "/tareas/" + tarea + "/plazo";
+                String origen = "/usuarios/" + usuario + "/mi-dia";
+
+                mockMvc.perform(get(accion).param("origen", "mi-dia"))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string(containsString("21/12/2026")))
+                                .andExpect(content().string(containsString("Vas a cambiar el plazo de la tarea")))
+                                .andExpect(content().string(containsString("href=\"" + origen + "\">Cancelar")));
+                mockMvc.perform(get(origen)).andExpect(status().isOk());
+                assertThat(tareaService.findById(tarea).getFechaLimite()).isEqualTo(plazo);
+
+                String nueva = plazo.minusDays(2).toString();
+                mockMvc.perform(post(accion).param("fecha", nueva).param("origen", "mi-dia"))
+                                .andExpect(redirectedUrl(origen));
+                assertThat(tareaService.findById(tarea).getFechaLimite()).isEqualTo(plazo);
+
+                mockMvc.perform(post(accion).param("fecha", nueva).param("confirmar", "si").param("origen", "mi-dia"))
+                                .andExpect(redirectedUrl(origen));
+                TareaData guardada = tareaService.findById(tarea);
+                assertThat(guardada.getFechaLimite()).isEqualTo(plazo.minusDays(2));
+                assertThat(guardada.getFechaMiDia()).isEqualTo(LocalDate.now(clock));
+        }
 }

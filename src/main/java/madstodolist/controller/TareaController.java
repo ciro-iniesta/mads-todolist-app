@@ -203,7 +203,7 @@ public class TareaController {
     public String posponerAMañana(@PathVariable("id") Long tareaId,
                                   @RequestParam(defaultValue = "tareas") String origen,
                                   RedirectAttributes flash) {
-        Long usuarioId = propietarioDeTarea(tareaId);
+        Long usuarioId = tareaPropia(tareaId).getUsuarioId();
         try {
             tareaService.posponerTarea(usuarioId, tareaId);
             flash.addFlashAttribute("mensaje", "Tarea pospuesta a mañana");
@@ -213,13 +213,13 @@ public class TareaController {
         return volverAlOrigen(usuarioId, origen);
     }
 
-    private Long propietarioDeTarea(Long tareaId) {
+    private TareaData tareaPropia(Long tareaId) {
         TareaData tarea = tareaService.findById(tareaId);
         if (tarea == null) {
             throw new TareaNotFoundException();
         }
         comprobarUsuarioLogeado(tarea.getUsuarioId());
-        return tarea.getUsuarioId();
+        return tarea;
     }
 
     private String volverAlOrigen(Long usuarioId, String origen) {
@@ -231,7 +231,7 @@ public class TareaController {
                             @RequestParam(defaultValue = "") String fecha,
                             @RequestParam(defaultValue = "tareas") String origen,
                             RedirectAttributes flash) {
-        Long usuarioId = propietarioDeTarea(tareaId);
+        Long usuarioId = tareaPropia(tareaId).getUsuarioId();
         try {
             tareaService.posponerTarea(usuarioId, tareaId, leerFecha(fecha));
             flash.addFlashAttribute("mensaje", "Tarea programada para " + fecha);
@@ -252,6 +252,35 @@ public class TareaController {
         }
     }
 
+    @GetMapping("/tareas/{id}/plazo")
+    public String formularioPlazo(@PathVariable("id") Long tareaId,
+                                  @RequestParam(defaultValue = "tareas") String origen, Model model) {
+        TareaData tarea = tareaPropia(tareaId);
+        model.addAttribute("tarea", tarea);
+        model.addAttribute("usuario", usuarioService.findById(tarea.getUsuarioId()));
+        model.addAttribute("origen", "mi-dia".equals(origen) ? "mi-dia" : "tareas");
+        return "moverPlazo";
+    }
+
+    @PostMapping("/tareas/{id}/plazo")
+    public String confirmarPlazo(@PathVariable("id") Long tareaId,
+                                 @RequestParam(defaultValue = "") String fecha,
+                                 @RequestParam(defaultValue = "") String confirmar,
+                                 @RequestParam(defaultValue = "tareas") String origen,
+                                 RedirectAttributes flash) {
+        Long usuarioId = tareaPropia(tareaId).getUsuarioId();
+        if ("si".equals(confirmar)) {
+            try {
+                tareaService.moverFechaLimite(usuarioId, tareaId, leerFecha(fecha));
+                flash.addFlashAttribute("mensaje", "Fecha límite actualizada");
+            } catch (TareaServiceException exception) {
+                flash.addFlashAttribute("mensaje", exception.getMessage());
+            }
+        } else {
+            flash.addFlashAttribute("mensaje", "El plazo se ha conservado");
+        }
+        return volverAlOrigen(usuarioId, origen);
+    }
     @PostMapping("/tareas/{id}/mi-dia/añadir")
     public String añadirAMiDia(@PathVariable(value="id") Long idTarea,  RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);

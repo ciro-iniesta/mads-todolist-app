@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments :: head (titulo='Mover fecha límite')"></head>
+<body>
+<div th:replace="fragments :: navbar"></div>
+<main class="container">
+    <h1>Mover fecha límite</h1>
+    <h2 th:text="${tarea.titulo}"></h2>
+    <p>Plazo actual: <span th:text="${tarea.fechaLimite == null ? 'Sin plazo' : #temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}"></span></p>
+    <form method="post" th:action="@{/tareas/{id}/plazo(id=${tarea.id})}">
+        <input type="hidden" name="origen" th:value="${origen}">
+        <label>Nueva fecha límite <input type="date" name="fecha" required></label>
+        <p>Vas a cambiar el plazo de la tarea</p>
+        <button type="submit" class="btn btn-primary" name="confirmar" value="si">Confirmar cambio</button>
+        <a class="btn btn-secondary" th:href="@{/usuarios/{id}/{vista}(id=${usuario.id},vista=${origen})}">Cancelar</a>
+    </form>
+</main>
+<div th:replace="fragments :: javascript"></div>
+</body>
+</html>
