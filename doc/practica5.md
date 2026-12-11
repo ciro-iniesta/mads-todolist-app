@@ -1,14 +1,330 @@
-## 025 · Vista Kanban: migración de `completada` a `estado`
+# Práctica 5 · Sprint de la versión 1.4.0 (equipo 5)
 
-El campo `estado` (`PENDIENTE`, `EN_CURSO`, `HECHA`) sustituye al booleano `completada`.
-En Java, `isCompletada()` y `setCompletada()` se mantienen calculados a partir del estado,
-así que completar y reabrir desde la lista y "Mi día" siguen funcionando sin cambios.
+- **Tablero Trello (backlog del producto):** _(enlace público, el mismo que en el README)_
+- **Tablero GitHub Projects (backlog del sprint):** _(enlace)_
+- **Imagen Docker Hub:** _(enlace, se añade en la release 1.4.0)_
+- **Diagrama de la base de datos:** [`diagrama-bd.md`](diagrama-bd.md)
 
-El bloque 025 de `sql/schema-1.3.0-1.4.0.sql` añade `estado` con `DEFAULT 'PENDIENTE'`,
-pasa a `HECHA` las tareas con `completada = true` y después elimina `completada`.
+> Documento compartido. Cada miembro rellena las secciones de sus historias. Lo marcado con
+> _(pendiente)_ está por completar.
 
-Validación en PostgreSQL 13 (09/12/2026): se restauró `sql/backup17112026.sql` (1.3.0),
-con 6 tareas de las que 2 estaban completadas (ids 4 y 6). Tras aplicar la migración con
-`ON_ERROR_STOP=1` y `--single-transaction`, las tareas 4 y 6 quedaron en `HECHA` y las
-otras 4 en `PENDIENTE`. La aplicación arrancó con el perfil `postgres-prod`
-(`ddl-auto=validate`) sobre esa base sin errores de esquema.
+## Índice
+
+1. [Historias del sprint](#1-historias-del-sprint)
+2. [Funcionalidades implementadas](#2-funcionalidades-implementadas)
+3. [Base de datos](#3-base-de-datos)
+4. [Puesta en producción](#4-puesta-en-producción)
+5. [Evolución del desarrollo](#5-evolución-del-desarrollo)
+6. [Pair programming](#6-pair-programming)
+7. [Retrospectiva](#7-retrospectiva)
+
+---
+
+## 1. Historias del sprint
+
+Puntos y COS completas en las tarjetas de Trello.
+
+| Historia | Título | Responsable | PR |
+|---|---|---|---|
+| 019 | Fecha límite y prioridad | Ciro | #28 |
+| 020 | Tareas de equipo | Gálvez | #49 |
+| 022 | Mi día | Toni | #41, #46 |
+| 023 | Tiempo estimado | Toni | #51, #53 |
+| 024 | ¿Qué hago ahora? | Ciro | #61 |
+| 025 | Vista Kanban y calendario | Ciro | #45 |
+| 027 | Posponer tarea | _(pendiente)_ | _(pendiente)_ |
+| 028 | Reordenación manual de Mi día | _(pendiente)_ | _(pendiente)_ |
+| 029 | Verificación de cuenta con código por correo | Ciro | #39 |
+| 030 | Buzón de invitaciones a equipos | Pablo | #57 |
+| 031 | Equipos privados con código de acceso | Pablo | #52 |
+| 032 | Capacidad máxima y propietario de equipo | Pablo | #43 |
+| 033 | Estadísticas personales y de equipo | Ciro | #59 |
+
+Todas las historias se han desarrollado con TDD (un commit por ciclo rojo-verde-refactor),
+en ramas `feature/*` desde `develop`, integradas con pull request revisado y con GitHub Actions
+(tests con H2 y con PostgreSQL) en verde.
+
+---
+
+## 2. Funcionalidades implementadas
+
+### 019 · Fecha límite y prioridad
+
+**Para el usuario.** Al crear o editar una tarea se puede indicar una fecha límite (opcional) y una
+prioridad (Alta, Media o Baja). En la lista, las tareas pendientes con la fecha pasada aparecen en
+rojo con la etiqueta «Vencida».
+
+**Técnica.** Nuevos campos `fechaLimite` (`LocalDate`, opcional) y `prioridad` (enum `Prioridad`,
+por defecto `MEDIA`) en `Tarea` y `TareaData`. Una tarea está vencida si no está completada y su
+fecha límite es anterior a hoy. Migración: columnas `fecha_limite` y `prioridad` (las tareas
+existentes quedan sin fecha y con prioridad `MEDIA`).
+
+### 029 · Verificación de cuenta con código por correo
+
+**Para el usuario.** Al registrarse llega al correo un código de 6 dígitos que hay que introducir
+para activar la cuenta. El código caduca a los 15 minutos y se puede pedir otro. Mientras la
+cuenta no está verificada, al iniciar sesión se vuelve a pedir el código. La pantalla tiene 6 cajas
+para el código y una cuenta atrás.
+
+**Técnica.**
+- `VerificacionService` genera el código con `SecureRandom`, guarda su caducidad y comprueba el
+  código (resultado `OK`, `INCORRECTO` o `CADUCADO`).
+- El envío se hace a través de la interfaz `EnvioCorreo` (principios de inversión de dependencias
+  y abierto/cerrado), con dos implementaciones que se eligen por configuración:
+  - `EnvioCorreoSmtp` envía el correo real por SMTP.
+  - `EnvioCorreoLog` escribe el código en el log si no hay servidor configurado.
+- En Docker se usa **Mailpit** como servidor de correo de desarrollo, en `http://localhost:8025`.
+- Las fechas usan un `Clock` inyectado, para poder fijarlas en los tests.
+- Migración: `verificado` (los usuarios existentes quedan verificados), `codigo_verificacion` y
+  `codigo_verificacion_expira`.
+
+### 025 · Vista Kanban y calendario
+
+**Para el usuario.** Las tareas se pueden ver de tres formas, con un selector **Lista · Kanban ·
+Calendario**:
+- **Kanban:** columnas Pendiente, En curso y Hecha. Las tarjetas se mueven arrastrándolas o con
+  sus botones, y el cambio se guarda al momento.
+- **Calendario mensual:** cada tarea aparece en el día de su fecha límite. Se puede navegar entre
+  meses y volver a «Hoy». Las tareas completadas salen tachadas y las vencidas en rojo, y en móvil
+  se muestra como una agenda.
+
+**Técnica.**
+- El booleano `completada` se sustituye por el enum `EstadoTarea` (`PENDIENTE`, `EN_CURSO`,
+  `HECHA`). `isCompletada()` y `setCompletada()` se mantienen calculados a partir del estado, así
+  que el código existente sigue funcionando.
+- El tablero llama por `fetch` a `POST /tareas/{id}/estado`, que responde en JSON. La interfaz es
+  optimista: la tarjeta se mueve al instante y vuelve a su sitio si el servidor falla.
+- Seguridad en dos capas: el controlador devuelve 401 y el servicio comprueba el propietario.
+- El calendario se calcula en la clase pura `CalendarioMes`, con tests unitarios, y las tareas
+  del mes se piden con una consulta derivada de Spring Data.
+
+**Migración.** El campo `estado` (`PENDIENTE`, `EN_CURSO`, `HECHA`) sustituye al booleano
+`completada`. El bloque 025 de `sql/schema-1.3.0-1.4.0.sql` añade `estado` con
+`DEFAULT 'PENDIENTE'`, pasa a `HECHA` las tareas con `completada = true` y después elimina
+`completada`.
+
+Validación en PostgreSQL 13 (09/12/2026): se restauró `sql/backup17112026.sql` (1.3.0), con 6
+tareas de las que 2 estaban completadas (ids 4 y 6). Tras aplicar la migración con
+`ON_ERROR_STOP=1` y `--single-transaction`, las tareas 4 y 6 quedaron en `HECHA` y las otras 4 en
+`PENDIENTE`. La aplicación arrancó sin errores de esquema con el perfil `postgres-prod`
+(`ddl-auto=validate`) sobre esa base.
+
+### 033 · Estadísticas personales y de equipo
+
+**Para el usuario.** Nueva página **Estadísticas** en el menú, con dos pestañas:
+- **Personal:**
+  - Tarjetas con las tareas pendientes, completadas y vencidas, el porcentaje completado y el
+    tiempo estimado pendiente.
+  - Gráfico de barras con las tareas completadas en cada uno de los últimos 7 días.
+  - Gráfico circular con las pendientes por prioridad.
+- **Equipos:** se elige uno de mis equipos y se ven sus tareas, su porcentaje completado y un
+  gráfico con las tareas que ha completado cada miembro.
+
+Si no hay datos, se muestra un mensaje en vez de los gráficos vacíos.
+
+**Técnica.**
+- Los cálculos los hace la base de datos con consultas `COUNT`, `SUM` y `GROUP BY` en
+  `TareaRepository`. `EstadisticasService` solo completa los huecos (días o prioridades sin
+  tareas) y construye los DTO.
+- Para saber qué día y quién completó cada tarea, `Tarea` guarda `fechaCompletada` y
+  `completadaPor`. Se rellenan juntos al completar y se borran al reabrir. En una tarea de equipo
+  cuenta quien la completa, no quien la creó.
+- Los gráficos se dibujan con **Chart.js**, servido en local. Los datos se escriben en el HTML
+  (una tabla accesible o la leyenda) y el JavaScript los lee desde ahí, así que los números se ven
+  aunque falle el script.
+- Pedir un equipo ajeno por la URL devuelve un **403**.
+- Migración: `fecha_completada` y `completada_por`. Las tareas ya hechas se atribuyen a su usuario
+  y quedan sin fecha.
+
+### 024 · ¿Qué hago ahora?
+
+**Para el usuario.** El botón **✨ ¿Qué hago ahora?** de la lista y de Mi día propone una única
+tarea pendiente y explica por qué, por ejemplo: «Te sugiero Entregar informe porque vence mañana,
+tiene prioridad alta y te llevará unos 25 min».
+- Con **Otra sugerencia** se pasa a la siguiente de la clasificación hasta que se acaban.
+- Un desplegable enseña cómo se han calculado los puntos.
+- Si no quedan tareas pendientes, se muestra «No tienes tareas pendientes 🎉».
+
+**Técnica.** Heurística explicable, sin IA, en `SugerenciaService`. Cada tarea suma puntos:
+
+| Regla | Puntos |
+|---|---|
+| Vencida / hoy / mañana / próximos 7 días / más adelante / sin fecha | 500 / 400 / 300 / 200 / 100 / 0 |
+| Prioridad alta / media / baja | 30 / 20 / 10 |
+| Está en Mi día hoy | +5 |
+
+- A igualdad de puntos gana la de menor tiempo estimado (las que no lo tienen van detrás) y
+  después la más antigua.
+- Los pesos garantizan que la fecha mande siempre sobre la prioridad, y la prioridad sobre Mi día.
+- `clasificar(tareas, hoy)` es una función pura, así que cada regla tiene su **test unitario**
+  sin Spring.
+- La regla de los días está en un único sitio (`enum Urgencia`), del que salen tanto los puntos
+  como el texto de la explicación. Así no pueden contradecirse; fue un refactor del ciclo 4.
+- No necesita cambios en la base de datos.
+
+### 020 · Tareas de equipo _(pendiente: Gálvez)_
+
+**Para el usuario.** …
+
+**Técnica.** …
+
+### 022 · Mi día _(pendiente: Toni)_
+
+**Para el usuario.** …
+
+**Técnica.** …
+
+### 023 · Tiempo estimado _(pendiente: Toni)_
+
+**Para el usuario.** …
+
+**Técnica.** …
+
+### 027 · Posponer tarea _(pendiente)_
+
+**Para el usuario.** …
+
+**Técnica.** …
+
+### 028 · Reordenación manual de Mi día _(pendiente)_
+
+**Para el usuario.** …
+
+**Técnica.** …
+
+### 030 · Buzón de invitaciones a equipos _(pendiente: Pablo)_
+
+**Para el usuario.** …
+
+**Técnica.** …
+
+### 031 · Equipos privados con código de acceso _(pendiente: Pablo)_
+
+**Para el usuario.** …
+
+**Técnica.** …
+
+### 032 · Capacidad máxima y propietario de equipo _(pendiente: Pablo)_
+
+**Para el usuario.** …
+
+**Técnica.** …
+
+---
+
+## 3. Base de datos
+
+El diagrama de entidades y relaciones de la versión 1.4.0 está en
+[`diagrama-bd.md`](diagrama-bd.md).
+
+---
+
+## 4. Puesta en producción
+
+### Script de migración
+
+`sql/schema-1.3.0-1.4.0.sql` contiene un bloque por historia, cada uno con un comentario que
+explica cómo quedan los datos existentes:
+
+| Bloque | Cambio |
+|---|---|
+| 019 | `tareas.fecha_limite`, `tareas.prioridad` (por defecto `MEDIA`) |
+| 020 | `tareas.equipo_id` con clave foránea a `equipos` |
+| 022 | `tareas.fecha_mi_dia` |
+| 023 | `tareas.tiempo_estimado` (`CHECK` entre 1 y 1440) |
+| 025 | `tareas.estado` (`completada = true` pasa a `HECHA`) y borrado de `completada` |
+| 029 | `usuarios.verificado` (los existentes quedan verificados), código y caducidad |
+| 030 | nueva tabla `invitaciones_equipo` |
+| 031 | `equipos.privado`, `equipos.codigo_invitacion` |
+| 032 | `equipos.capacidad_maxima`, `equipos.fk_propietario` |
+| 033 | `tareas.fecha_completada`, `tareas.completada_por` (las ya hechas se atribuyen a su usuario) |
+
+### Validación previa del script (11/12/2026)
+
+Se restauró el backup de producción de la 1.3.0 (`sql/backup17112026.sql`) en un PostgreSQL limpio
+y se aplicó el script completo con `ON_ERROR_STOP=1` y `--single-transaction`.
+
+- **Todo el script se aplica sin errores.**
+- **Datos:** de las 6 tareas, las 2 completadas (ids 4 y 6) quedan en `HECHA` con `completada_por`
+  igual a su usuario. Las otras 4 quedan en `PENDIENTE`, con prioridad `MEDIA` y sin fecha límite.
+- **Problema encontrado y corregido:** al script le faltaba la columna `tareas.equipo_id` de la
+  020 (tareas de equipo). Sin ella, la aplicación no arrancaría en producción, porque el perfil
+  `postgres-prod` valida el esquema (`ddl-auto=validate`). Se añade el bloque 020 al script.
+
+### Puesta en producción de la 1.4.0 _(pendiente, se hace en la release)_
+
+1. Backup de la base de producción **antes** de migrar, guardado en `sql/`.
+2. Aplicar `sql/schema-1.3.0-1.4.0.sql`.
+3. Arrancar la imagen 1.4.0 con el perfil `postgres-prod` y comprobar las nuevas funcionalidades
+   añadiendo datos.
+4. Backup **después** de las pruebas, también en `sql/`.
+5. Informe: fecha, incidencias y comprobaciones realizadas. _(pendiente)_
+
+---
+
+## 5. Evolución del desarrollo
+
+### Capturas de los tableros
+
+| Fecha | Trello | GitHub Projects |
+|---|---|---|
+| _(fecha)_ | `img/trello-1.png` | `img/github-1.png` |
+| _(fecha)_ | `img/trello-2.png` | `img/github-2.png` |
+| _(fecha)_ | `img/trello-3.png` | `img/github-3.png` |
+| _(fecha)_ | `img/trello-4.png` | `img/github-4.png` |
+
+### Métrica: pull requests integrados en `develop`
+
+Datos obtenidos de GitHub el 11/12/2026, a mitad del cierre del sprint. Hay que actualizarlos al
+final.
+
+| Día | PR integrados | PR |
+|---|---|---|
+| 07/12 | 1 | #28 |
+| 08/12 | 3 | #37, #38, #39 |
+| 09/12 | 4 | #41, #43, #45, #46 |
+| 10/12 | 6 | #49, #51, #52, #53, #57, #59 |
+| 11/12 | 0 (1 abierto) | #61 |
+
+| Autor | PR integrados |
+|---|---|
+| Ciro | 6 (#28, #37, #38, #39, #45, #59) + #61 abierto |
+| Toni | 4 (#41, #46, #51, #53) |
+| Pablo | 3 (#43, #52, #57) |
+| Gálvez | 1 (#49) |
+
+La integración se concentró en la última semana del sprint. Lo comentamos en la retrospectiva.
+
+---
+
+## 6. Pair programming _(pendiente)_
+
+---
+
+## 7. Retrospectiva _(pendiente de la reunión del equipo)_
+
+### Lo que ha ido bien
+
+- **TDD:**
+  - Ver cada test en rojo antes de programar descubrió un test que pasaba por error: comprobaba
+    que algo **no** aparecía en una página que devolvía 404. Se corrigió para comprobar primero que
+    la página carga.
+  - Los tests de la heurística de «¿Qué hago ahora?» son unitarios y tardan milisegundos.
+- **Integración continua con PostgreSQL:** detectó un fallo que con H2 no salía (demasiadas
+  conexiones abiertas por los contextos de test) y se corrigió limitando el pool en los tests.
+- **Migración probada con datos reales:** restaurar el backup de la 1.3.0 y aplicar el script
+  detectó que faltaba una columna antes de llegar a producción.
+- **Docker Compose con Mailpit:** cualquier miembro puede probar el envío de correos sin una
+  cuenta real.
+
+### Lo que hay que mejorar
+
+- **Integración más continua:** la mayoría de los PR llegaron en los últimos días (ver métrica).
+  Deberíamos integrar historias pequeñas desde la primera semana.
+- **Script de migración compartido:** todos editamos el mismo fichero SQL, lo que provocó
+  conflictos y que se olvidara un bloque. Propuesta: que cada PR que cambie entidades incluya su
+  bloque de migración y que el revisor lo pruebe con el backup.
+- **Estimación:** dos historias se estimaron en 3 puntos. Habría que descomponerlas en otras de
+  1 o 2 puntos.
+- **Disciplina antes de cada commit:** guardar los ficheros y comprobar el verde **antes** de
+  hacer commit. En un ciclo se subió un commit con los tests en rojo.
