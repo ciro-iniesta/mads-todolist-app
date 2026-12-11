@@ -32,6 +32,7 @@ public class TareaData implements Serializable {
     private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "MiDia"
     private Long asignadoId;
     private String asignadoNombre;
+    private String equipoNombre;
 
     // Getters y setters
 
@@ -139,6 +140,10 @@ public class TareaData implements Serializable {
     public String getAsignadoNombre() { return asignadoNombre; }
 
     public void setAsignadoNombre(String asignadoNombre) { this.asignadoNombre = asignadoNombre; }
+
+    public String getEquipoNombre() { return equipoNombre; }
+
+    public void setEquipoNombre(String equipoNombre) { this.equipoNombre = equipoNombre; }
 
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
