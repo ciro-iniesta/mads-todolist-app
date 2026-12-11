@@ -16,8 +16,13 @@ public interface TareaRepository extends CrudRepository<Tarea, Long> {
     // 025 · Calendario. Spring Data genera la consulta a partir del nombre:
     // tareas del usuario con fecha límite entre "desde" y "hasta" (ambos incluidos),
     // ordenadas por fecha y, a igual fecha, por id.
-    List<Tarea> findByUsuarioIdAndFechaLimiteBetweenOrderByFechaLimiteAscIdAsc(
-            Long usuarioId, LocalDate desde, LocalDate hasta);
+    // Calendario: mis tareas personales y las de equipo que me han asignado
+    @Query("select t from Tarea t where t.fechaLimite between :desde and :hasta " +
+            "and ((t.equipo is null and t.usuario.id = :usuarioId) or t.asignado.id = :usuarioId) " +
+            "order by t.fechaLimite asc, t.id asc")
+    List<Tarea> tareasDelMes(@Param("usuarioId") Long usuarioId,
+                             @Param("desde") LocalDate desde,
+                             @Param("hasta") LocalDate hasta);
     
     // 033 · Estadísticas personales. Solo tareas personales (equipo IS NULL),
     // igual que en la lista y el Kanban. Las cuentas las hace la base de datos.

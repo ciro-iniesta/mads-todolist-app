@@ -142,8 +142,7 @@ public class TareaService {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas");
         }
         return tareaRepository
-                .findByUsuarioIdAndFechaLimiteBetweenOrderByFechaLimiteAscIdAsc(
-                        idUsuario, mes.atDay(1), mes.atEndOfMonth())
+                .tareasDelMes(idUsuario, mes.atDay(1), mes.atEndOfMonth())
                 .stream()
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
