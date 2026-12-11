@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.Clock;
 import java.time.YearMonth;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -85,8 +86,13 @@ public class TareaService {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
         }
         // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
-        List<TareaData> tareas = usuario.getTareas().stream()
+        // Mis tareas = personales (sin equipo) + tareas de equipo que me han asignado
+        List<Tarea> propias = new ArrayList<>(tareaRepository.findByAsignadoId(idUsuario));
+        usuario.getTareas().stream()
                 .filter(tarea -> tarea.getEquipo() == null)
+                .forEach(propias::add);
+
+        List<TareaData> tareas = propias.stream()
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
         // Ordenamos la lista por id de tarea
@@ -419,4 +425,6 @@ public class TareaService {
     private boolean esMiembro(Equipo equipo, Long usuarioId) {
         return equipo.getUsuarios().stream().anyMatch(u -> u.getId().equals(usuarioId));
     }
+
+
 }

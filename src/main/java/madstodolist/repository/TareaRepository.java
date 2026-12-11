@@ -67,4 +67,5 @@ public interface TareaRepository extends CrudRepository<Tarea, Long> {
                                          @Param("hecha") EstadoTarea hecha);
 
     List<Tarea> findByEquipoIdAndAsignadoId(Long equipoId, Long asignadoId);
+    List<Tarea> findByAsignadoId(Long asignadoId);
 }
