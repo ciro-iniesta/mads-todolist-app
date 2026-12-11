@@ -16,6 +16,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.LocalDateTime;
+import madstodolist.dto.InvitacionEquipoData;
+
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
 public class EquipoServiceTest {
@@ -763,5 +766,215 @@ public class EquipoServiceTest {
                 EquipoData publicoDeNuevo = equipoService.actualizarPrivacidadEquipo(equipoId, adminId, false);
                 assertThat(publicoDeNuevo.isPrivado()).isFalse();
                 assertThat(publicoDeNuevo.getCodigoInvitacion()).isNull();
+        }
+
+        @Test
+        public void invitarUsuarioAEquipoApareceEnSuBuzon() {
+                // GIVEN: un miembro de un equipo y otro usuario registrado
+                UsuarioData miembro = new UsuarioData();
+                miembro.setEmail("miembro-inv@ua");
+                miembro.setPassword("123");
+                miembro.setNombre("Carlos");
+                miembro = usuarioService.registrar(miembro);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("invitado-inv@ua");
+                invitado.setPassword("123");
+                invitado.setNombre("Laura");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipo = equipoService.crearEquipo("Equipo MADS");
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+                // WHEN: el miembro invita al usuario por su email
+                InvitacionEquipoData invitacion = equipoService.invitarUsuarioAEquipo(
+                                equipo.getId(), miembro.getId(), "invitado-inv@ua");
+
+                // THEN: la invitación se guarda y aparece en el buzón y contador del invitado
+                assertThat(invitacion.getId()).isNotNull();
+                assertThat(invitacion.getEquipoId()).isEqualTo(equipo.getId());
+                assertThat(invitacion.getEquipoNombre()).isEqualTo("Equipo MADS");
+                assertThat(invitacion.getEmisorNombre()).isEqualTo("Carlos");
+                assertThat(invitacion.getFechaCreacion()).isBeforeOrEqualTo(LocalDateTime.now());
+
+                List<InvitacionEquipoData> buzon = equipoService.invitacionesPendientesUsuario(invitado.getId());
+                assertThat(buzon).hasSize(1);
+                assertThat(buzon.get(0).getId()).isEqualTo(invitacion.getId());
+                assertThat(equipoService.contarInvitacionesPendientes(invitado.getId())).isEqualTo(1L);
+        }
+
+        @Test
+        public void invitarUsuarioAEquipoValidaPermisosYDuplicados() {
+                // GIVEN: un miembro, un ajeno y un invitado
+                UsuarioData miembro = new UsuarioData();
+                miembro.setEmail("miembro-val@ua");
+                miembro.setPassword("123");
+                miembro = usuarioService.registrar(miembro);
+
+                UsuarioData ajeno = new UsuarioData();
+                ajeno.setEmail("ajeno-val@ua");
+                ajeno.setPassword("123");
+                ajeno = usuarioService.registrar(ajeno);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("invitado-val@ua");
+                invitado.setPassword("123");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipo = equipoService.crearEquipo("Equipo Validaciones");
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+                Long equipoId = equipo.getId();
+                Long miembroId = miembro.getId();
+                Long ajenoId = ajeno.getId();
+
+                // WHEN / THEN: alguien que no es miembro no puede invitar
+                assertThatThrownBy(() -> equipoService.invitarUsuarioAEquipo(equipoId, ajenoId, "invitado-val@ua"))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("miembro");
+
+                // WHEN / THEN: no se puede invitar a quien ya es miembro
+                assertThatThrownBy(() -> equipoService.invitarUsuarioAEquipo(equipoId, miembroId, "miembro-val@ua"))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("pertenece");
+
+                // WHEN / THEN: no se puede invitar dos veces al mismo usuario pendiente
+                equipoService.invitarUsuarioAEquipo(equipoId, miembroId, "invitado-val@ua");
+                assertThatThrownBy(() -> equipoService.invitarUsuarioAEquipo(equipoId, miembroId, "invitado-val@ua"))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("pendiente");
+        }
+
+        @Test
+        public void aceptarInvitacionUneAlUsuarioAEquipoPrivadoYEliminaInvitacion() {
+                // GIVEN: un equipo privado, un miembro y un invitado con invitación pendiente
+                UsuarioData miembro = new UsuarioData();
+                miembro.setEmail("miembro-acep@ua");
+                miembro.setPassword("123");
+                miembro = usuarioService.registrar(miembro);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("invitado-acep@ua");
+                invitado.setPassword("123");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipoPrivado = equipoService.crearEquipo(
+                                "Privado Invitación", null, miembro.getId(), 5, true);
+                equipoService.unirseAEquipoConCodigo(
+                                equipoPrivado.getId(), miembro.getId(), equipoPrivado.getCodigoInvitacion());
+
+                InvitacionEquipoData invitacion = equipoService.invitarUsuarioAEquipo(
+                                equipoPrivado.getId(), miembro.getId(), "invitado-acep@ua");
+
+                // WHEN: el invitado acepta la invitación
+                equipoService.aceptarInvitacion(invitacion.getId(), invitado.getId());
+
+                // THEN: pasa a ser miembro del equipo privado y desaparece del buzón
+                assertThat(equipoService.usuariosEquipo(equipoPrivado.getId()))
+                                .extracting(UsuarioData::getId)
+                                .containsExactlyInAnyOrder(miembro.getId(), invitado.getId());
+                assertThat(equipoService.invitacionesPendientesUsuario(invitado.getId())).isEmpty();
+                assertThat(equipoService.contarInvitacionesPendientes(invitado.getId())).isZero();
+        }
+
+        @Test
+        public void rechazarInvitacionEliminaDelBuzonSinUnirAlEquipo() {
+                // GIVEN: un equipo, un miembro y un invitado con invitación pendiente
+                UsuarioData miembro = new UsuarioData();
+                miembro.setEmail("miembro-rech@ua");
+                miembro.setPassword("123");
+                miembro = usuarioService.registrar(miembro);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("invitado-rech@ua");
+                invitado.setPassword("123");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipo = equipoService.crearEquipo("Equipo Rechazo");
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+                InvitacionEquipoData invitacion = equipoService.invitarUsuarioAEquipo(
+                                equipo.getId(), miembro.getId(), "invitado-rech@ua");
+
+                // WHEN: el invitado rechaza la invitación
+                equipoService.rechazarInvitacion(invitacion.getId(), invitado.getId());
+
+                // THEN: la invitación desaparece y el usuario sigue sin pertenecer al equipo
+                assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                                .extracting(UsuarioData::getId)
+                                .containsExactly(miembro.getId());
+                assertThat(equipoService.invitacionesPendientesUsuario(invitado.getId())).isEmpty();
+                assertThat(equipoService.contarInvitacionesPendientes(invitado.getId())).isZero();
+        }
+
+        @Test
+        public void soloElDestinatarioPuedeAceptarORechazarInvitacion() {
+                // GIVEN: un equipo, un miembro con invitación enviada y otro usuario ajeno
+                UsuarioData miembro = new UsuarioData();
+                miembro.setEmail("miembro-dest@ua");
+                miembro.setPassword("123");
+                miembro = usuarioService.registrar(miembro);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("invitado-dest@ua");
+                invitado.setPassword("123");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipo = equipoService.crearEquipo("Equipo Destinatario");
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+                InvitacionEquipoData invitacion = equipoService.invitarUsuarioAEquipo(
+                                equipo.getId(), miembro.getId(), "invitado-dest@ua");
+
+                Long invitacionId = invitacion.getId();
+                Long miembroId = miembro.getId();
+
+                // WHEN / THEN: otro usuario distinto al destinatario no puede aceptar ni
+                // rechazar
+                assertThatThrownBy(() -> equipoService.aceptarInvitacion(invitacionId, miembroId))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("destinatario");
+                assertThatThrownBy(() -> equipoService.rechazarInvitacion(invitacionId, miembroId))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("destinatario");
+        }
+
+        @Test
+        public void aceptarInvitacionEnEquipoLlenoLanzaExcepcionYNoUneAlUsuario() {
+                // GIVEN: un equipo de capacidad 2 con 1 miembro e invitación enviada, que luego
+                // se llena
+                UsuarioData u1 = new UsuarioData();
+                u1.setEmail("u1-lleno@ua");
+                u1.setPassword("123");
+                u1 = usuarioService.registrar(u1);
+
+                UsuarioData u2 = new UsuarioData();
+                u2.setEmail("u2-lleno@ua");
+                u2.setPassword("123");
+                u2 = usuarioService.registrar(u2);
+
+                UsuarioData invitado = new UsuarioData();
+                invitado.setEmail("inv-lleno@ua");
+                invitado.setPassword("123");
+                invitado = usuarioService.registrar(invitado);
+
+                EquipoData equipo = equipoService.crearEquipo("Equipo Lleno", null, u1.getId(), 2);
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), u1.getId());
+
+                InvitacionEquipoData invitacion = equipoService.invitarUsuarioAEquipo(
+                                equipo.getId(), u1.getId(), "inv-lleno@ua");
+
+                equipoService.añadirUsuarioAEquipo(equipo.getId(), u2.getId());
+
+                Long invitacionId = invitacion.getId();
+                Long invitadoId = invitado.getId();
+
+                // WHEN / THEN: al aceptar con el equipo lleno lanza excepción y sigue fuera
+                assertThatThrownBy(() -> equipoService.aceptarInvitacion(invitacionId, invitadoId))
+                                .isInstanceOf(EquipoServiceException.class)
+                                .hasMessageContaining("lleno");
+                assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                                .extracting(UsuarioData::getId)
+                                .doesNotContain(invitadoId);
         }
 }

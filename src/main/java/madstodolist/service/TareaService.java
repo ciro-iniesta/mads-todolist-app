@@ -246,7 +246,8 @@ public class TareaService {
             throw new TareaServiceException("La tarea no pertenece al usuario");
         }
 
-        tarea.setCompletada(true);
+        // 033 · Hoy según el Clock (así los tests pueden fijar la fecha) y quién la completa.
+        tarea.registrarCompletado(usuario, LocalDate.now(clock));
         tareaRepository.save(tarea);
 
         TareaData tareaData = modelMapper.map(tarea, TareaData.class);
@@ -338,7 +339,12 @@ public class TareaService {
     @Transactional
     public TareaData cambiarEstado(Long usuarioId, Long tareaId, EstadoTarea estado) {
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
-        tarea.setEstado(estado);
+        if (estado == EstadoTarea.HECHA) {
+            // 033 · Soltarla en "Hecha" es completarla: guardamos fecha y autor.
+            tarea.registrarCompletado(tarea.getUsuario(), LocalDate.now(clock));
+        } else {
+            tarea.setEstado(estado);
+        }
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }

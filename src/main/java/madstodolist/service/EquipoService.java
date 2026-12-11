@@ -19,6 +19,10 @@ import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
 import java.security.SecureRandom;
 
+import madstodolist.dto.InvitacionEquipoData;
+import madstodolist.model.InvitacionEquipo;
+import madstodolist.repository.InvitacionEquipoRepository;
+
 @Service
 public class EquipoService {
 
@@ -30,6 +34,9 @@ public class EquipoService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private InvitacionEquipoRepository invitacionEquipoRepository;
 
     private static final String CARACTERES_CODIGO = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -349,5 +356,110 @@ public class EquipoService {
             sb.append(CARACTERES_CODIGO.charAt(RANDOM.nextInt(CARACTERES_CODIGO.length())));
         }
         return sb.toString();
+    }
+
+    @Transactional
+    public InvitacionEquipoData invitarUsuarioAEquipo(Long equipoId, Long emisorId, String emailDestinatario) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El equipo con id " + equipoId + " no existe"));
+
+        Usuario emisor = usuarioRepository.findById(emisorId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "El usuario con id " + emisorId + " no existe"));
+
+        if (!equipo.getUsuarios().contains(emisor)) {
+            throw new EquipoServiceException(
+                    "Solo los miembros del equipo pueden enviar invitaciones");
+        }
+
+        if (emailDestinatario == null || emailDestinatario.trim().isEmpty()) {
+            throw new EquipoServiceException("Debes indicar el email del usuario a invitar");
+        }
+
+        Usuario destinatario = usuarioRepository.findByEmail(emailDestinatario.trim().toLowerCase())
+                .orElseThrow(() -> new EquipoServiceException(
+                        "No existe ningún usuario con el email " + emailDestinatario.trim()));
+
+        if (equipo.getUsuarios().contains(destinatario)) {
+            throw new EquipoServiceException(
+                    "El usuario ya pertenece a este equipo");
+        }
+
+        if (invitacionEquipoRepository.existsByEquipoIdAndDestinatarioId(equipoId, destinatario.getId())) {
+            throw new EquipoServiceException(
+                    "El usuario ya tiene una invitación pendiente para este equipo");
+        }
+
+        InvitacionEquipo invitacion = new InvitacionEquipo(equipo, emisor, destinatario);
+        invitacionEquipoRepository.save(invitacion);
+        return mapToInvitacionData(invitacion);
+    }
+
+    @Transactional(readOnly = true)
+    public List<InvitacionEquipoData> invitacionesPendientesUsuario(Long usuarioId) {
+        return invitacionEquipoRepository.findByDestinatarioIdOrderByFechaCreacionDesc(usuarioId).stream()
+                .map(this::mapToInvitacionData)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public long contarInvitacionesPendientes(Long usuarioId) {
+        if (usuarioId == null) {
+            return 0L;
+        }
+        return invitacionEquipoRepository.countByDestinatarioId(usuarioId);
+    }
+
+    private InvitacionEquipoData mapToInvitacionData(InvitacionEquipo invitacion) {
+        InvitacionEquipoData data = new InvitacionEquipoData();
+        data.setId(invitacion.getId());
+        data.setEquipoId(invitacion.getEquipo().getId());
+        data.setEquipoNombre(invitacion.getEquipo().getNombre());
+        data.setEmisorId(invitacion.getEmisor().getId());
+        data.setEmisorNombre(invitacion.getEmisor().getNombre());
+        data.setEmisorEmail(invitacion.getEmisor().getEmail());
+        data.setDestinatarioId(invitacion.getDestinatario().getId());
+        data.setFechaCreacion(invitacion.getFechaCreacion());
+        return data;
+    }
+
+    @Transactional
+    public void aceptarInvitacion(Long invitacionId, Long usuarioId) {
+        InvitacionEquipo invitacion = invitacionEquipoRepository.findById(invitacionId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "La invitación con id " + invitacionId + " no existe"));
+
+        if (!invitacion.getDestinatario().getId().equals(usuarioId)) {
+            throw new EquipoServiceException(
+                    "Solo el destinatario puede aceptar o rechazar su invitación");
+        }
+
+        Equipo equipo = invitacion.getEquipo();
+        Usuario destinatario = invitacion.getDestinatario();
+
+        if (!equipo.getUsuarios().contains(destinatario)) {
+            if (equipo.getCapacidadMaxima() != null
+                    && equipo.getUsuarios().size() >= equipo.getCapacidadMaxima()) {
+                throw new EquipoServiceException("El equipo ya está lleno");
+            }
+            equipo.addUsuario(destinatario);
+        }
+
+        invitacionEquipoRepository.delete(invitacion);
+    }
+
+    @Transactional
+    public void rechazarInvitacion(Long invitacionId, Long usuarioId) {
+        InvitacionEquipo invitacion = invitacionEquipoRepository.findById(invitacionId)
+                .orElseThrow(() -> new EquipoServiceException(
+                        "La invitación con id " + invitacionId + " no existe"));
+
+        if (!invitacion.getDestinatario().getId().equals(usuarioId)) {
+            throw new EquipoServiceException(
+                    "Solo el destinatario puede aceptar o rechazar su invitación");
+        }
+
+        invitacionEquipoRepository.delete(invitacion);
     }
 }

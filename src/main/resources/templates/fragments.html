@@ -37,8 +37,18 @@
                 <a class="nav-link" th:href="@{/usuarios/{id}/mi-dia(id=${usuario.id})}">MiDia</a>
             </li>
             <li class="nav-item">
+                <a class="nav-link" th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}">Estadísticas</a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link" th:href="@{/equipos}">
                     Equipos
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/buzon}">
+                    Buzón
+                    <span class="badge badge-pill badge-primary ml-1"
+                        th:text="${contadorInvitaciones != null ? contadorInvitaciones : 0}">0</span>
                 </a>
             </li>
         </ul>

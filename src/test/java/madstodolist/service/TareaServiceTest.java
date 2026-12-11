@@ -1400,4 +1400,56 @@ public class TareaServiceTest {
 
         assertThat(tareaService.findById(tarea).getFechaLimite()).isEqualTo(plazo);
     }
+
+        //
+    // 033 · Al completar queda registrado cuándo y quién
+    //
+
+    @Test
+    public void completarTareaGuardaLaFechaDeHoyYQuienLaCompleta() {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+
+        // WHEN
+        tareaService.completaTarea(ids.get("usuarioId"), ids.get("tareaId"));
+
+        // THEN (HOY es el 9/12/2026 por el Clock simulado)
+        Tarea tarea = tareaRepository.findById(ids.get("tareaId")).orElse(null);
+        assertThat(tarea.getFechaCompletada()).isEqualTo(HOY);
+        assertThat(tarea.getCompletadaPor().getId()).isEqualTo(ids.get("usuarioId"));
+    }
+
+    @Test
+    public void moverAHechaEnElKanbanTambienGuardaFechaYAutor() {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+
+        // WHEN
+        tareaService.cambiarEstado(ids.get("usuarioId"), ids.get("tareaId"), EstadoTarea.HECHA);
+
+        // THEN
+        Tarea tarea = tareaRepository.findById(ids.get("tareaId")).orElse(null);
+        assertThat(tarea.getFechaCompletada()).isEqualTo(HOY);
+        assertThat(tarea.getCompletadaPor().getId()).isEqualTo(ids.get("usuarioId"));
+    }
+
+    @Test
+    public void enUnEquipoQuedaRegistradoElMiembroQueLaCompletaNoElCreador() {
+        // GIVEN Ana crea una tarea en un equipo del que también es miembro Luis
+        Long ana = registrarUsuario("ana@ua.es");
+        Long luis = registrarUsuario("luis@ua.es");
+        Long equipoId = equipoService.crearEquipo("Proyecto MADS").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, ana);
+        equipoService.añadirUsuarioAEquipo(equipoId, luis);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, ana, "Preparar entrega");
+
+        // WHEN la completa Luis
+        tareaService.completaTarea(luis, tarea.getId());
+
+        // THEN cuenta para Luis
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getCompletadaPor().getId()).isEqualTo(luis);
+        assertThat(tareaBD.getFechaCompletada()).isEqualTo(HOY);
+    }
+
 }
