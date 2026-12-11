@@ -319,4 +319,67 @@ public class EquipoTareasWebTest {
                 .andExpect(content().string(containsString("Sin asignar")))
                 .andExpect(content().string(containsString("name=\"asignadoId\"")));
     }
+
+    @Test
+    public void asignadoPuedeCompletarReabrirYUsarMiDiaEnTareaAsignada() throws Exception {
+        // GIVEN: Ana crea una tarea de equipo y la asigna a Luis; Luis inicia sesión
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+
+        UsuarioData luis = new UsuarioData();
+        luis.setEmail("luis@ua");
+        luis.setPassword("123");
+        luis.setNombre("Usuario luis@ua");
+        luis = usuarioService.registrar(luis);
+        equipoService.añadirUsuarioAEquipo(equipoId, luis.getId());
+
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar demo").getId();
+        tareaService.asignarTarea(equipoId, tareaId, anaId, luis.getId());
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(luis.getId());
+
+        // WHEN: Luis la añade a su Mi día
+        mockMvc.perform(post("/tareas/" + tareaId + "/mi-dia/añadir"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + luis.getId() + "/mi-dia"));
+
+        assertThat(tareaService.tareasMiDia(luis.getId()))
+                .extracting(TareaData::getId)
+                .containsExactly(tareaId);
+
+        // WHEN: Luis la completa desde su lista personal
+        mockMvc.perform(post("/tareas/" + tareaId + "/completar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + luis.getId() + "/tareas"));
+
+        assertThat(tareaService.findById(tareaId).isCompletada()).isTrue();
+
+        // WHEN: Luis la reabre desde su lista personal
+        mockMvc.perform(post("/tareas/" + tareaId + "/reabrir"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + luis.getId() + "/tareas"));
+
+        assertThat(tareaService.findById(tareaId).isCompletada()).isFalse();
+    }
+
+    @Test
+    public void noAsignadoNoPuedeCompletarTareaDeEquipoDesdeVistaPersonal() throws Exception {
+        // GIVEN: tarea de equipo creada por Ana y asignada a Luis; Ana intenta completarla en ruta personal
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+
+        UsuarioData luis = new UsuarioData();
+        luis.setEmail("luis@ua");
+        luis.setPassword("123");
+        luis.setNombre("Usuario luis@ua");
+        luis = usuarioService.registrar(luis);
+        equipoService.añadirUsuarioAEquipo(equipoId, luis.getId());
+
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar demo").getId();
+        tareaService.asignarTarea(equipoId, tareaId, anaId, luis.getId());
+
+        // Ana sigue logueada (creadora, pero no asignada)
+        mockMvc.perform(post("/tareas/" + tareaId + "/completar"))
+                .andExpect(status().isForbidden());
+    }
 }
