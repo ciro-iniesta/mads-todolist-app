@@ -386,6 +386,13 @@ public class TareaService {
     }
 
     @Transactional
+    public void moverFechaLimite(Long usuarioId, Long tareaId, LocalDate nuevaFechaLimite) {
+        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
+        tarea.setFechaLimite(nuevaFechaLimite);
+        tareaRepository.save(tarea);
+    }
+
+    @Transactional
     public void quitarDeMiDia(Long usuarioId, Long tareaId) {
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 

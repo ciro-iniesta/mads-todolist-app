@@ -1370,4 +1370,34 @@ public class TareaServiceTest {
         assertThat(guardada.getFechaMiDia()).isEqualTo(HOY.plusDays(2));
         assertThat(guardada.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
     }
+
+    @Test
+    public void moverFechaLimiteAlPasadoConservaProgramacionEstadoYEstimacion() {
+        Long usuario = registrarUsuario("propietario@ua");
+        Long tarea = tareaService.nuevaTareaUsuario(usuario, "Entregar práctica", HOY.plusDays(7), Prioridad.ALTA, 45).getId();
+        LocalDate programada = HOY.plusDays(2);
+        tareaService.posponerTarea(usuario, tarea, programada);
+        tareaService.cambiarEstado(usuario, tarea, EstadoTarea.EN_CURSO);
+
+        tareaService.moverFechaLimite(usuario, tarea, HOY.minusDays(1));
+
+        TareaData guardada = tareaService.findById(tarea);
+        assertThat(guardada.getFechaLimite()).isEqualTo(HOY.minusDays(1));
+        assertThat(guardada.getFechaMiDia()).isEqualTo(programada);
+        assertThat(guardada.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+        assertThat(guardada.getTiempoEstimado()).isEqualTo(45);
+        assertThat(guardada.getPrioridad()).isEqualTo(Prioridad.ALTA);
+    }
+
+    @Test
+    public void moverFechaLimiteDeTareaAjenaConservaElPlazo() {
+        Long propietario = registrarUsuario("propietario@ua");
+        Long otro = registrarOtroUsuario();
+        LocalDate plazo = HOY.plusDays(7);
+        Long tarea = tareaService.nuevaTareaUsuario(propietario, "Entregar práctica", plazo, null).getId();
+
+        assertThrows(TareaServiceException.class, () -> tareaService.moverFechaLimite(otro, tarea, HOY));
+
+        assertThat(tareaService.findById(tarea).getFechaLimite()).isEqualTo(plazo);
+    }
 }

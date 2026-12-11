@@ -12,3 +12,16 @@ con 6 tareas de las que 2 estaban completadas (ids 4 y 6). Tras aplicar la migra
 `ON_ERROR_STOP=1` y `--single-transaction`, las tareas 4 y 6 quedaron en `HECHA` y las
 otras 4 en `PENDIENTE`. La aplicación arrancó con el perfil `postgres-prod`
 (`ddl-auto=validate`) sobre esa base sin errores de esquema.
+
+## Posponer una tarea y mover su plazo (#54)
+
+`TareaService.posponerTarea` guarda la fecha elegida en `fechaMiDia`. Admite
+desde hoy en adelante para tareas propias pendientes o en curso. La sobrecarga
+sin fecha usa el `Clock` del servicio para calcular mañana. Al cambiar el día,
+la consulta de MiDía incluye las tareas programadas para esa fecha y suma sus
+minutos estimados.
+
+`TareaService.moverFechaLimite` permite al propietario cambiar únicamente el
+vencimiento, incluso a una fecha pasada. La programación, el estado y la
+estimación se conservan. Ambas operaciones usan columnas existentes y los
+datos anteriores son compatibles sin migración.
