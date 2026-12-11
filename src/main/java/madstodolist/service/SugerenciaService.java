@@ -49,8 +49,16 @@ public class SugerenciaService {
     // desempata, pero no pasa por delante de una tarea más prioritaria.
     static final int PUNTOS_MI_DIA = 5;
 
+        // 1º más puntos.
+    // 2º a igualdad, la más corta ("victoria rápida"); las que no tienen estimación
+    //    no suman este punto, así que van detrás.
+    // 3º desempate: la más antigua (id más bajo = se creó antes).
     private static final Comparator<Sugerencia> ORDEN =
-            Comparator.comparingInt(Sugerencia::getPuntos).reversed();
+            Comparator.comparingInt(Sugerencia::getPuntos).reversed()
+                    .thenComparing((Sugerencia s) -> s.getTarea().getTiempoEstimado(),
+                            Comparator.nullsLast(Comparator.<Integer>naturalOrder()))
+                    .thenComparing((Sugerencia s) -> s.getTarea().getId());
+    
 
     // Pura: no lee la base de datos ni el reloj (recibe "hoy").
     // Por eso sus reglas se prueban con tests unitarios.

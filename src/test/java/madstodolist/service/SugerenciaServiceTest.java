@@ -150,4 +150,36 @@ public class SugerenciaServiceTest {
         assertThat(sugerencia.getPuntosMiDia()).isEqualTo(5);        // está en Mi día
         assertThat(sugerencia.getPuntos()).isEqualTo(335);
     }
+
+        //
+    // Ciclo 3 · Tiempo estimado y desempate
+    //
+
+    // COS 4
+    @Test
+    public void conLaMismaFechaYPrioridadVaAntesLaMasCorta() {
+        TareaData larga = tarea("Larga", HOY, ALTA);
+        larga.setTiempoEstimado(45);
+        TareaData corta = tarea("Corta", HOY, ALTA);
+        corta.setTiempoEstimado(20);
+
+        assertThat(orden(larga, corta)).containsExactly("Corta", "Larga");
+    }
+
+    @Test
+    public void lasTareasSinTiempoEstimadoVanDetrasDeLasQueLoTienen() {
+        TareaData sinEstimar = tarea("Sin estimar", HOY, ALTA);
+        TareaData estimada = tarea("Estimada", HOY, ALTA);
+        estimada.setTiempoEstimado(120);
+
+        assertThat(orden(sinEstimar, estimada)).containsExactly("Estimada", "Sin estimar");
+    }
+
+    @Test
+    public void aIgualdadDeTodoSeSugiereLaMasAntigua() {
+        TareaData antigua = tarea("Antigua", null, MEDIA);   // se crea antes: id más bajo
+        TareaData nueva = tarea("Nueva", null, MEDIA);
+
+        assertThat(orden(nueva, antigua)).containsExactly("Antigua", "Nueva");
+    }
 }
