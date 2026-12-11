@@ -8,6 +8,13 @@ ALTER TABLE public.tareas
 ALTER TABLE public.tareas
     ADD COLUMN prioridad character varying(10) NOT NULL DEFAULT 'MEDIA';
 
+-- 020 · Tareas de equipo: una tarea puede pertenecer a un equipo (NULL = tarea personal).
+ALTER TABLE public.tareas
+    ADD COLUMN equipo_id bigint;
+
+ALTER TABLE public.tareas
+    ADD CONSTRAINT fk_tarea_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id);
+
 
 -- 029 · Verificación de cuenta con código por correo.
 -- Los usuarios que ya existían quedan verificados (DEFAULT true) y pueden seguir entrando.
