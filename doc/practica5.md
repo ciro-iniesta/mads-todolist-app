@@ -183,7 +183,10 @@ tiene prioridad alta y te llevará unos 25 min».
 ### 027 · Posponer tarea
 
 **Para el usuario.** Desde el listado o MiDía puedes posponer una tarea pendiente
-o en curso a mañana o elegir una fecha a partir de hoy. Para cambiar el vencimiento,
+o en curso a mañana o elegir una fecha a partir de hoy. El aviso confirma el título
+y la fecha guardada, que también aparece bajo el título en Mis tareas al recargar.
+Si se rechaza la programación, ambas vistas muestran el motivo en rojo.
+Para cambiar el vencimiento,
 abre «Mover fecha límite» en la fila de la tarea, revisa el plazo actual, introduce
 la fecha nueva y confirma. «Cancelar» vuelve a la vista de origen y conserva el plazo.
 

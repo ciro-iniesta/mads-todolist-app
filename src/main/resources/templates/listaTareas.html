@@ -74,6 +74,7 @@
                         <td th:text="${tarea.id}"></td>
                         <td>
                             <strong th:text="${tarea.titulo}"></strong>
+                            <small th:replace="fragments :: fechaProgramada"></small>
                             <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
                                    th:text="|${tarea.tiempoEstimado} min|"></small>
                         
@@ -162,6 +163,7 @@
                         <td th:text="${tarea.id}"></td>
                         <td>
                             <strong th:text="${tarea.titulo}"></strong>
+                            <small th:replace="fragments :: fechaProgramada"></small>
                             <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
                                    th:text="|${tarea.tiempoEstimado} min|"></small>
                         
@@ -227,7 +229,7 @@
     </div>
     <div class="row mt-2">
         <div class="col">
-            <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
+            <div class="alert alert-dismissible fade show" th:classappend="${errorProgramacion == true} ? 'alert-danger' : 'alert-success'" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
                 <span th:text="${mensaje}"></span>
                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">&times;</span>

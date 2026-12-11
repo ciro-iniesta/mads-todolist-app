@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.time.format.DateTimeFormatter;
 
 @Controller
 public class TareaController {
@@ -206,11 +207,18 @@ public class TareaController {
         Long usuarioId = tareaPropia(tareaId).getUsuarioId();
         try {
             tareaService.posponerTarea(usuarioId, tareaId);
-            flash.addFlashAttribute("mensaje", "Tarea pospuesta a mañana");
+            confirmarProgramacion(tareaId, flash);
         } catch (TareaServiceException exception) {
             flash.addFlashAttribute("mensaje", exception.getMessage());
+            flash.addFlashAttribute("errorProgramacion", true);
         }
         return volverAlOrigen(usuarioId, origen);
+    }
+
+    private void confirmarProgramacion(Long tareaId, RedirectAttributes flash) {
+        TareaData guardada = tareaService.findById(tareaId);
+        String fecha = guardada.getFechaMiDia().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        flash.addFlashAttribute("mensaje", "«" + guardada.getTitulo() + "» se ha programado para el " + fecha);
     }
 
     private TareaData tareaPropia(Long tareaId) {
@@ -234,9 +242,10 @@ public class TareaController {
         Long usuarioId = tareaPropia(tareaId).getUsuarioId();
         try {
             tareaService.posponerTarea(usuarioId, tareaId, leerFecha(fecha));
-            flash.addFlashAttribute("mensaje", "Tarea programada para " + fecha);
+            confirmarProgramacion(tareaId, flash);
         } catch (TareaServiceException exception) {
             flash.addFlashAttribute("mensaje", exception.getMessage());
+            flash.addFlashAttribute("errorProgramacion", true);
         }
         return volverAlOrigen(usuarioId, origen);
     }

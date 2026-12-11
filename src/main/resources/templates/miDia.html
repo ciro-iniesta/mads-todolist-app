@@ -8,7 +8,8 @@
         <!-- 024 · ¿Qué hago ahora? -->
     <a class="btn-que-hago mb-3" th:href="@{/usuarios/{id}/que-hago-ahora(id=${usuario.id})}">✨ ¿Qué hago ahora?</a>
     <p th:text="|Total previsto: ${horasPrevistas} h ${minutosPrevistos} min|"></p>
-    <p class="alert alert-success" role="status" th:if="${!#strings.isEmpty(mensaje)}"
+    <p class="alert" th:classappend="${errorProgramacion == true} ? 'alert-danger' : 'alert-success'"
+       th:attr="role=${errorProgramacion == true ? 'alert' : 'status'}" th:if="${!#strings.isEmpty(mensaje)}"
        th:text="${mensaje}"></p>
     <p class="alert alert-info" th:if="${#lists.isEmpty(tareasMiDia)}">
         No tienes tareas seleccionadas para hoy. Vuelve a mis tareas y pulsa «Añadir a MiDia» para elegir una.
