@@ -1693,5 +1693,47 @@ public class TareaServiceTest {
 
     }
 
-}
 
+    private Long crearTareaDeHoy(Long usuarioId, String titulo) {
+        Long tareaId = tareaService.nuevaTareaUsuario(usuarioId, titulo).getId();
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        return tareaId;
+    }
+
+    @Test
+    public void soltarAlFinalYRepetirConservaElOrden() {
+        Long usuario = registrarUsuario("orden@ua");
+        Long a = crearTareaDeHoy(usuario, "A");
+        Long b = crearTareaDeHoy(usuario, "B");
+        Long c = crearTareaDeHoy(usuario, "C");
+
+        tareaService.moverTareaMiDia(usuario, a, null);
+        tareaService.moverTareaMiDia(usuario, a, null);
+        tareaService.moverTareaMiDia(usuario, b, b);
+
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(b, c, a);
+    }
+
+    @Test
+    public void moverSoloAdmiteOrigenYReferenciaDelMiDiaPropioDeHoy() {
+        Long usuario = registrarUsuario("orden@ua");
+        Long a = crearTareaDeHoy(usuario, "A");
+        Long b = crearTareaDeHoy(usuario, "B");
+        Long otro = registrarUsuario("otro@ua");
+        Long ajena = crearTareaDeHoy(otro, "Ajena");
+        Long futura = tareaService.nuevaTareaUsuario(usuario, "Mañana").getId();
+        tareaService.posponerTarea(usuario, futura);
+
+        for (Long invalida : new Long[]{ajena, futura, -1L}) {
+            assertThatThrownBy(() -> tareaService.moverTareaMiDia(usuario, a, invalida))
+                    .isInstanceOf(TareaServiceException.class);
+            assertThatThrownBy(() -> tareaService.moverTareaMiDia(usuario, invalida, b))
+                    .isInstanceOf(TareaServiceException.class);
+        }
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(a, b);
+        assertThat(tareaService.tareasMiDia(otro)).extracting(TareaData::getId)
+                .containsExactly(ajena);
+    }
+}

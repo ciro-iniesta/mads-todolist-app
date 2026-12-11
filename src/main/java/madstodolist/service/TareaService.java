@@ -475,12 +475,13 @@ public class TareaService {
     public void moverTareaMiDia(Long usuarioId, Long tareaId, Long antesDeId) {
         List<Tarea> tareas = tareaRepository.tareasDeMiDia(usuarioId, LocalDate.now(clock));
         Tarea origen = tareaEnLista(tareas, tareaId);
-        Tarea destino = tareaEnLista(tareas, antesDeId);
+        Tarea destino = antesDeId == null ? null : tareaEnLista(tareas, antesDeId);
         if (origen.equals(destino)) {
             return;
         }
         tareas.remove(origen);
-        tareas.add(tareas.indexOf(destino), origen);
+        int indice = destino == null ? tareas.size() : tareas.indexOf(destino);
+        tareas.add(indice, origen);
         for (int i = 0; i < tareas.size(); i++) {
             tareas.get(i).setPosicion(i);
         }
