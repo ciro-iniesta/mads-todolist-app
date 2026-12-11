@@ -1266,4 +1266,22 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaCompletada()).isEqualTo(HOY);
     }
 
+    @Test
+    public void asignarTareaDeEquipoAUnMiembro() {
+        // GIVEN: un equipo con dos miembros y una tarea de equipo sin asignar
+        Long anaId = registrarUsuario("ana@ua");
+        Long luisId = registrarUsuario("luis@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar la demo");
+
+        // WHEN: Ana asigna la tarea a Luis
+        TareaData asignada = tareaService.asignarTarea(equipoId, tarea.getId(), anaId, luisId);
+
+        // THEN: la tarea queda asignada a Luis y se conserva al recuperarla
+        assertThat(asignada.getAsignadoId()).isEqualTo(luisId);
+        assertThat(tareaService.findById(tarea.getId()).getAsignadoId()).isEqualTo(luisId);
+    }
+
 }
