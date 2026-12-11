@@ -1407,4 +1407,53 @@ public class TareaServiceTest {
         assertThat(tareaService.tareasDelMes(anaId, mes)).isEmpty();
     }
 
+    @Test
+    public void asignadoAnadeLaTareaDeEquipoAMiDia() {
+        // GIVEN: una tarea de equipo asignada a Luis
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        tareaService.asignarTarea(ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), ids.get("luisId"));
+
+        // WHEN: Luis la añade a su Mi día
+        tareaService.añadirAMiDia(ids.get("luisId"), ids.get("tareaId"));
+
+        // THEN: aparece en su Mi día
+        assertThat(tareaService.tareasMiDia(ids.get("luisId")))
+                .extracting(TareaData::getId)
+                .containsExactly(ids.get("tareaId"));
+    }
+
+    @Test
+    public void asignadoCompletaDesdeElKanbanYQuedaComoQuienLaCompleta() {
+        // GIVEN: una tarea de equipo creada por Ana y asignada a Luis
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        tareaService.asignarTarea(ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), ids.get("luisId"));
+
+        // WHEN: Luis la mueve a Hecha
+        tareaService.cambiarEstado(ids.get("luisId"), ids.get("tareaId"), EstadoTarea.HECHA);
+
+        // THEN: queda hecha y consta Luis (no el creador) como quien la completó
+        Tarea tarea = tareaRepository.findById(ids.get("tareaId")).orElse(null);
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.HECHA);
+        assertThat(tarea.getCompletadaPor().getId()).isEqualTo(ids.get("luisId"));
+    }
+
+    @Test
+    public void soloElAsignadoPuedeUsarLaTareaDeEquipoEnSusVistas() {
+        // GIVEN: una tarea de equipo creada por Ana y sin asignar
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long anaId = ids.get("anaId");
+        Long tareaId = ids.get("tareaId");
+
+        // WHEN / THEN: sin asignar, ni siquiera su creadora puede usarla en sus vistas
+        assertThatThrownBy(() -> tareaService.añadirAMiDia(anaId, tareaId))
+                .isInstanceOf(TareaServiceException.class);
+
+        // y asignada a Luis, tampoco Ana
+        tareaService.asignarTarea(ids.get("equipoId"), tareaId, anaId, ids.get("luisId"));
+        assertThatThrownBy(() -> tareaService.cambiarEstado(anaId, tareaId, EstadoTarea.EN_CURSO))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+
+
 }
