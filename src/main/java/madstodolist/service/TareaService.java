@@ -387,4 +387,17 @@ public class TareaService {
         }
         return tarea;
     }
+
+    @Transactional
+    public TareaData asignarTarea(Long equipoId, Long tareaId, Long solicitanteId, Long asignadoId) {
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+        Usuario asignado = usuarioRepository.findById(asignadoId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        tarea.setAsignado(asignado);
+        tareaRepository.save(tarea);
+
+        return modelMapper.map(tarea, TareaData.class);
+    }
 }
