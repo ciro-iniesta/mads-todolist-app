@@ -1304,4 +1304,18 @@ public class TareaServiceTest {
 
     }
 
+    @Test
+    public void posponerTareaParaHoySustituyeLaFechaProgramada() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        LocalDate plazo = HOY.plusDays(7);
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica", plazo, null);
+        tareaService.posponerTarea(usuarioId, tarea.getId(), HOY.plusDays(3));
+
+        tareaService.posponerTarea(usuarioId, tarea.getId(), HOY);
+
+        TareaData guardada = tareaService.findById(tarea.getId());
+        assertThat(guardada.getFechaMiDia()).isEqualTo(HOY);
+        assertThat(guardada.getFechaLimite()).isEqualTo(plazo);
+    }
+
 }
