@@ -1672,5 +1672,100 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(ids.get("tareaId")).getFechaMiDia()).isNull();
     }
 
-}
+    @Test
+    public void moverTareaAntesDeOtraGuardaElNuevoOrdenEnMiDia() {
 
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "A", null, null);
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "B ", null, null);
+        TareaData tarea3 = tareaService.nuevaTareaUsuario(usuarioId, "C ", null, null);
+        tareaService.añadirAMiDia(usuarioId, tarea1.getId());
+        tareaService.añadirAMiDia(usuarioId, tarea2.getId());
+        tareaService.añadirAMiDia(usuarioId, tarea3.getId());
+        assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId)
+                .containsExactly(tarea1.getId(), tarea2.getId(), tarea3.getId());
+        // WHEN: se mueve la tarea 3 antes de la tarea 1
+        tareaService.moverTareaMiDia(usuarioId, tarea3.getId(), tarea1.getId());
+
+        // THEN: el orden queda actualizado
+        assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId)
+                .containsExactly(tarea3.getId(), tarea1.getId(), tarea2.getId());
+
+    }
+
+
+    private Long crearTareaDeHoy(Long usuarioId, String titulo) {
+        Long tareaId = tareaService.nuevaTareaUsuario(usuarioId, titulo).getId();
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        return tareaId;
+    }
+
+    @Test
+    public void soltarAlFinalYRepetirConservaElOrden() {
+        Long usuario = registrarUsuario("orden@ua");
+        Long a = crearTareaDeHoy(usuario, "A");
+        Long b = crearTareaDeHoy(usuario, "B");
+        Long c = crearTareaDeHoy(usuario, "C");
+
+        tareaService.moverTareaMiDia(usuario, a, null);
+        tareaService.moverTareaMiDia(usuario, a, null);
+        tareaService.moverTareaMiDia(usuario, b, b);
+
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(b, c, a);
+    }
+
+    @Test
+    public void moverSoloAdmiteOrigenYReferenciaDelMiDiaPropioDeHoy() {
+        Long usuario = registrarUsuario("orden@ua");
+        Long a = crearTareaDeHoy(usuario, "A");
+        Long b = crearTareaDeHoy(usuario, "B");
+        Long otro = registrarUsuario("otro@ua");
+        Long ajena = crearTareaDeHoy(otro, "Ajena");
+        Long futura = tareaService.nuevaTareaUsuario(usuario, "Mañana").getId();
+        tareaService.posponerTarea(usuario, futura);
+
+        for (Long invalida : new Long[]{ajena, futura, -1L}) {
+            assertThatThrownBy(() -> tareaService.moverTareaMiDia(usuario, a, invalida))
+                    .isInstanceOf(TareaServiceException.class);
+            assertThatThrownBy(() -> tareaService.moverTareaMiDia(usuario, invalida, b))
+                    .isInstanceOf(TareaServiceException.class);
+        }
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(a, b);
+        assertThat(tareaService.tareasMiDia(otro)).extracting(TareaData::getId)
+                .containsExactly(ajena);
+    }
+
+    @Test
+    public void incorporarYReincorporarAlFinalRespetaElOrdenDeLasDemas() {
+        Long usuario = registrarUsuario("orden@ua");
+        Long antigua = tareaService.nuevaTareaUsuario(usuario, "Creada antes").getId();
+        Long a = crearTareaDeHoy(usuario, "A");
+        Long b = crearTareaDeHoy(usuario, "B");
+        tareaService.añadirAMiDia(usuario, antigua);
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(a, b, antigua);
+
+        tareaService.moverTareaMiDia(usuario, antigua, a);
+        tareaService.quitarDeMiDia(usuario, a);
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(antigua, b);
+        tareaService.añadirAMiDia(usuario, a);
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(antigua, b, a);
+    }
+
+    @Test
+    public void programarParaOtroDiaColocaAlFinalDelDiaDeDestino() {
+        Long usuario = registrarUsuario("orden@ua");
+        Long a = crearTareaDeHoy(usuario, "A");
+        Long b = crearTareaDeHoy(usuario, "B");
+        tareaService.moverTareaMiDia(usuario, b, a);
+        tareaService.posponerTarea(usuario, a);
+        tareaService.posponerTarea(usuario, b);
+        fijarFecha(HOY.plusDays(1));
+        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                .containsExactly(a, b);
+    }
+}

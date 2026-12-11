@@ -33,6 +33,7 @@ public class TareaData implements Serializable {
     private Long asignadoId;
     private String asignadoNombre;
     private String equipoNombre;
+    private Integer posicion;
 
     // Getters y setters
 
@@ -145,6 +146,13 @@ public class TareaData implements Serializable {
 
     public void setEquipoNombre(String equipoNombre) { this.equipoNombre = equipoNombre; }
 
+    public Integer getPosicion() {
+        return posicion;
+    }
+
+    public void setPosicion(Integer posicion) {
+        this.posicion = posicion;
+    }
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)

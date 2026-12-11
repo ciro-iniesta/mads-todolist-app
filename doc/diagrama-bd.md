@@ -41,6 +41,7 @@ erDiagram
         date fecha_limite "019"
         varchar prioridad "019: ALTA, MEDIA, BAJA"
         date fecha_mi_dia "022"
+        integer posicion "028"
         integer tiempo_estimado "023: 1-1440 min"
         date fecha_completada "033"
         bigint completada_por FK "033"

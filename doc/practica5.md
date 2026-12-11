@@ -207,11 +207,19 @@ vencimiento, incluso a una fecha pasada. La programación, el estado y la
 estimación se conservan. Ambas operaciones usan columnas existentes y los
 datos anteriores son compatibles sin migración.
 
-### 028 · Reordenación manual de Mi día _(pendiente)_
+### 028 · Reordenación manual de Mi día (#33)
 
-**Para el usuario.** …
+El servicio guarda el orden en `tareas.posicion`. La operación
+`moverTareaMiDia(usuarioId, tareaId, antesDeId)` coloca la tarea delante de
+la referencia. Una referencia nula la coloca al final. Ambas tareas deben
+pertenecer al Mi día del usuario para la fecha del reloj. La operación escribe
+las posiciones en una transacción. La interfaz de arrastre queda para la capa web.
 
-**Técnica.** …
+Las tareas que entran en un día se incorporan al final. Al quitar una tarea,
+las demás conservan su orden. La migración 1.3.0 a 1.4.0 añade una columna
+entera opcional. En instalaciones que ya aplicaron la migración anterior,
+basta ejecutar el nuevo `ALTER TABLE public.tareas ADD COLUMN posicion integer`.
+Las filas anteriores mantienen su orden por ID hasta que se les asigna posición.
 
 ### 030 · Buzón de invitaciones a equipos _(pendiente: Pablo)_
 

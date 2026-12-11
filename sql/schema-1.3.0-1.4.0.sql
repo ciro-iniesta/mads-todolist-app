@@ -99,16 +99,12 @@ UPDATE public.tareas
 SET completada_por = usuario_id
 WHERE estado = 'HECHA';
 
--- 020 · Tareas de equipo: una tarea puede pertenecer a un equipo.
-ALTER TABLE public.tareas
-    ADD COLUMN equipo_id bigint;
-
-ALTER TABLE public.tareas
-    ADD CONSTRAINT fk_tarea_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id);
-
 -- 021 · Tareas asignadas: miembro responsable de una tarea de equipo.
 ALTER TABLE public.tareas
     ADD COLUMN asignado_id bigint;
 
 ALTER TABLE public.tareas
     ADD CONSTRAINT fk_tarea_asignado FOREIGN KEY (asignado_id) REFERENCES public.usuarios(id);
+
+-- 028: orden manual de Mi dia. Las tareas anteriores conservan el orden por id.
+ALTER TABLE public.tareas ADD COLUMN posicion integer;

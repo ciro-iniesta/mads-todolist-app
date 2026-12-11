@@ -13,6 +13,11 @@ public interface TareaRepository extends CrudRepository<Tarea, Long> {
 
     List<Tarea> findByEquipoIdOrderByIdAsc(Long equipoId);
 
+    @Query("select t from Tarea t where t.fechaMiDia = :fecha " +
+            "and ((t.equipo is null and t.usuario.id = :usuarioId) or t.asignado.id = :usuarioId) " +
+            "order by t.posicion asc nulls last, t.id asc")
+    List<Tarea> tareasDeMiDia(@Param("usuarioId") Long usuarioId, @Param("fecha") LocalDate fecha);
+
     // 025 · Calendario. Spring Data genera la consulta a partir del nombre:
     // tareas del usuario con fecha límite entre "desde" y "hasta" (ambos incluidos),
     // ordenadas por fecha y, a igual fecha, por id.

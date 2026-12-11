@@ -122,8 +122,11 @@ public class TareaService {
     @Transactional(readOnly = true)
     public List<TareaData> tareasMiDia(Long usuarioId) {
         LocalDate hoy = LocalDate.now(clock);
-        return allTareasUsuario(usuarioId).stream()
-                .filter(tarea -> hoy.equals(tarea.getFechaMiDia()))
+        if (!usuarioRepository.existsById(usuarioId)) {
+            throw new TareaServiceException("Usuario " + usuarioId + " no existe al listar tareas ");
+        }
+        return tareaRepository.tareasDeMiDia(usuarioId, hoy).stream()
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
     }
 
@@ -359,6 +362,7 @@ public class TareaService {
 
     @Transactional
     public void añadirAMiDia(Long usuarioId, Long tareaId) {
+        bloquearMiDia(usuarioId);
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 
         if (tarea.isCompletada()) {
@@ -370,12 +374,12 @@ public class TareaService {
             throw new TareaServiceException("La tarea ya está añadida a MiDia");
         }
 
-        tarea.setFechaMiDia(hoy);
-        tareaRepository.save(tarea);
+        incorporarAlFinal(usuarioId, tarea, hoy);
     }
 
     @Transactional
     public void posponerTarea(Long usuarioId, Long tareaId, LocalDate fechaProgramada) {
+        bloquearMiDia(usuarioId);
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 
         if (tarea.isCompletada()) {
@@ -390,8 +394,9 @@ public class TareaService {
             throw new TareaServiceException("No se puede posponer a una fecha pasada");
         }
 
-        tarea.setFechaMiDia(fechaProgramada);
-        tareaRepository.save(tarea);
+        if (!fechaProgramada.equals(tarea.getFechaMiDia())) {
+            incorporarAlFinal(usuarioId, tarea, fechaProgramada);
+        }
     }
 
     @Transactional
@@ -408,6 +413,7 @@ public class TareaService {
 
     @Transactional
     public void quitarDeMiDia(Long usuarioId, Long tareaId) {
+        bloquearMiDia(usuarioId);
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 
         tarea.setFechaMiDia(null);
@@ -468,4 +474,43 @@ public class TareaService {
         return equipo.getUsuarios().stream().anyMatch(u -> u.getId().equals(usuarioId));
     }
 
+    @Transactional
+    public void moverTareaMiDia(Long usuarioId, Long tareaId, Long antesDeId) {
+        bloquearMiDia(usuarioId);
+        List<Tarea> tareas = tareaRepository.tareasDeMiDia(usuarioId, LocalDate.now(clock));
+        Tarea origen = tareaEnLista(tareas, tareaId);
+        Tarea destino = antesDeId == null ? null : tareaEnLista(tareas, antesDeId);
+        if (origen.equals(destino)) {
+            return;
+        }
+        tareas.remove(origen);
+        int indice = destino == null ? tareas.size() : tareas.indexOf(destino);
+        tareas.add(indice, origen);
+        guardarPosiciones(tareas);
+    }
+
+    private void guardarPosiciones(List<Tarea> tareas) {
+        for (int i = 0; i < tareas.size(); i++) {
+            tareas.get(i).setPosicion(i);
+        }
+    }
+
+    private void bloquearMiDia(Long usuarioId) {
+        usuarioRepository.bloquearParaOrdenarMiDia(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea o usuario id"));
+    }
+
+    private void incorporarAlFinal(Long usuarioId, Tarea tarea, LocalDate fecha) {
+        List<Tarea> tareas = tareaRepository.tareasDeMiDia(usuarioId, fecha);
+        tarea.setFechaMiDia(fecha);
+        tareas.add(tarea);
+        guardarPosiciones(tareas);
+    }
+
+    private Tarea tareaEnLista(List<Tarea> tareas, Long tareaId) {
+        return tareas.stream()
+                .filter(tarea -> tarea.getId().equals(tareaId))
+                .findFirst()
+                .orElseThrow(() -> new TareaServiceException("La tarea no está en MiDia"));
+    }
 }
