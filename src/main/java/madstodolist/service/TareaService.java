@@ -375,6 +375,38 @@ public class TareaService {
     }
 
     @Transactional
+    public void posponerTarea(Long usuarioId, Long tareaId, LocalDate fechaProgramada) {
+        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
+
+        if (tarea.isCompletada()) {
+            throw new TareaServiceException("No se puede posponer una tarea completada");
+        }
+
+        if (fechaProgramada == null) {
+            throw new TareaServiceException("La fecha programada no puede ser nula");
+        }
+
+        if (fechaProgramada.isBefore(LocalDate.now(clock))) {
+            throw new TareaServiceException("No se puede posponer a una fecha pasada");
+        }
+
+        tarea.setFechaMiDia(fechaProgramada);
+        tareaRepository.save(tarea);
+    }
+
+    @Transactional
+    public void posponerTarea(Long usuarioId, Long tareaId) {
+        posponerTarea(usuarioId, tareaId, LocalDate.now(clock).plusDays(1));
+    }
+
+    @Transactional
+    public void moverFechaLimite(Long usuarioId, Long tareaId, LocalDate nuevaFechaLimite) {
+        Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
+        tarea.setFechaLimite(nuevaFechaLimite);
+        tareaRepository.save(tarea);
+    }
+
+    @Transactional
     public void quitarDeMiDia(Long usuarioId, Long tareaId) {
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
 
@@ -399,8 +431,7 @@ public class TareaService {
         }
         return tarea;
     }
-
-    @Transactional
+@Transactional
     public TareaData asignarTarea(Long equipoId, Long tareaId, Long solicitanteId, Long asignadoId) {
         Tarea tarea = tareaRepository.findById(tareaId)
                 .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
@@ -436,6 +467,5 @@ public class TareaService {
     private boolean esMiembro(Equipo equipo, Long usuarioId) {
         return equipo.getUsuarios().stream().anyMatch(u -> u.getId().equals(usuarioId));
     }
-
 
 }

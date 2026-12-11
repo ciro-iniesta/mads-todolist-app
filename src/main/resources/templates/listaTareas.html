@@ -11,7 +11,11 @@
         <div class="col d-flex flex-wrap align-items-center justify-content-between">
             <h2 th:text="'Listado de tareas de ' + ${usuario.nombre}"></h2>
             <!-- 025 · Selector de vista: Lista · Kanban · Calendario -->
-            <nav th:replace="fragments :: selectorVista ('lista')"></nav>
+            <div class="tareas-cabecera__acciones">
+                <!-- 024 · ¿Qué hago ahora? -->
+                <a class="btn-que-hago" th:href="@{/usuarios/{id}/que-hago-ahora(id=${usuario.id})}">✨ ¿Qué hago ahora?</a>
+                <nav th:replace="fragments :: selectorVista ('lista')"></nav>
+            </div>
         </div>
     </div>
 

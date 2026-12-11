@@ -5,6 +5,8 @@
 <div th:replace="fragments :: navbar"></div>
 <main class="container-fluid">
     <h2>MiDia</h2>
+        <!-- 024 · ¿Qué hago ahora? -->
+    <a class="btn-que-hago mb-3" th:href="@{/usuarios/{id}/que-hago-ahora(id=${usuario.id})}">✨ ¿Qué hago ahora?</a>
     <p th:text="|Total previsto: ${horasPrevistas} h ${minutosPrevistos} min|"></p>
     <p class="alert alert-success" role="status" th:if="${!#strings.isEmpty(mensaje)}"
        th:text="${mensaje}"></p>
