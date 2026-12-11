@@ -109,19 +109,10 @@
     };
 
     // --- Arrastrar y soltar --------------------------------------------------
-    tablero.addEventListener('dragstart', function (e) {
-        var tarjeta = e.target.closest ? e.target.closest('.kanban-tarjeta') : null;
-        if (!tarjeta) {
-            return;
-        }
+    registrarArrastre(tablero, '.kanban-tarjeta', function (tarjeta) {
         arrastrada = tarjeta;
         tarjeta.classList.add('kanban-tarjeta--arrastrando');
-        e.dataTransfer.effectAllowed = 'move';
-        // Firefox no inicia el arrastre si no se guarda algún dato.
-        e.dataTransfer.setData('text/plain', tarjeta.getAttribute('data-id'));
-    });
-
-    tablero.addEventListener('dragend', function () {
+    }, function () {
         if (arrastrada) {
             arrastrada.classList.remove('kanban-tarjeta--arrastrando');
         }

@@ -669,8 +669,7 @@ public class TareaWebTest {
 
                 // THEN
                 Matcher fila = Pattern.compile(
-                                "<tr>\\s*<td>.*?/tareas/" + tareaId
-                                                + "/mi-dia/quitar.*?</tr>",
+                                "<tr data-id=\"" + tareaId + "\"[^>]*>.*?</tr>",
                                 Pattern.DOTALL).matcher(html);
                 assertThat(fila.find()).as("Fila de MiDia de la tarea %s", tareaId).isTrue();
                 assertThat(fila.group()).containsPattern(
@@ -987,6 +986,56 @@ public class TareaWebTest {
         }
 
         @Test
+        public void miDiaConUnaTareaDesactivaLosDosMovimientos() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuario = ids.get("usuarioId");
+                tareaService.añadirAMiDia(usuario, ids.get("tareaId"));
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                String html = mockMvc.perform(get("/usuarios/{id}/mi-dia", usuario))
+                        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                assertThat(html).contains("/tareas/" + ids.get("tareaId") + "/mi-dia/mover")
+                        .containsPattern("<button[^>]*disabled[^>]*>Subir</button>")
+                        .containsPattern("<button[^>]*disabled[^>]*>Bajar</button>")
+                        .doesNotContain("class=\"mi-dia-asa\"");
+        }
+
+        @Test
+        public void moverEnMiDiaGuardaAntesDeLaReferenciaOAlFinal() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuario = ids.get("usuarioId");
+                Long a = ids.get("tareaId");
+                Long b = tareaService.nuevaTareaUsuario(usuario, "B").getId();
+                tareaService.añadirAMiDia(usuario, a);
+                tareaService.añadirAMiDia(usuario, b);
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                String url = "/usuarios/" + usuario + "/mi-dia";
+
+                mockMvc.perform(post("/tareas/{id}/mi-dia/mover", b).param("antesDeId", a.toString()))
+                        .andExpect(redirectedUrl(url)).andExpect(flash().attributeExists("mensaje"));
+                assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId).containsExactly(b, a);
+                mockMvc.perform(post("/tareas/{id}/mi-dia/mover", b)).andExpect(redirectedUrl(url));
+                assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId).containsExactly(a, b);
+        }
+
+        @Test
+        public void moverEnMiDiaCompruebaSesionPropietarioYReferencia() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuario = ids.get("usuarioId");
+                Long tarea = ids.get("tareaId");
+                tareaService.añadirAMiDia(usuario, tarea);
+                String accion = "/tareas/" + tarea + "/mi-dia/mover";
+                mockMvc.perform(post(accion)).andExpect(status().isUnauthorized());
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario + 1);
+                mockMvc.perform(post(accion)).andExpect(status().isUnauthorized());
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                mockMvc.perform(post(accion).param("antesDeId", "-1"))
+                        .andExpect(redirectedUrl("/usuarios/" + usuario + "/mi-dia"))
+                        .andExpect(flash().attribute("errorProgramacion", true));
+                mockMvc.perform(post(accion).param("antesDeId", "abc")).andExpect(status().isBadRequest());
+                assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId).containsExactly(tarea);
+        }
+
+        @Test
         public void miDiaActualizaElTotalPrevistoTrasCadaAccion() throws Exception {
                 Map<String, Long> ids = addUsuarioTareasBD();
                 Long usuario = ids.get("usuarioId");
@@ -1093,7 +1142,7 @@ public class TareaWebTest {
         }
 
         private String filaConTitulo(String html, String titulo) {
-                Matcher filas = Pattern.compile("<tr>.*?</tr>", Pattern.DOTALL).matcher(html);
+                Matcher filas = Pattern.compile("<tr\\b[^>]*>.*?</tr>", Pattern.DOTALL).matcher(html);
                 while (filas.find()) {
                         if (filas.group().contains(">" + titulo + "<")) {
                                 return filas.group();

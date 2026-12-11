@@ -209,11 +209,22 @@ datos anteriores son compatibles sin migración.
 
 ### 028 · Reordenación manual de Mi día (#33)
 
+En «Mi día», arrastra el asa de una fila. Una línea marca dónde quedará la
+tarea al soltarla. Los botones Subir y Bajar permiten moverla con el teclado o
+desde un dispositivo táctil. La primera fila tiene Subir desactivado y la
+última tiene Bajar desactivado.
+
 El servicio guarda el orden en `tareas.posicion`. La operación
 `moverTareaMiDia(usuarioId, tareaId, antesDeId)` coloca la tarea delante de
 la referencia. Una referencia nula la coloca al final. Ambas tareas deben
 pertenecer al Mi día del usuario para la fecha del reloj. La operación escribe
-las posiciones en una transacción. La interfaz de arrastre queda para la capa web.
+las posiciones en una transacción.
+
+El Kanban y Mi día comparten el inicio y fin del arrastre HTML. En Mi día,
+la mitad superior de una fila indica que la tarea se insertará antes de ella
+y la inferior, después. Arrastre y botones envían el mismo formulario a
+`POST /tareas/{id}/mi-dia/mover`. El controlador comprueba la sesión y la
+pertenencia, delega en el servicio y redirige al listado con un mensaje.
 
 Las tareas que entran en un día se incorporan al final. Al quitar una tarea,
 las demás conservan su orden. La migración 1.3.0 a 1.4.0 añade una columna
