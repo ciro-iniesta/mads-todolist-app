@@ -1296,8 +1296,8 @@ public class TareaServiceTest {
         tareaService.posponerTarea(usuarioId, tarea.getId(), HOY.plusDays(3));
 
         //WHEN - THEN
-        TareaData tareaBD = tareaService.findById(tarea.getId());
         TareaServiceException exception = assertThrows(TareaServiceException.class, () -> tareaService.posponerTarea(usuarioId, tarea.getId(), null));
+        TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getFechaMiDia()).isEqualTo(HOY.plusDays(3));
         assertThat(tareaBD.getFechaLimite()).isEqualTo(HOY.plusDays(7));
         assertThat(exception.getMessage()).isEqualTo("La fecha programada no puede ser nula");
