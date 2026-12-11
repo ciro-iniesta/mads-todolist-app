@@ -62,8 +62,23 @@ public class SugerenciaService {
                 .collect(Collectors.toList());
     }
 
-    private Sugerencia puntuar(TareaData tarea, LocalDate hoy) {
+        private Sugerencia puntuar(TareaData tarea, LocalDate hoy) {
         int urgencia = Urgencia.de(tarea.getFechaLimite(), hoy).getPuntos();
-        return new Sugerencia(tarea, urgencia, 0, 0);
+        int prioridad = puntosPrioridad(tarea.getPrioridad());
+        // Solo cuenta si está en Mi día HOY (igual que la página Mi día de Toni)
+        int miDia = hoy.equals(tarea.getFechaMiDia()) ? PUNTOS_MI_DIA : 0;
+        return new Sugerencia(tarea, urgencia, prioridad, miDia);
+    }
+
+    // Alta > Media > Baja, de 10 en 10. El máximo (30) no llega al salto entre dos urgencias (100).
+    private static int puntosPrioridad(Prioridad prioridad) {
+        if (prioridad == null) {
+            return 0;
+        }
+        switch (prioridad) {
+            case ALTA:  return 30;
+            case MEDIA: return 20;
+            default:    return 10;
+        }
     }
 }
