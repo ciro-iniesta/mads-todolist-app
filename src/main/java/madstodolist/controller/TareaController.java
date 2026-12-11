@@ -312,6 +312,21 @@ public class TareaController {
         }
         return volverAlOrigen(usuarioId, origen);
     }
+    @PostMapping("/tareas/{id}/mi-dia/mover")
+    public String moverEnMiDia(@PathVariable("id") Long tareaId,
+                               @RequestParam(required = false) Long antesDeId,
+                               RedirectAttributes flash) {
+        Long usuarioId = comprobarPropietarioOAsignado(buscarTarea(tareaId));
+        try {
+            tareaService.moverTareaMiDia(usuarioId, tareaId, antesDeId);
+            flash.addFlashAttribute("mensaje", "Orden de Mi día guardado");
+        } catch (TareaServiceException exception) {
+            flash.addFlashAttribute("mensaje", exception.getMessage());
+            flash.addFlashAttribute("errorProgramacion", true);
+        }
+        return "redirect:/usuarios/" + usuarioId + "/mi-dia";
+    }
+
     @PostMapping("/tareas/{id}/mi-dia/añadir")
     public String añadirAMiDia(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
