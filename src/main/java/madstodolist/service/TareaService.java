@@ -122,8 +122,11 @@ public class TareaService {
     @Transactional(readOnly = true)
     public List<TareaData> tareasMiDia(Long usuarioId) {
         LocalDate hoy = LocalDate.now(clock);
-        return allTareasUsuario(usuarioId).stream()
-                .filter(tarea -> hoy.equals(tarea.getFechaMiDia()))
+        if (!usuarioRepository.existsById(usuarioId)) {
+            throw new TareaServiceException("Usuario " + usuarioId + " no existe al listar tareas ");
+        }
+        return tareaRepository.tareasDeMiDia(usuarioId, hoy).stream()
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
     }
 
@@ -468,4 +471,25 @@ public class TareaService {
         return equipo.getUsuarios().stream().anyMatch(u -> u.getId().equals(usuarioId));
     }
 
+    @Transactional
+    public void moverTareaMiDia(Long usuarioId, Long tareaId, Long antesDeId) {
+        List<Tarea> tareas = tareaRepository.tareasDeMiDia(usuarioId, LocalDate.now(clock));
+        Tarea origen = tareaEnLista(tareas, tareaId);
+        Tarea destino = tareaEnLista(tareas, antesDeId);
+        if (origen.equals(destino)) {
+            return;
+        }
+        tareas.remove(origen);
+        tareas.add(tareas.indexOf(destino), origen);
+        for (int i = 0; i < tareas.size(); i++) {
+            tareas.get(i).setPosicion(i);
+        }
+    }
+
+    private Tarea tareaEnLista(List<Tarea> tareas, Long tareaId) {
+        return tareas.stream()
+                .filter(tarea -> tarea.getId().equals(tareaId))
+                .findFirst()
+                .orElseThrow(() -> new TareaServiceException("La tarea no está en MiDia"));
+    }
 }

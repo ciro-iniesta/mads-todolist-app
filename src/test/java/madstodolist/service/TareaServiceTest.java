@@ -1672,5 +1672,26 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(ids.get("tareaId")).getFechaMiDia()).isNull();
     }
 
+    @Test
+    public void moverTareaAntesDeOtraGuardaElNuevoOrdenEnMiDia() {
+
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioId, "A", null, null);
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "B ", null, null);
+        TareaData tarea3 = tareaService.nuevaTareaUsuario(usuarioId, "C ", null, null);
+        tareaService.añadirAMiDia(usuarioId, tarea1.getId());
+        tareaService.añadirAMiDia(usuarioId, tarea2.getId());
+        tareaService.añadirAMiDia(usuarioId, tarea3.getId());
+        assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId)
+                .containsExactly(tarea1.getId(), tarea2.getId(), tarea3.getId());
+        // WHEN: se mueve la tarea 3 antes de la tarea 1
+        tareaService.moverTareaMiDia(usuarioId, tarea3.getId(), tarea1.getId());
+
+        // THEN: el orden queda actualizado
+        assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId)
+                .containsExactly(tarea3.getId(), tarea1.getId(), tarea2.getId());
+
+    }
+
 }
 

@@ -61,6 +61,8 @@ public class Tarea implements Serializable {
 
     private LocalDate fechaMiDia; // Nueva propiedad para indicar si la tarea está marcada como "MiDia"
 
+    private Integer posicion;
+
         // 033 · Estadísticas: cuándo y quién completó la tarea.
     // Solo tienen valor mientras la tarea está HECHA (ver setEstado).
     @Column(name = "fecha_completada")
@@ -215,6 +217,14 @@ public class Tarea implements Serializable {
         if (nota.getTarea() != this) {
             nota.setTarea(this);
         }
+    }
+
+    public Integer getPosicion() {
+        return posicion;
+    }
+
+    public void setPosicion(Integer posicion) {
+        this.posicion = posicion;
     }
 
     @Override
