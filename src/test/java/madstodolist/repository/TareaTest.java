@@ -518,4 +518,29 @@ public class TareaTest {
         assertThat(tareaBD.getCompletadaPor().getId()).isEqualTo(usuario.getId());
     }
 
+    @Test
+    @Transactional
+    public void guardarTareaDeEquipoAsignadaAUnUsuario() {
+        // GIVEN: un creador, un compañero y un equipo guardados
+        Usuario creador = new Usuario("ana@ua");
+        usuarioRepository.save(creador);
+        Usuario companero = new Usuario("luis@ua");
+        usuarioRepository.save(companero);
+        Equipo equipo = new Equipo("Proyecto P1");
+        equipoRepository.save(equipo);
+
+        // WHEN: guardamos una tarea de equipo asignada al compañero
+        Tarea tarea = new Tarea(creador, "Preparar la demo");
+        tarea.setEquipo(equipo);
+        tarea.setAsignado(companero);
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+
+        // THEN: al recuperarla desde la BD conserva el asignado
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getAsignado().getId()).isEqualTo(companero.getId());
+    }
+
 }
