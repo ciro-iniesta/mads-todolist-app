@@ -21,6 +21,7 @@ import org.springframework.mock.web.MockHttpSession;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -1008,4 +1009,30 @@ public class TareaWebTest {
                 mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 0 h 0 min")));
         }
 
+
+        @Test
+        public void posponerAMañanaDesdeListadoYMiDiaUsaLaTareaDeLaFila() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuario = ids.get("usuarioId");
+                Long tarea = ids.get("tareaId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                String accion = "/tareas/" + tarea + "/posponer/manana";
+
+                for (String origen : List.of("tareas", "mi-dia")) {
+                        tareaService.añadirAMiDia(usuario, tarea);
+                        String url = "/usuarios/" + usuario + "/" + origen;
+                        String html = mockMvc.perform(get(url)).andExpect(status().isOk())
+                                        .andReturn().getResponse().getContentAsString();
+                        String titulo = tareaService.findById(tarea).getTitulo();
+                        String fila = Pattern.compile("<tr>(?:(?!</tr>).)*?" + Pattern.quote(titulo)
+                                        + ".*?</tr>", Pattern.DOTALL).matcher(html).results()
+                                        .findFirst().orElseThrow().group();
+                        assertThat(fila).containsPattern("<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"" + accion
+                                        + "\")[^>]*>[^<]*<input[^>]*name=\"origen\"[^>]*value=\"" + origen + "\"");
+                        mockMvc.perform(post(accion).param("origen", origen))
+                                        .andExpect(redirectedUrl(url));
+                        assertThat(tareaService.findById(tarea).getFechaMiDia()).isEqualTo(LocalDate.now(clock).plusDays(1));
+                        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId).doesNotContain(tarea);
+                }
+        }
 }

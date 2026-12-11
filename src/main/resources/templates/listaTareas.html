@@ -128,6 +128,11 @@
                                   th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
                                 <button class="btn btn-secondary btn-xs" type="submit">Quitar</button>
                             </form>
+                            <form method="post" class="d-inline"
+                                  th:action="@{/tareas/{id}/posponer/manana(id=${tarea.id})}">
+                                <input type="hidden" name="origen" value="tareas">
+                                <button class="btn btn-secondary btn-xs" type="submit">Posponer → Mañana</button>
+                            </form>
                             <form method="post" th:action="@{/tareas/{id}/completar(id=${tarea.id})}"
                                   class="d-inline">
                                 <button class="btn btn-success btn-xs" type="submit">Completar</button>

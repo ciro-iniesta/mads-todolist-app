@@ -198,6 +198,25 @@ public class TareaController {
         return "miDia";
     }
 
+    @PostMapping("/tareas/{id}/posponer/manana")
+    public String posponerAMañana(@PathVariable("id") Long tareaId,
+                                  @RequestParam(defaultValue = "tareas") String origen,
+                                  RedirectAttributes flash) {
+        TareaData tarea = tareaService.findById(tareaId);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        Long usuarioId = tarea.getUsuarioId();
+        comprobarUsuarioLogeado(usuarioId);
+        try {
+            tareaService.posponerTarea(usuarioId, tareaId);
+            flash.addFlashAttribute("mensaje", "Tarea pospuesta a mañana");
+        } catch (TareaServiceException exception) {
+            flash.addFlashAttribute("mensaje", exception.getMessage());
+        }
+        return "redirect:/usuarios/" + usuarioId + ("mi-dia".equals(origen) ? "/mi-dia" : "/tareas");
+    }
+
     @PostMapping("/tareas/{id}/mi-dia/añadir")
     public String añadirAMiDia(@PathVariable(value="id") Long idTarea,  RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
