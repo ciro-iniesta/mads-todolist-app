@@ -233,4 +233,65 @@ public class EquipoTareasWebTest {
 
         assertThat(tareaService.findById(tareaId)).isNull();
     }
+
+    @Test
+    public void miembroPuedeAsignarYQuitarAsignacionDeTareaDeEquipo() throws Exception {
+        // GIVEN: Ana y Luis en un equipo, con una tarea creada por Ana
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+
+        UsuarioData luis = new UsuarioData();
+        luis.setEmail("luis@ua");
+        luis.setPassword("123");
+        luis.setNombre("Usuario luis@ua");
+        luis = usuarioService.registrar(luis);
+        equipoService.añadirUsuarioAEquipo(equipoId, luis.getId());
+
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar demo").getId();
+
+        // WHEN: Ana asigna la tarea a Luis
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/asignar")
+                        .param("asignadoId", String.valueOf(luis.getId())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"))
+                .andExpect(flash().attribute("mensaje", "Asignación actualizada correctamente"));
+
+        // THEN: queda asignada a Luis
+        assertThat(tareaService.findById(tareaId).getAsignadoId()).isEqualTo(luis.getId());
+
+        // WHEN: la deja sin asignar (parámetro vacío)
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/asignar")
+                        .param("asignadoId", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/usuarios"));
+
+        // THEN: queda sin asignar
+        assertThat(tareaService.findById(tareaId).getAsignadoId()).isNull();
+    }
+
+    @Test
+    public void asignarTareaDeEquipoPorNoMiembroDevuelve403() throws Exception {
+        // GIVEN: un equipo de Ana con una tarea, y un usuario ajeno logueado
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar demo").getId();
+        autenticarUsuario("extrano@ua");
+
+        // WHEN / THEN: 403 Forbidden
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/asignar")
+                        .param("asignadoId", String.valueOf(anaId)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    public void asignarTareaInexistenteDevuelve404() throws Exception {
+        // GIVEN: un miembro de equipo logueado
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+
+        // WHEN / THEN: 404 Not Found
+        mockMvc.perform(post("/equipos/" + equipoId + "/tareas/999999/asignar")
+                        .param("asignadoId", String.valueOf(anaId)))
+                .andExpect(status().isNotFound());
+    }
 }
