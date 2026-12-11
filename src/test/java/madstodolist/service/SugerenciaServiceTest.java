@@ -182,4 +182,60 @@ public class SugerenciaServiceTest {
 
         assertThat(orden(nueva, antigua)).containsExactly("Antigua", "Nueva");
     }
+
+        //
+    // Ciclo 4 · Motivos en lenguaje natural
+    //
+
+    private Sugerencia primera(TareaData tarea) {
+        return sugerenciaService.clasificar(Arrays.asList(tarea), HOY).get(0);
+    }
+
+    // COS 5 (el ejemplo de la historia de usuario)
+    @Test
+    public void laSugerenciaExplicaPorQueEnLenguajeNatural() {
+        TareaData tarea = tarea("Entregar informe", HOY.plusDays(1), ALTA);
+        tarea.setTiempoEstimado(25);
+
+        assertThat(primera(tarea).getTexto()).isEqualTo(
+                "Te sugiero Entregar informe porque vence mañana, tiene prioridad alta y te llevará unos 25 min");
+    }
+
+    @Test
+    public void elMotivoDeLaFechaDependeDeLaUrgencia() {
+        // Con prioridad baja, sin tiempo ni Mi día, solo queda el motivo de la fecha
+        assertThat(primera(tarea("A", HOY.minusDays(1), BAJA)).getExplicacion()).isEqualTo("porque venció ayer");
+        assertThat(primera(tarea("B", HOY.minusDays(3), BAJA)).getExplicacion()).isEqualTo("porque lleva 3 días vencida");
+        assertThat(primera(tarea("C", HOY, BAJA)).getExplicacion()).isEqualTo("porque vence hoy");
+        assertThat(primera(tarea("D", HOY.plusDays(5), BAJA)).getExplicacion()).isEqualTo("porque vence en 5 días");
+        assertThat(primera(tarea("E", HOY.plusDays(20), BAJA)).getExplicacion()).isEqualTo("porque vence el 31/12");
+    }
+
+    @Test
+    public void explicaLaPrioridadYQueEstaEnMiDia() {
+        TareaData tarea = tarea("Repasar", null, MEDIA);
+        tarea.setFechaMiDia(HOY);
+
+        assertThat(primera(tarea).getExplicacion())
+                .isEqualTo("porque tiene prioridad media y la tienes en Mi día");
+    }
+
+    @Test
+    public void elTiempoDeMasDeUnaHoraSeExpresaEnHoras() {
+        TareaData horaYMedia = tarea("Hora y media", null, BAJA);
+        horaYMedia.setTiempoEstimado(90);
+        TareaData dosHoras = tarea("Dos horas", null, BAJA);
+        dosHoras.setTiempoEstimado(120);
+
+        assertThat(primera(horaYMedia).getExplicacion()).isEqualTo("porque te llevará 1 h 30 min");
+        assertThat(primera(dosHoras).getExplicacion()).isEqualTo("porque te llevará 2 h");
+    }
+
+    @Test
+    public void sinNingunMotivoDestacadoSeExplicaPorAntiguedad() {
+        // Prioridad baja, sin fecha, sin tiempo y fuera de Mi día:
+        // gana por el desempate (es la más antigua de las que quedan)
+        assertThat(primera(tarea("Ordenar apuntes", null, BAJA)).getExplicacion())
+                .isEqualTo("porque es la más antigua de las que quedan");
+    }
 }
