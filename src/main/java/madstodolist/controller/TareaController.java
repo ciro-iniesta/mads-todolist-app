@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 @Controller
 public class TareaController {
@@ -202,19 +203,53 @@ public class TareaController {
     public String posponerAMañana(@PathVariable("id") Long tareaId,
                                   @RequestParam(defaultValue = "tareas") String origen,
                                   RedirectAttributes flash) {
-        TareaData tarea = tareaService.findById(tareaId);
-        if (tarea == null) {
-            throw new TareaNotFoundException();
-        }
-        Long usuarioId = tarea.getUsuarioId();
-        comprobarUsuarioLogeado(usuarioId);
+        Long usuarioId = propietarioDeTarea(tareaId);
         try {
             tareaService.posponerTarea(usuarioId, tareaId);
             flash.addFlashAttribute("mensaje", "Tarea pospuesta a mañana");
         } catch (TareaServiceException exception) {
             flash.addFlashAttribute("mensaje", exception.getMessage());
         }
+        return volverAlOrigen(usuarioId, origen);
+    }
+
+    private Long propietarioDeTarea(Long tareaId) {
+        TareaData tarea = tareaService.findById(tareaId);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        return tarea.getUsuarioId();
+    }
+
+    private String volverAlOrigen(Long usuarioId, String origen) {
         return "redirect:/usuarios/" + usuarioId + ("mi-dia".equals(origen) ? "/mi-dia" : "/tareas");
+    }
+
+    @PostMapping("/tareas/{id}/posponer/dia")
+    public String elegirDia(@PathVariable("id") Long tareaId,
+                            @RequestParam(defaultValue = "") String fecha,
+                            @RequestParam(defaultValue = "tareas") String origen,
+                            RedirectAttributes flash) {
+        Long usuarioId = propietarioDeTarea(tareaId);
+        try {
+            tareaService.posponerTarea(usuarioId, tareaId, leerFecha(fecha));
+            flash.addFlashAttribute("mensaje", "Tarea programada para " + fecha);
+        } catch (TareaServiceException exception) {
+            flash.addFlashAttribute("mensaje", exception.getMessage());
+        }
+        return volverAlOrigen(usuarioId, origen);
+    }
+
+    private LocalDate leerFecha(String fecha) {
+        if (fecha.isBlank()) {
+            throw new TareaServiceException("Elige una fecha");
+        }
+        try {
+            return LocalDate.parse(fecha);
+        } catch (DateTimeParseException exception) {
+            throw new TareaServiceException("La fecha introducida no es válida");
+        }
     }
 
     @PostMapping("/tareas/{id}/mi-dia/añadir")

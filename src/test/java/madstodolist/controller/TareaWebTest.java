@@ -1035,4 +1035,29 @@ public class TareaWebTest {
                         assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId).doesNotContain(tarea);
                 }
         }
+
+        @Test
+        public void elegirDiaDesdeMiDiaValidaAntesDeGuardar() throws Exception {
+                Long usuario = addUsuarioTareasBD().get("usuarioId");
+                LocalDate hoy = LocalDate.now(clock);
+                LocalDate plazo = hoy.plusDays(7);
+                Long tarea = tareaService.nuevaTareaUsuario(usuario, "Estudiar", plazo, null).getId();
+                tareaService.añadirAMiDia(usuario, tarea);
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
+                String accion = "/tareas/" + tarea + "/posponer/dia";
+                String origen = "/usuarios/" + usuario + "/mi-dia";
+                Map<String, String> errores = Map.of("", "Elige una fecha", "2026-02-30", "La fecha introducida no es válida",
+                                hoy.minusDays(1).toString(), "No se puede posponer a una fecha pasada");
+                for (String fecha : errores.keySet()) {
+                        mockMvc.perform(post(accion).param("origen", "mi-dia").param("fecha", fecha))
+                                        .andExpect(redirectedUrl(origen))
+                                        .andExpect(flash().attribute("mensaje", errores.get(fecha)));
+                        TareaData guardada = tareaService.findById(tarea);
+                        assertThat(guardada.getFechaMiDia()).isEqualTo(hoy);
+                        assertThat(guardada.getFechaLimite()).isEqualTo(plazo);
+                }
+                mockMvc.perform(post(accion).param("origen", "mi-dia").param("fecha", hoy.plusDays(2).toString()))
+                                .andExpect(redirectedUrl(origen));
+                assertThat(tareaService.findById(tarea).getFechaMiDia()).isEqualTo(hoy.plusDays(2));
+        }
 }
