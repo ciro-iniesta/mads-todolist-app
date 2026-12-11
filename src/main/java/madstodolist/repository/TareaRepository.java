@@ -65,4 +65,6 @@ public interface TareaRepository extends CrudRepository<Tarea, Long> {
            "group by t.completadaPor.id")
     List<Object[]> completadasPorMiembro(@Param("equipoId") Long equipoId,
                                          @Param("hecha") EstadoTarea hecha);
+
+    List<Tarea> findByEquipoIdAndAsignadoId(Long equipoId, Long asignadoId);
 }
