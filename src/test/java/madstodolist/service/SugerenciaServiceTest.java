@@ -1,7 +1,10 @@
 package madstodolist.service;
 
+import madstodolist.dto.Sugerencia;
 import madstodolist.dto.TareaData;
 import madstodolist.model.Prioridad;
+import madstodolist.dto.Sugerencia;
+
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -90,5 +93,61 @@ public class SugerenciaServiceTest {
 
         assertThat(sugerenciaService.clasificar(Arrays.asList(hecha), HOY)).isEmpty();
         assertThat(sugerenciaService.clasificar(Collections.emptyList(), HOY)).isEmpty();
+    }
+
+        //
+    // Ciclo 2 · Prioridad y Mi día
+    //
+
+    // COS 3
+    @Test
+    public void conLaMismaFechaVaAntesLaDePrioridadMasAlta() {
+        LocalDate fecha = HOY.plusDays(4);
+        TareaData baja = tarea("Baja", fecha, BAJA);
+        TareaData media = tarea("Media", fecha, MEDIA);
+        TareaData alta = tarea("Alta", fecha, ALTA);
+
+        assertThat(orden(baja, media, alta)).containsExactly("Alta", "Media", "Baja");
+    }
+
+    @Test
+    public void estarEnMiDiaSumaUnExtra() {
+        TareaData normal = tarea("Normal", null, MEDIA);
+        TareaData miDia = tarea("En Mi día", null, MEDIA);
+        miDia.setFechaMiDia(HOY);
+
+        assertThat(orden(normal, miDia)).containsExactly("En Mi día", "Normal");
+    }
+
+    @Test
+    public void unaTareaQueEstuvoEnMiDiaOtroDiaNoSumaElExtra() {
+        TareaData ayer = tarea("Mi día de ayer", null, MEDIA);
+        ayer.setFechaMiDia(HOY.minusDays(1));
+        TareaData hoy = tarea("Mi día de hoy", null, MEDIA);
+        hoy.setFechaMiDia(HOY);
+
+        assertThat(orden(ayer, hoy)).containsExactly("Mi día de hoy", "Mi día de ayer");
+    }
+
+    @Test
+    public void elExtraDeMiDiaNoSuperaUnaPrioridadMasAlta() {
+        TareaData media = tarea("Media en Mi día", null, MEDIA);
+        media.setFechaMiDia(HOY);
+        TareaData alta = tarea("Alta", null, ALTA);
+
+        assertThat(orden(media, alta)).containsExactly("Alta", "Media en Mi día");
+    }
+
+    @Test
+    public void laPuntuacionSumaUrgenciaPrioridadYMiDia() {
+        TareaData tarea = tarea("Entregar informe", HOY.plusDays(1), ALTA);
+        tarea.setFechaMiDia(HOY);
+
+        Sugerencia sugerencia = sugerenciaService.clasificar(Arrays.asList(tarea), HOY).get(0);
+
+        assertThat(sugerencia.getPuntosUrgencia()).isEqualTo(300);   // vence mañana
+        assertThat(sugerencia.getPuntosPrioridad()).isEqualTo(30);   // alta
+        assertThat(sugerencia.getPuntosMiDia()).isEqualTo(5);        // está en Mi día
+        assertThat(sugerencia.getPuntos()).isEqualTo(335);
     }
 }

@@ -2,6 +2,8 @@ package madstodolist.service;
 
 import madstodolist.dto.Sugerencia;
 import madstodolist.dto.TareaData;
+import madstodolist.model.Prioridad;
+
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -42,6 +44,10 @@ public class SugerenciaService {
             return MAS_ADELANTE;
         }
     }
+    
+    // Extra por estar en Mi día. Menor que el salto entre prioridades (10):
+    // desempata, pero no pasa por delante de una tarea más prioritaria.
+    static final int PUNTOS_MI_DIA = 5;
 
     private static final Comparator<Sugerencia> ORDEN =
             Comparator.comparingInt(Sugerencia::getPuntos).reversed();
