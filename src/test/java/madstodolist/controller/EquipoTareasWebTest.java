@@ -294,4 +294,29 @@ public class EquipoTareasWebTest {
                         .param("asignadoId", String.valueOf(anaId)))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    public void paginaDelEquipoMuestraAsignadoYDesplegableAlMiembro() throws Exception {
+        // GIVEN: Ana y Luis en un equipo, con una tarea asignada a Luis
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+
+        UsuarioData luis = new UsuarioData();
+        luis.setEmail("luis@ua");
+        luis.setPassword("123");
+        luis.setNombre("Usuario luis@ua");
+        luis = usuarioService.registrar(luis);
+        equipoService.añadirUsuarioAEquipo(equipoId, luis.getId());
+
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Preparar demo").getId();
+        tareaService.asignarTarea(equipoId, tareaId, anaId, luis.getId());
+
+        // WHEN / THEN: se ve la tarea, el responsable y la opción "Sin asignar"
+        mockMvc.perform(get("/equipos/" + equipoId + "/usuarios"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Preparar demo")))
+                .andExpect(content().string(containsString("Usuario luis@ua")))
+                .andExpect(content().string(containsString("Sin asignar")))
+                .andExpect(content().string(containsString("name=\"asignadoId\"")));
+    }
 }
