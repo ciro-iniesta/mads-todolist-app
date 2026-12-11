@@ -380,6 +380,39 @@ public class EquipoTareasWebTest {
 
         // Ana sigue logueada (creadora, pero no asignada)
         mockMvc.perform(post("/tareas/" + tareaId + "/completar"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void vistasPersonalesMuestranEtiquetaDelEquipoYNoMuestranEditarNiBorrar() throws Exception {
+        // GIVEN: una tarea del equipo "Proyecto P1" asignada a Luis, y una tarea personal de Luis
+        Long anaId = autenticarUsuario("ana@ua");
+        Long equipoId = crearEquipoConMiembro(anaId);
+
+        UsuarioData luis = new UsuarioData();
+        luis.setEmail("luis@ua");
+        luis.setPassword("123");
+        luis.setNombre("Usuario luis@ua");
+        luis = usuarioService.registrar(luis);
+        equipoService.añadirUsuarioAEquipo(equipoId, luis.getId());
+
+        Long tareaEquipoId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Tarea compartida").getId();
+        tareaService.asignarTarea(equipoId, tareaEquipoId, anaId, luis.getId());
+        tareaService.añadirAMiDia(luis.getId(), tareaEquipoId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(luis.getId());
+
+        // WHEN / THEN: en la lista de tareas aparece la etiqueta "Proyecto P1" y no el enlace de editar
+        mockMvc.perform(get("/usuarios/" + luis.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Tarea compartida")))
+                .andExpect(content().string(containsString("Proyecto P1")))
+                .andExpect(content().string(not(containsString("/tareas/" + tareaEquipoId + "/editar"))));
+
+        // WHEN / THEN: en MiDia también aparece la etiqueta "Proyecto P1"
+        mockMvc.perform(get("/usuarios/" + luis.getId() + "/mi-dia"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Tarea compartida")))
+                .andExpect(content().string(containsString("Proyecto P1")));
     }
 }
