@@ -1352,4 +1352,20 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(ids.get("tareaId")).getAsignadoId()).isNull();
     }
 
+    @Test
+    public void abandonarEquipoDejaSinAsignarSusTareas() {
+        // GIVEN: una tarea de equipo asignada a Luis
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        tareaService.asignarTarea(
+                ids.get("equipoId"), ids.get("tareaId"), ids.get("anaId"), ids.get("luisId"));
+
+        // WHEN: Luis abandona el equipo
+        equipoService.eliminarUsuarioDeEquipo(ids.get("equipoId"), ids.get("luisId"));
+
+        // THEN: la tarea sigue en el equipo pero sin asignar
+        TareaData tarea = tareaService.findById(ids.get("tareaId"));
+        assertThat(tarea).isNotNull();
+        assertThat(tarea.getAsignadoId()).isNull();
+    }
+
 }
