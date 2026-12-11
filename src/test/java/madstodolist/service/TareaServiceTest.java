@@ -1287,4 +1287,21 @@ public class TareaServiceTest {
         assertThat(exception.getMessage()).isEqualTo("No se puede posponer a una fecha pasada");
     }
 
+    @Test
+    public void posponerTareaRechazaFechaVacia() {
+
+        //GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea", HOY.plusDays(7), null);
+        tareaService.posponerTarea(usuarioId, tarea.getId(), HOY.plusDays(3));
+
+        //WHEN - THEN
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        TareaServiceException exception = assertThrows(TareaServiceException.class, () -> tareaService.posponerTarea(usuarioId, tarea.getId(), null));
+        assertThat(tareaBD.getFechaMiDia()).isEqualTo(HOY.plusDays(3));
+        assertThat(tareaBD.getFechaLimite()).isEqualTo(HOY.plusDays(7));
+        assertThat(exception.getMessage()).isEqualTo("La fecha programada no puede ser nula");
+
+    }
+
 }
