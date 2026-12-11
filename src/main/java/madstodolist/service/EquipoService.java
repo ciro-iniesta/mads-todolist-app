@@ -213,6 +213,7 @@ public class EquipoService {
         // Sus tareas asignadas en este equipo quedan sin responsable.
         for (Tarea tarea : tareaRepository.findByEquipoIdAndAsignadoId(equipoId, usuarioId)) {
             tarea.setAsignado(null);
+            tarea.setFechaMiDia(null);
         }
 
         equipo.removeUsuario(usuario);

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 
@@ -419,6 +420,11 @@ public class TareaService {
             }
             asignado = usuarioRepository.findById(asignadoId)
                     .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+        }
+
+        Long anteriorId = tarea.getAsignado() != null ? tarea.getAsignado().getId() : null;
+        if (!Objects.equals(anteriorId, asignadoId)) {
+            tarea.setFechaMiDia(null);
         }
 
         tarea.setAsignado(asignado);
