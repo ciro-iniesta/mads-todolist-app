@@ -56,7 +56,7 @@
     </div>
 
     <div class="row mt-3">
-        <div class = "col">
+        <div class="col">
             <section id="pendientes" th:with="hoy=${hoy}">
                 <h3>Pendientes</h3>
                 <table class="table table-striped">
@@ -74,38 +74,41 @@
                         <td th:text="${tarea.id}"></td>
                         <td>
                             <strong th:text="${tarea.titulo}"></strong>
+                            <span class="badge badge-info ml-1"
+                                  th:if="${tarea.equipoNombre != null}"
+                                  th:text="${tarea.equipoNombre}">Equipo</span>
                             <small th:replace="fragments :: fechaProgramada"></small>
                             <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
                                    th:text="|${tarea.tiempoEstimado} min|"></small>
-                        
+
                             <details class="mt-2" style="cursor: pointer;">
                                 <summary class="text-muted small">Notas (<span th:text="${#lists.size(tarea.notas)}">0</span>)</summary>
-                        
+
                                 <div class="mt-2 pl-2 border-left">
                                     <ul class="list-unstyled mb-1">
                                         <li th:each="nota : ${tarea.notas}" class="mb-2 p-1 border rounded" style="background-color: #fcfcfc;">
-                        
+
                                             <div th:if="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
                                                 <form method="post" th:action="@{/notas/{id}/editar(id=${nota.id})}" class="d-inline">
                                                     <input type="text" name="texto" th:value="${nota.texto}"
-                                                        class="form-control form-control-sm d-inline" style="width: 70%" required>
+                                                           class="form-control form-control-sm d-inline" style="width: 70%" required>
                                                     <button type="submit" class="btn btn-sm btn-outline-primary py-0" title="Editar">✎</button>
                                                 </form>
                                                 <form method="post" th:action="@{/notas/{id}/borrar(id=${nota.id})}" class="d-inline">
                                                     <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Borrar">🗑</button>
                                                 </form>
                                             </div>
-                        
+
                                             <div th:unless="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
                                                 <span class="text-muted" th:text="${nota.texto}" style="font-size: 0.9em;"></span>
                                             </div>
-                        
+
                                         </li>
                                     </ul>
-                        
+
                                     <form method="post" th:action="@{/tareas/{id}/notas(id=${tarea.id})}" class="form-inline mt-1">
                                         <input type="text" name="texto" class="form-control form-control-sm mr-1" placeholder="Añadir nota..."
-                                            style="width: 70%" required>
+                                               style="width: 70%" required>
                                         <button type="submit" class="btn btn-sm btn-secondary py-0">+</button>
                                     </form>
                                 </div>
@@ -116,10 +119,15 @@
                             <span class="badge badge-danger" th:if="${tarea.vencida}">Vencida</span>
                         </td>
                         <td th:text="${tarea.prioridad.etiqueta}"></td>
-                        <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
-                            <a class="btn btn-secondary btn-xs" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
-                            <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
-                               th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                        <td>
+                            <a class="btn btn-primary btn-xs"
+                               th:if="${tarea.equipoId == null}"
+                               th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
+                            <button class="btn btn-danger btn-xs"
+                                    th:if="${tarea.equipoId == null}"
+                                    onmouseover="" style="cursor: pointer;"
+                                    th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                            <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
                             <form method="post" class="d-inline"
                                   th:if="${tarea.fechaMiDia != hoy}"
                                   th:action="@{/tareas/{id}/mi-dia/añadir(id=${tarea.id})}">
@@ -163,38 +171,41 @@
                         <td th:text="${tarea.id}"></td>
                         <td>
                             <strong th:text="${tarea.titulo}"></strong>
+                            <span class="badge badge-info ml-1"
+                                  th:if="${tarea.equipoNombre != null}"
+                                  th:text="${tarea.equipoNombre}">Equipo</span>
                             <small th:replace="fragments :: fechaProgramada"></small>
                             <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
                                    th:text="|${tarea.tiempoEstimado} min|"></small>
-                        
+
                             <details class="mt-2" style="cursor: pointer;">
                                 <summary class="text-muted small">Notas (<span th:text="${#lists.size(tarea.notas)}">0</span>)</summary>
-                        
+
                                 <div class="mt-2 pl-2 border-left">
                                     <ul class="list-unstyled mb-1">
                                         <li th:each="nota : ${tarea.notas}" class="mb-2 p-1 border rounded" style="background-color: #fcfcfc;">
-                        
+
                                             <div th:if="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
                                                 <form method="post" th:action="@{/notas/{id}/editar(id=${nota.id})}" class="d-inline">
                                                     <input type="text" name="texto" th:value="${nota.texto}"
-                                                        class="form-control form-control-sm d-inline" style="width: 70%" required>
+                                                           class="form-control form-control-sm d-inline" style="width: 70%" required>
                                                     <button type="submit" class="btn btn-sm btn-outline-primary py-0" title="Editar">✎</button>
                                                 </form>
                                                 <form method="post" th:action="@{/notas/{id}/borrar(id=${nota.id})}" class="d-inline">
                                                     <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Borrar">🗑</button>
                                                 </form>
                                             </div>
-                    
+
                                             <div th:unless="${session.idUsuarioLogeado == nota.autorId or session.usuarioAdministrador}">
                                                 <span class="text-muted" th:text="${nota.texto}" style="font-size: 0.9em;"></span>
                                             </div>
-                        
+
                                         </li>
                                     </ul>
-                        
+
                                     <form method="post" th:action="@{/tareas/{id}/notas(id=${tarea.id})}" class="form-inline mt-1">
                                         <input type="text" name="texto" class="form-control form-control-sm mr-1" placeholder="Añadir nota..."
-                                            style="width: 70%" required>
+                                               style="width: 70%" required>
                                         <button type="submit" class="btn btn-sm btn-secondary py-0">+</button>
                                     </form>
                                 </div>
@@ -205,10 +216,15 @@
                             <span class="badge badge-danger" th:if="${tarea.vencida}">Vencida</span>
                         </td>
                         <td th:text="${tarea.prioridad.etiqueta}"></td>
-                        <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
-                            <a class="btn btn-secondary btn-xs" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
-                            <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
-                               th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                        <td>
+                            <a class="btn btn-primary btn-xs"
+                               th:if="${tarea.equipoId == null}"
+                               th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
+                            <button class="btn btn-danger btn-xs"
+                                    th:if="${tarea.equipoId == null}"
+                                    onmouseover="" style="cursor: pointer;"
+                                    th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                            <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
                             <form method="post" class="d-inline"
                                   th:if="${tarea.fechaMiDia == hoy}"
                                   th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
@@ -224,7 +240,7 @@
                 </table>
             </details>
             <p><a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
-            <a class="btn btn-link" href="/logout">Salir</a></p>
+                <a class="btn btn-link" href="/logout">Salir</a></p>
         </div>
     </div>
     <div class="row mt-2">

@@ -10,11 +10,13 @@ import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import madstodolist.service.TareaServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import javax.validation.Valid;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
@@ -46,6 +48,26 @@ public class TareaController {
             throw new UsuarioNoLogeadoException();
     }
 
+    private Long comprobarPropietarioOAsignado(TareaData tarea) {
+        Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
+        if (idUsuarioLogeado == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        boolean esPersonal = tarea.getEquipoId() == null && idUsuarioLogeado.equals(tarea.getUsuarioId());
+        boolean esAsignada = tarea.getEquipoId() != null && idUsuarioLogeado.equals(tarea.getAsignadoId());
+        if (!esPersonal && !esAsignada) {
+            throw new UsuarioNoLogeadoException();
+        }
+        return idUsuarioLogeado;
+    }
+
+    private void comprobarTareaPersonalEditable(TareaData tarea) {
+        if (tarea.getEquipoId() != null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Las tareas de equipo se editan o borran desde el equipo");
+        }
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+    }
+
     @GetMapping("/usuarios/{id}/tareas/nueva")
     public String formNuevaTarea(@PathVariable(value="id") Long idUsuario,
                                  @ModelAttribute TareaData tareaData, Model model,
@@ -73,7 +95,7 @@ public class TareaController {
                 tareaData.getFechaLimite(), tareaData.getPrioridad(), tareaData.getTiempoEstimado());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
-     }
+    }
 
     @GetMapping("/usuarios/{id}/tareas")
     public String listadoTareas(@PathVariable(value="id") Long idUsuario, @RequestParam(value = "q", required = false, defaultValue = "") String q, Model model, HttpSession session) {
@@ -95,7 +117,7 @@ public class TareaController {
 
         model.addAttribute("q", q);
         model.addAttribute("hoy", LocalDate.now(clock));
-        
+
         return "listaTareas";
     }
 
@@ -108,7 +130,7 @@ public class TareaController {
             throw new TareaNotFoundException();
         }
 
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        comprobarTareaPersonalEditable(tarea);
 
         model.addAttribute("tarea", tarea);
         tareaData.setTitulo(tarea.getTitulo());
@@ -127,9 +149,7 @@ public class TareaController {
             throw new TareaNotFoundException();
         }
 
-        Long idUsuario = tarea.getUsuarioId();
-
-        comprobarUsuarioLogeado(idUsuario);
+        comprobarTareaPersonalEditable(tarea);
 
         if (errores.hasErrors()) {
             model.addAttribute("tarea", tarea);
@@ -152,7 +172,7 @@ public class TareaController {
             throw new TareaNotFoundException();
         }
 
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        comprobarTareaPersonalEditable(tarea);
 
         tareaService.borraTarea(idTarea);
         return "";
@@ -165,10 +185,10 @@ public class TareaController {
             throw new TareaNotFoundException();
         }
 
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
-        tareaService.completaTarea(managerUserSession.usuarioLogeado(), idTarea);
+        Long idUsuarioLogeado = comprobarPropietarioOAsignado(tarea);
+        tareaService.completaTarea(idUsuarioLogeado, idTarea);
         flash.addFlashAttribute("mensaje", "Tarea completada correctamente");
-        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+        return "redirect:/usuarios/" + idUsuarioLogeado + "/tareas";
     }
 
     @PostMapping("/tareas/{id}/reabrir")
@@ -178,10 +198,10 @@ public class TareaController {
             throw new TareaNotFoundException();
         }
 
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
-        tareaService.reabreTarea(managerUserSession.usuarioLogeado(), idTarea);
+        Long idUsuarioLogeado = comprobarPropietarioOAsignado(tarea);
+        tareaService.reabreTarea(idUsuarioLogeado, idTarea);
         flash.addFlashAttribute("mensaje", "Tarea reabierta correctamente");
-        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+        return "redirect:/usuarios/" + idUsuarioLogeado + "/tareas";
     }
 
     @GetMapping("/usuarios/{id}/mi-dia")
@@ -204,7 +224,7 @@ public class TareaController {
     public String posponerAMañana(@PathVariable("id") Long tareaId,
                                   @RequestParam(defaultValue = "tareas") String origen,
                                   RedirectAttributes flash) {
-        Long usuarioId = tareaPropia(tareaId).getUsuarioId();
+        Long usuarioId = comprobarPropietarioOAsignado(buscarTarea(tareaId));
         try {
             tareaService.posponerTarea(usuarioId, tareaId);
             confirmarProgramacion(tareaId, flash);
@@ -221,12 +241,11 @@ public class TareaController {
         flash.addFlashAttribute("mensaje", "«" + guardada.getTitulo() + "» se ha programado para el " + fecha);
     }
 
-    private TareaData tareaPropia(Long tareaId) {
+    private TareaData buscarTarea(Long tareaId) {
         TareaData tarea = tareaService.findById(tareaId);
         if (tarea == null) {
             throw new TareaNotFoundException();
         }
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
         return tarea;
     }
 
@@ -239,7 +258,7 @@ public class TareaController {
                             @RequestParam(defaultValue = "") String fecha,
                             @RequestParam(defaultValue = "tareas") String origen,
                             RedirectAttributes flash) {
-        Long usuarioId = tareaPropia(tareaId).getUsuarioId();
+        Long usuarioId = comprobarPropietarioOAsignado(buscarTarea(tareaId));
         try {
             tareaService.posponerTarea(usuarioId, tareaId, leerFecha(fecha));
             confirmarProgramacion(tareaId, flash);
@@ -264,7 +283,8 @@ public class TareaController {
     @GetMapping("/tareas/{id}/plazo")
     public String formularioPlazo(@PathVariable("id") Long tareaId,
                                   @RequestParam(defaultValue = "tareas") String origen, Model model) {
-        TareaData tarea = tareaPropia(tareaId);
+        TareaData tarea = buscarTarea(tareaId);
+        comprobarTareaPersonalEditable(tarea);
         model.addAttribute("tarea", tarea);
         model.addAttribute("usuario", usuarioService.findById(tarea.getUsuarioId()));
         model.addAttribute("origen", "mi-dia".equals(origen) ? "mi-dia" : "tareas");
@@ -277,7 +297,9 @@ public class TareaController {
                                  @RequestParam(defaultValue = "") String confirmar,
                                  @RequestParam(defaultValue = "tareas") String origen,
                                  RedirectAttributes flash) {
-        Long usuarioId = tareaPropia(tareaId).getUsuarioId();
+        TareaData tarea = buscarTarea(tareaId);
+        comprobarTareaPersonalEditable(tarea);
+        Long usuarioId = tarea.getUsuarioId();
         if ("si".equals(confirmar)) {
             try {
                 tareaService.moverFechaLimite(usuarioId, tareaId, leerFecha(fecha));
@@ -291,46 +313,41 @@ public class TareaController {
         return volverAlOrigen(usuarioId, origen);
     }
     @PostMapping("/tareas/{id}/mi-dia/añadir")
-    public String añadirAMiDia(@PathVariable(value="id") Long idTarea,  RedirectAttributes flash, HttpSession session) {
+    public String añadirAMiDia(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
         }
 
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        Long idUsuarioLogeado = comprobarPropietarioOAsignado(tarea);
         try {
-            tareaService.añadirAMiDia(managerUserSession.usuarioLogeado(), idTarea);
+            tareaService.añadirAMiDia(idUsuarioLogeado, idTarea);
         } catch (TareaServiceException exception) {
             flash.addFlashAttribute("mensaje", exception.getMessage());
-            return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+            return "redirect:/usuarios/" + idUsuarioLogeado + "/tareas";
         }
 
         flash.addFlashAttribute("mensaje", "Tarea añadida a MiDia correctamente");
-        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/mi-dia";
-
+        return "redirect:/usuarios/" + idUsuarioLogeado + "/mi-dia";
     }
 
     @PostMapping("/tareas/{id}/mi-dia/quitar")
-    public String quitarDeMiDia(@PathVariable(value="id") Long idTarea,  RedirectAttributes flash, HttpSession session) {
+    public String quitarDeMiDia(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
         }
 
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        Long idUsuarioLogeado = comprobarPropietarioOAsignado(tarea);
 
-        try{
-            tareaService.quitarDeMiDia(managerUserSession.usuarioLogeado(), idTarea);
+        try {
+            tareaService.quitarDeMiDia(idUsuarioLogeado, idTarea);
         } catch (TareaServiceException exception) {
             flash.addFlashAttribute("mensaje", exception.getMessage());
-            return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+            return "redirect:/usuarios/" + idUsuarioLogeado + "/tareas";
         }
 
         flash.addFlashAttribute("mensaje", "Tarea quitada de MiDia correctamente");
-        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/mi-dia";
-
+        return "redirect:/usuarios/" + idUsuarioLogeado + "/mi-dia";
     }
-
-
 }
-

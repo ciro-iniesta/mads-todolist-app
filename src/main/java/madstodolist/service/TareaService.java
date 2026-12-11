@@ -19,9 +19,11 @@ import java.time.LocalDate;
 import java.time.Clock;
 import java.time.YearMonth;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 
@@ -85,8 +87,13 @@ public class TareaService {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
         }
         // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
-        List<TareaData> tareas = usuario.getTareas().stream()
+        // Mis tareas = personales (sin equipo) + tareas de equipo que me han asignado
+        List<Tarea> propias = new ArrayList<>(tareaRepository.findByAsignadoId(idUsuario));
+        usuario.getTareas().stream()
                 .filter(tarea -> tarea.getEquipo() == null)
+                .forEach(propias::add);
+
+        List<TareaData> tareas = propias.stream()
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
         // Ordenamos la lista por id de tarea
@@ -136,8 +143,7 @@ public class TareaService {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas");
         }
         return tareaRepository
-                .findByUsuarioIdAndFechaLimiteBetweenOrderByFechaLimiteAscIdAsc(
-                        idUsuario, mes.atDay(1), mes.atEndOfMonth())
+                .tareasDelMes(idUsuario, mes.atDay(1), mes.atEndOfMonth())
                 .stream()
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
@@ -341,7 +347,9 @@ public class TareaService {
         Tarea tarea = buscarTareaDelUsuario(usuarioId, tareaId);
         if (estado == EstadoTarea.HECHA) {
             // 033 · Soltarla en "Hecha" es completarla: guardamos fecha y autor.
-            tarea.registrarCompletado(tarea.getUsuario(), LocalDate.now(clock));
+            Usuario quienCompleta = usuarioRepository.findById(usuarioId)
+                    .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+            tarea.registrarCompletado(quienCompleta, LocalDate.now(clock));
         } else {
             tarea.setEstado(estado);
         }
@@ -414,9 +422,50 @@ public class TareaService {
         if (tarea == null || usuario == null) {
             throw new TareaServiceException("No existe tarea o usuario id");
         }
-        if (!usuario.getTareas().contains(tarea)) {
+
+        boolean esPersonal = tarea.getEquipo() == null && usuario.getTareas().contains(tarea);
+        boolean esAsignada = tarea.getAsignado() != null
+                && tarea.getAsignado().getId().equals(usuarioId);
+        if (!esPersonal && !esAsignada) {
             throw new TareaServiceException("La tarea no pertenece al usuario");
         }
         return tarea;
     }
+@Transactional
+    public TareaData asignarTarea(Long equipoId, Long tareaId, Long solicitanteId, Long asignadoId) {
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+
+        Equipo equipo = tarea.getEquipo();
+        if (equipo == null || !equipo.getId().equals(equipoId)) {
+            throw new TareaServiceException("La tarea no pertenece a este equipo");
+        }
+        if (!esMiembro(equipo, solicitanteId)) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+
+        Usuario asignado = null;
+        if (asignadoId != null) {
+            if (!esMiembro(equipo, asignadoId)) {
+                throw new TareaServiceException("Solo se puede asignar a miembros del equipo");
+            }
+            asignado = usuarioRepository.findById(asignadoId)
+                    .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+        }
+
+        Long anteriorId = tarea.getAsignado() != null ? tarea.getAsignado().getId() : null;
+        if (!Objects.equals(anteriorId, asignadoId)) {
+            tarea.setFechaMiDia(null);
+        }
+
+        tarea.setAsignado(asignado);
+        tareaRepository.save(tarea);
+
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    private boolean esMiembro(Equipo equipo, Long usuarioId) {
+        return equipo.getUsuarios().stream().anyMatch(u -> u.getId().equals(usuarioId));
+    }
+
 }
