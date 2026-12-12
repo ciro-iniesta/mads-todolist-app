@@ -1612,3 +1612,53 @@ body {
     .lista-tareas td:nth-child(4)::before { content: "Prioridad · "; }
     .navegacion .navbar-collapse { flex-basis: 100%; }
 }
+
+.acciones-tarea, .acciones-planificar, .acciones-equipo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.acciones-planificar {
+    border-top: 1px solid var(--color-borde);
+    margin-top: .75rem;
+    padding-top: .75rem;
+}
+.acciones-planificar summary { cursor: pointer; color: var(--color-primario-oscuro); }
+.acciones-planificar details[open] { flex-basis: 100%; }
+.acciones-planificar details form { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.acciones-tarea .btn, .acciones-planificar .btn, .acciones-equipo .btn {
+    padding: .5rem .75rem;
+    border-radius: var(--radio-sm);
+}
+@media (max-width: 767px) {
+    .acciones-tarea > *, .acciones-equipo > * { flex: 1 1 auto; }
+    .acciones-tarea form .btn, .acciones-equipo form .btn { width: 100%; }
+    .acciones-tarea .btn, .acciones-planificar .btn, .acciones-equipo .btn { min-height: 44px; }
+    .lista-equipos .table, .lista-equipos tbody, .lista-equipos tbody tr, .lista-equipos td { display: block; }
+    .lista-equipos thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .lista-equipos tbody tr { padding: .75rem; border: 1px solid var(--color-borde); border-radius: var(--radio); margin-bottom: .75rem; }
+    .lista-equipos td { border: 0; padding: .3rem; }
+    .lista-equipos td:first-child::before { content: "ID #"; }
+    .lista-equipos td:nth-child(3)::before { content: "Ocupación · "; }
+}
+.lista-tareas :is(.acciones-tarea, .acciones-planificar) .btn {
+    color: #53647c;
+    background: transparent;
+    border-color: transparent;
+    font-weight: 500;
+}
+.lista-tareas .acciones-tarea .btn-outline-danger { color: #a72f46; }
+.lista-tareas .acciones-tarea form .btn {
+    color: #246740;
+    background: #e9f7ef;
+    padding-inline: 1rem;
+}
+.lista-tareas :is(.acciones-tarea, .acciones-planificar) .btn:hover {
+    background: #eef0fa;
+}
+.lista-tareas .acciones-tarea .btn-outline-danger:hover { background: #fcebf0; }
+.lista-tareas :is(.acciones-tarea, .acciones-planificar) :focus-visible {
+    outline: 2px solid var(--color-primario);
+    outline-offset: 2px;
+}

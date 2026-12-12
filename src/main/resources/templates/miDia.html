@@ -49,16 +49,20 @@
             </td>
             <td th:text="${tarea.completada} ? 'Completada' : 'Pendiente'"></td>
             <td>
-                <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='mi-dia')}">Mover fecha límite</a>
-                <form method="post" class="d-inline" th:unless="${tarea.completada}"
-                      th:action="@{/tareas/{id}/posponer/manana(id=${tarea.id})}">
-                    <input type="hidden" name="origen" value="mi-dia">
-                    <button class="btn btn-secondary btn-xs" type="submit">Posponer → Mañana</button>
-                </form>
-                <div th:replace="fragments :: elegirDia(${tarea}, 'mi-dia')"></div>
-                <form method="post" class="d-inline" th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
-                    <button class="btn btn-danger btn-xs" type="submit">Quitar de MiDia</button>
-                </form>
+                <div class="acciones-tarea">
+                    <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='mi-dia')}">Mover fecha límite</a>
+                    <form method="post" class="d-inline" th:unless="${tarea.completada}"
+                          th:action="@{/tareas/{id}/posponer/manana(id=${tarea.id})}">
+                        <input type="hidden" name="origen" value="mi-dia">
+                        <button class="btn btn-secondary btn-xs" type="submit">Posponer → Mañana</button>
+                    </form>
+                </div>
+                <div class="acciones-planificar">
+                    <div th:replace="fragments :: elegirDia(${tarea}, 'mi-dia')"></div>
+                    <form method="post" class="d-inline" th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
+                        <button class="btn btn-danger btn-xs" type="submit">Quitar de MiDia</button>
+                    </form>
+                </div>
             </td>
         </tr>
         </tbody>

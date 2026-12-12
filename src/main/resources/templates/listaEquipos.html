@@ -3,7 +3,7 @@
 
 <head th:replace="fragments :: head (titulo='Equipos')"></head>
 
-<body class="espacio espacio-paneles">
+<body class="espacio espacio-paneles lista-equipos">
 <div th:replace="fragments :: navbar"></div>
 
 <div class="container-fluid">
@@ -150,34 +150,36 @@
                         <!-- Quinta columna: gestión (propietario o admin) y administración -->
                         <td
                             th:if="${usuario.administrador or !#lists.isEmpty(equipos.?[propietarioId != null and propietarioId == #root.usuario.id])}">
-                            <a class="btn btn-outline-secondary btn-sm"
-                                th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
-                                th:href="@{/equipos/{id}/capacidad(id=${equipo.id})}">
-                                Capacidad
-                            </a>
-            
-                            <a class="btn btn-outline-secondary btn-sm ml-1"
-                                th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
-                                th:href="@{/equipos/{id}/privacidad(id=${equipo.id})}">
-                                Privacidad
-                            </a>
-            
-                            <th:block th:if="${usuario.administrador}">
-                                <!-- Renombrar equipo -->
-                                <a class="btn btn-outline-primary btn-sm ml-1" th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
-                                    Renombrar
+                            <div class="acciones-equipo">
+                                <a class="btn btn-outline-secondary btn-sm"
+                                    th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
+                                    th:href="@{/equipos/{id}/capacidad(id=${equipo.id})}">
+                                    Capacidad
                                 </a>
             
-                                <!-- Eliminar equipo -->
-                                <form method="post" class="d-inline ml-1" th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
-                                    onsubmit="return confirm('¿Seguro que deseas eliminar este equipo?');">
+                                <a class="btn btn-outline-secondary btn-sm"
+                                    th:if="${usuario.administrador or (equipo.propietarioId != null and equipo.propietarioId == usuario.id)}"
+                                    th:href="@{/equipos/{id}/privacidad(id=${equipo.id})}">
+                                    Privacidad
+                                </a>
             
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">
-                                        Eliminar
-                                    </button>
+                                <th:block th:if="${usuario.administrador}">
+                                    <!-- Renombrar equipo -->
+                                    <a class="btn btn-outline-primary btn-sm" th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
+                                        Renombrar
+                                    </a>
             
-                                </form>
-                            </th:block>
+                                    <!-- Eliminar equipo -->
+                                    <form method="post" class="d-inline" th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
+                                        onsubmit="return confirm('¿Seguro que deseas eliminar este equipo?');">
+            
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                                            Eliminar
+                                        </button>
+            
+                                    </form>
+                                </th:block>
+                            </div>
                         </td>
             
                     </tr>

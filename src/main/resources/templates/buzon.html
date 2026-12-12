@@ -51,14 +51,16 @@
                                 th:text="${inv.fechaCreacion != null} ? ${#temporals.format(inv.fechaCreacion, 'dd/MM/yyyy HH:mm')} : '-'">
                                 10/12/2026 19:00</td>
                             <td>
-                                <form th:action="@{/buzon/invitaciones/{id}/aceptar(id=${inv.id})}" method="post"
-                                    style="display:inline;">
-                                    <button type="submit" class="btn btn-sm btn-success">Aceptar</button>
-                                </form>
-                                <form th:action="@{/buzon/invitaciones/{id}/rechazar(id=${inv.id})}" method="post"
-                                    style="display:inline;">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Rechazar</button>
-                                </form>
+                                <div class="acciones-equipo">
+                                    <form th:action="@{/buzon/invitaciones/{id}/aceptar(id=${inv.id})}" method="post"
+                                        style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-success">Aceptar</button>
+                                    </form>
+                                    <form th:action="@{/buzon/invitaciones/{id}/rechazar(id=${inv.id})}" method="post"
+                                        style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Rechazar</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     </tbody>
