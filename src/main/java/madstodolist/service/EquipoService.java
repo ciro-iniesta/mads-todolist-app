@@ -479,9 +479,14 @@ public class EquipoService {
         Equipo equipo = equipoRepository.findById(equipoId)
                 .orElseThrow(() -> new EquipoServiceException("El equipo con id " + equipoId + " no existe"));
         String limpia = descripcion == null ? null : descripcion.trim();
+        if (limpia != null && limpia.length() > 255) {
+            throw new EquipoServiceException("La descripción no puede superar los 255 caracteres");
+        }
         equipo.setDescripcion(limpia == null || limpia.isEmpty() ? null : limpia);
         return mapToEquipoData(equipo);
     }
+
+
 
 
 }
