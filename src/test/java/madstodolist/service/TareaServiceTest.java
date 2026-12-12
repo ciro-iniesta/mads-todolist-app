@@ -2102,4 +2102,21 @@ public class TareaServiceTest {
         assertThat(stats.getVencidas()).isEqualTo(1L);
         assertThat(stats.getMinutosPendientes()).isEqualTo(30L);
     }
+
+    @Test
+    public void tareaRestauradaVuelveAContarEnEstadisticasDeEquipo() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(anaId, tareaId);
+        tareaService.borraTarea(tareaId);
+
+        tareaService.restaurarTareaEquipo(equipoId, tareaId, anaId);
+
+        madstodolist.dto.EstadisticasEquipo stats = estadisticasService.deEquipo(equipoId, anaId);
+        assertThat(stats.getTotal()).isEqualTo(1L);
+        assertThat(stats.getCompletadas()).isEqualTo(1L);
+        assertThat(stats.getCompletadasMiembros()).containsExactly(1L, 0L);
+    }
 }
