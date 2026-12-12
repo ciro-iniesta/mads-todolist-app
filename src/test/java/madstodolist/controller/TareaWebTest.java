@@ -1214,4 +1214,118 @@ public class TareaWebTest {
                         assertThat(tareaService.findById(tarea).getFechaMiDia()).isEqualTo(LocalDate.now(clock));
                 }
         }
+
+        //
+        // HU026 · Papelera de tareas personales
+        //
+
+        @Test
+        public void listaTareasMuestraAccesoYZonaDropDePapelera() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                String html = mockMvc.perform(get("/usuarios/{id}/tareas", usuarioId))
+                                .andExpect(status().isOk())
+                                .andReturn().getResponse().getContentAsString();
+
+                assertThat(html).contains(
+                                "id=\"zona-papelera-usuario\"",
+                                "href=\"/usuarios/" + usuarioId + "/tareas/papelera\"",
+                                "zonaPapelera.addEventListener('drop'");
+        }
+
+        @Test
+        public void papeleraUsuarioMuestraSoloTareasBorradasYPermiteRestaurarYEliminar() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long borradaId = ids.get("tareaId");
+                tareaService.borraTarea(borradaId);
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                String urlPapelera = "/usuarios/" + usuarioId + "/tareas/papelera";
+                mockMvc.perform(get(urlPapelera))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("papeleraTareas"))
+                                .andExpect(content().string(allOf(
+                                                containsString("Lavar coche"),
+                                                not(containsString("Renovar DNI")),
+                                                containsString("action=\"/tareas/" + borradaId + "/restaurar\""),
+                                                containsString("action=\"/tareas/" + borradaId
+                                                                + "/eliminar-definitivamente\""))));
+
+                // Restaurar devuelve la tarea al listado activo
+                mockMvc.perform(post("/tareas/{id}/restaurar", borradaId))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlPapelera));
+
+                assertThat(tareaService.findById(borradaId).getFechaBorrado()).isNull();
+                mockMvc.perform(get(urlPapelera))
+                                .andExpect(content().string(containsString("La papelera está vacía.")));
+
+                // Volver a borrar y eliminar definitivamente
+                tareaService.borraTarea(borradaId);
+                mockMvc.perform(post("/tareas/{id}/eliminar-definitivamente", borradaId))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlPapelera));
+
+                assertThat(tareaService.findById(borradaId)).isNull();
+        }
+
+        @Test
+        public void vaciarPapeleraUsuarioEliminaTodasLasTareasBorradas() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tarea1Id = ids.get("tareaId");
+                Long tarea2Id = tareaService.nuevaTareaUsuario(usuarioId, "Otra borrada").getId();
+                tareaService.borraTarea(tarea1Id);
+                tareaService.borraTarea(tarea2Id);
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                String urlPapelera = "/usuarios/" + usuarioId + "/tareas/papelera";
+                mockMvc.perform(post("/usuarios/{id}/tareas/papelera/vaciar", usuarioId))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlPapelera));
+
+                assertThat(tareaService.tareasEnPapeleraUsuario(usuarioId)).isEmpty();
+                assertThat(tareaService.allTareasUsuario(usuarioId))
+                                .extracting(TareaData::getTitulo)
+                                .containsExactly("Renovar DNI");
+        }
+
+        @Test
+        public void endpointsPapeleraPersonalProtegidosContraNoLogeadosYOtroUsuario() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                tareaService.borraTarea(tareaId);
+
+                UsuarioData otro = new UsuarioData();
+                otro.setEmail("intruso-papelera@ua");
+                otro.setPassword("123");
+                Long ajenoId = usuarioService.registrar(otro).getId();
+
+                // Sin sesión -> 401 Unauthorized
+                when(managerUserSession.usuarioLogeado()).thenReturn(null);
+                mockMvc.perform(get("/usuarios/{id}/tareas/papelera", usuarioId)).andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/tareas/{id}/restaurar", tareaId)).andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/tareas/{id}/eliminar-definitivamente", tareaId))
+                                .andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/usuarios/{id}/tareas/papelera/vaciar", usuarioId))
+                                .andExpect(status().isUnauthorized());
+
+                // Otro usuario -> 401 Unauthorized
+                when(managerUserSession.usuarioLogeado()).thenReturn(ajenoId);
+                mockMvc.perform(get("/usuarios/{id}/tareas/papelera", usuarioId)).andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/tareas/{id}/restaurar", tareaId)).andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/tareas/{id}/eliminar-definitivamente", tareaId))
+                                .andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/usuarios/{id}/tareas/papelera/vaciar", usuarioId))
+                                .andExpect(status().isUnauthorized());
+
+                // Tarea inexistente -> 404 Not Found
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+                mockMvc.perform(post("/tareas/-1/restaurar")).andExpect(status().isNotFound());
+                mockMvc.perform(post("/tareas/-1/eliminar-definitivamente")).andExpect(status().isNotFound());
+        }
 }

@@ -63,15 +63,16 @@ public class TareaController {
 
     private void comprobarTareaPersonalEditable(TareaData tarea) {
         if (tarea.getEquipoId() != null) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Las tareas de equipo se editan o borran desde el equipo");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Las tareas de equipo se editan o borran desde el equipo");
         }
         comprobarUsuarioLogeado(tarea.getUsuarioId());
     }
 
     @GetMapping("/usuarios/{id}/tareas/nueva")
-    public String formNuevaTarea(@PathVariable(value="id") Long idUsuario,
-                                 @ModelAttribute TareaData tareaData, Model model,
-                                 HttpSession session) {
+    public String formNuevaTarea(@PathVariable(value = "id") Long idUsuario,
+            @ModelAttribute TareaData tareaData, Model model,
+            HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
@@ -82,9 +83,9 @@ public class TareaController {
     }
 
     @PostMapping("/usuarios/{id}/tareas/nueva")
-    public String nuevaTarea(@PathVariable(value="id") Long idUsuario, @Valid @ModelAttribute TareaData tareaData,
-                             BindingResult errores, Model model, RedirectAttributes flash,
-                             HttpSession session) {
+    public String nuevaTarea(@PathVariable(value = "id") Long idUsuario, @Valid @ModelAttribute TareaData tareaData,
+            BindingResult errores, Model model, RedirectAttributes flash,
+            HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
@@ -98,7 +99,9 @@ public class TareaController {
     }
 
     @GetMapping("/usuarios/{id}/tareas")
-    public String listadoTareas(@PathVariable(value="id") Long idUsuario, @RequestParam(value = "q", required = false, defaultValue = "") String q, Model model, HttpSession session) {
+    public String listadoTareas(@PathVariable(value = "id") Long idUsuario,
+            @RequestParam(value = "q", required = false, defaultValue = "") String q, Model model,
+            HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
@@ -122,8 +125,8 @@ public class TareaController {
     }
 
     @GetMapping("/tareas/{id}/editar")
-    public String formEditaTarea(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
-                                 Model model, HttpSession session) {
+    public String formEditaTarea(@PathVariable(value = "id") Long idTarea, @ModelAttribute TareaData tareaData,
+            Model model, HttpSession session) {
 
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -142,8 +145,9 @@ public class TareaController {
     }
 
     @PostMapping("/tareas/{id}/editar")
-    public String grabaTareaModificada(@PathVariable(value="id") Long idTarea, @Valid @ModelAttribute TareaData tareaData,
-                                       BindingResult errores, Model model, RedirectAttributes flash, HttpSession session) {
+    public String grabaTareaModificada(@PathVariable(value = "id") Long idTarea,
+            @Valid @ModelAttribute TareaData tareaData,
+            BindingResult errores, Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -164,9 +168,10 @@ public class TareaController {
 
     @DeleteMapping("/tareas/{id}")
     @ResponseBody
-    // La anotación @ResponseBody sirve para que la cadena devuelta sea la resupuesta
+    // La anotación @ResponseBody sirve para que la cadena devuelta sea la
+    // resupuesta
     // de la petición HTTP, en lugar de una plantilla thymeleaf
-    public String borrarTarea(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+    public String borrarTarea(@PathVariable(value = "id") Long idTarea, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -179,7 +184,8 @@ public class TareaController {
     }
 
     @PostMapping("/tareas/{id}/completar")
-    public String completarTarea(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+    public String completarTarea(@PathVariable(value = "id") Long idTarea, RedirectAttributes flash,
+            HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -192,7 +198,8 @@ public class TareaController {
     }
 
     @PostMapping("/tareas/{id}/reabrir")
-    public String reabrirTarea(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+    public String reabrirTarea(@PathVariable(value = "id") Long idTarea, RedirectAttributes flash,
+            HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -205,7 +212,7 @@ public class TareaController {
     }
 
     @GetMapping("/usuarios/{id}/mi-dia")
-    public String listadoTareasMiDia(@PathVariable(value="id") Long idUsuario, Model model, HttpSession session) {
+    public String listadoTareasMiDia(@PathVariable(value = "id") Long idUsuario, Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
@@ -222,8 +229,8 @@ public class TareaController {
 
     @PostMapping("/tareas/{id}/posponer/manana")
     public String posponerAMañana(@PathVariable("id") Long tareaId,
-                                  @RequestParam(defaultValue = "tareas") String origen,
-                                  RedirectAttributes flash) {
+            @RequestParam(defaultValue = "tareas") String origen,
+            RedirectAttributes flash) {
         Long usuarioId = comprobarPropietarioOAsignado(buscarTarea(tareaId));
         try {
             tareaService.posponerTarea(usuarioId, tareaId);
@@ -255,9 +262,9 @@ public class TareaController {
 
     @PostMapping("/tareas/{id}/posponer/dia")
     public String elegirDia(@PathVariable("id") Long tareaId,
-                            @RequestParam(defaultValue = "") String fecha,
-                            @RequestParam(defaultValue = "tareas") String origen,
-                            RedirectAttributes flash) {
+            @RequestParam(defaultValue = "") String fecha,
+            @RequestParam(defaultValue = "tareas") String origen,
+            RedirectAttributes flash) {
         Long usuarioId = comprobarPropietarioOAsignado(buscarTarea(tareaId));
         try {
             tareaService.posponerTarea(usuarioId, tareaId, leerFecha(fecha));
@@ -282,7 +289,7 @@ public class TareaController {
 
     @GetMapping("/tareas/{id}/plazo")
     public String formularioPlazo(@PathVariable("id") Long tareaId,
-                                  @RequestParam(defaultValue = "tareas") String origen, Model model) {
+            @RequestParam(defaultValue = "tareas") String origen, Model model) {
         TareaData tarea = buscarTarea(tareaId);
         comprobarTareaPersonalEditable(tarea);
         model.addAttribute("tarea", tarea);
@@ -293,10 +300,10 @@ public class TareaController {
 
     @PostMapping("/tareas/{id}/plazo")
     public String confirmarPlazo(@PathVariable("id") Long tareaId,
-                                 @RequestParam(defaultValue = "") String fecha,
-                                 @RequestParam(defaultValue = "") String confirmar,
-                                 @RequestParam(defaultValue = "tareas") String origen,
-                                 RedirectAttributes flash) {
+            @RequestParam(defaultValue = "") String fecha,
+            @RequestParam(defaultValue = "") String confirmar,
+            @RequestParam(defaultValue = "tareas") String origen,
+            RedirectAttributes flash) {
         TareaData tarea = buscarTarea(tareaId);
         comprobarTareaPersonalEditable(tarea);
         Long usuarioId = tarea.getUsuarioId();
@@ -312,8 +319,10 @@ public class TareaController {
         }
         return volverAlOrigen(usuarioId, origen);
     }
+
     @PostMapping("/tareas/{id}/mi-dia/añadir")
-    public String añadirAMiDia(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+    public String añadirAMiDia(@PathVariable(value = "id") Long idTarea, RedirectAttributes flash,
+            HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -332,7 +341,8 @@ public class TareaController {
     }
 
     @PostMapping("/tareas/{id}/mi-dia/quitar")
-    public String quitarDeMiDia(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+    public String quitarDeMiDia(@PathVariable(value = "id") Long idTarea, RedirectAttributes flash,
+            HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -349,5 +359,59 @@ public class TareaController {
 
         flash.addFlashAttribute("mensaje", "Tarea quitada de MiDia correctamente");
         return "redirect:/usuarios/" + idUsuarioLogeado + "/mi-dia";
+    }
+
+    @GetMapping("/usuarios/{id}/tareas/papelera")
+    public String papeleraUsuario(@PathVariable(value = "id") Long idUsuario, Model model) {
+        comprobarUsuarioLogeado(idUsuario);
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        List<TareaData> tareasPapelera = tareaService.tareasEnPapeleraUsuario(idUsuario);
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("tareas", tareasPapelera);
+        return "papeleraTareas";
+    }
+
+    @PostMapping("/tareas/{id}/restaurar")
+    public String restaurarTarea(@PathVariable(value = "id") Long idTarea, RedirectAttributes flash) {
+        Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
+        if (idUsuarioLogeado == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        comprobarTareaPersonalEditable(tarea);
+
+        tareaService.restaurarTarea(idUsuarioLogeado, idTarea);
+        flash.addFlashAttribute("mensaje", "Tarea restaurada correctamente");
+        return "redirect:/usuarios/" + idUsuarioLogeado + "/tareas/papelera";
+    }
+
+    @PostMapping("/tareas/{id}/eliminar-definitivamente")
+    public String eliminarDefinitivamente(@PathVariable(value = "id") Long idTarea, RedirectAttributes flash) {
+        Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
+        if (idUsuarioLogeado == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        comprobarTareaPersonalEditable(tarea);
+
+        tareaService.eliminarDefinitivamente(idUsuarioLogeado, idTarea);
+        flash.addFlashAttribute("mensaje", "Tarea eliminada definitivamente");
+        return "redirect:/usuarios/" + idUsuarioLogeado + "/tareas/papelera";
+    }
+
+    @PostMapping("/usuarios/{id}/tareas/papelera/vaciar")
+    public String vaciarPapeleraUsuario(@PathVariable(value = "id") Long idUsuario, RedirectAttributes flash) {
+        comprobarUsuarioLogeado(idUsuario);
+
+        tareaService.vaciarPapeleraUsuario(idUsuario);
+        flash.addFlashAttribute("mensaje", "Papelera vaciada correctamente");
+        return "redirect:/usuarios/" + idUsuario + "/tareas/papelera";
     }
 }
