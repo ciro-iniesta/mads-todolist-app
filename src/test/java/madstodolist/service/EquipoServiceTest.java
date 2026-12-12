@@ -1004,5 +1004,39 @@ public class    EquipoServiceTest {
                 assertThat(modificado.getDescripcion()).isNull();
                 assertThat(equipoService.recuperarEquipo(equipo.getId()).getDescripcion()).isNull();
         }
+
+        @Test
+        public void modificarDescripcionRechazaEquipoInexistente() {
+                // GIVEN / WHEN / THEN: un equipo que no existe se rechaza
+                assertThatThrownBy(() -> equipoService.modificarDescripcionEquipo(999999L, "Nueva"))
+                        .isInstanceOf(EquipoServiceException.class)
+                        .hasMessageContaining("no existe");
+        }
+
+        @Test
+        public void modificarDescripcionRechazaMasDe255Caracteres() {
+                // GIVEN: un equipo y una descripción de 256 caracteres
+                EquipoData equipo = equipoService.crearEquipo("Equipo", "Corta");
+                String larga = new String(new char[256]).replace('\0', 'x');
+
+                // WHEN / THEN: se rechaza y se conserva la descripción anterior
+                assertThatThrownBy(() -> equipoService.modificarDescripcionEquipo(equipo.getId(), larga))
+                        .isInstanceOf(EquipoServiceException.class)
+                        .hasMessageContaining("descripción");
+                assertThat(equipoService.recuperarEquipo(equipo.getId()).getDescripcion()).isEqualTo("Corta");
+        }
+
+        @Test
+        public void modificarDescripcionAceptaExactamente255Caracteres() {
+                // GIVEN: un equipo y una descripción de justo 255 caracteres
+                EquipoData equipo = equipoService.crearEquipo("Equipo", "Corta");
+                String limite = new String(new char[255]).replace('\0', 'x');
+
+                // WHEN
+                EquipoData modificado = equipoService.modificarDescripcionEquipo(equipo.getId(), limite);
+
+                // THEN: se acepta
+                assertThat(modificado.getDescripcion()).hasSize(255);
+        }
 }
 
