@@ -1462,3 +1462,9 @@ body {
     .sug-acciones > * { flex: 1 1 100%; text-align: center; }
     .sug-boton-principal { width: 100%; }
 }
+/* Reordenación de las filas de Mi día */
+.mi-dia-asa { display: inline-block; padding: 0.25rem 0.65rem; cursor: grab; font-size: 1.5rem; }
+.mi-dia-orden { display: inline-flex; }
+.mi-dia-arrastrada { opacity: 0.6; }
+.mi-dia-antes > td { box-shadow: inset 0 3px #1769aa; }
+.mi-dia-despues > td { box-shadow: inset 0 -3px #1769aa; }
