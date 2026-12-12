@@ -59,6 +59,9 @@ public class TareaServiceTest {
     @MockBean
     Clock clock;
 
+    @Autowired
+    private EstadisticasService estadisticasService;
+
     private static final LocalDate HOY = LocalDate.of(2026, 12, 9);
 
     @BeforeEach
@@ -1820,5 +1823,23 @@ public class TareaServiceTest {
         tareaService.borraTarea(tarea.getId());
 
         assertThat(tareaService.tareasDelMes(usuarioId, YearMonth.of(2026, 12))).isEmpty();
+    }
+
+    @Test
+    public void tareaEnPapeleraNoCuentaEnEstadisticasPersonales() {
+        Long usuarioId = registrarUsuario("est-personal@ua");
+        TareaData pendiente = tareaService.nuevaTareaUsuario(
+                usuarioId, "Pendiente", HOY.minusDays(1), Prioridad.ALTA, 30);
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Completada");
+        tareaService.completaTarea(usuarioId, completada.getId());
+
+        tareaService.borraTarea(pendiente.getId());
+        tareaService.borraTarea(completada.getId());
+
+        madstodolist.dto.EstadisticasPersonales stats = estadisticasService.personales(usuarioId);
+        assertThat(stats.getPendientes()).isZero();
+        assertThat(stats.getCompletadas()).isZero();
+        assertThat(stats.getVencidas()).isZero();
+        assertThat(stats.getMinutosPendientes()).isZero();
     }
 }
