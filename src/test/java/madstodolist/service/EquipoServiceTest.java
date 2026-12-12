@@ -21,7 +21,7 @@ import madstodolist.dto.InvitacionEquipoData;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
-public class EquipoServiceTest {
+public class    EquipoServiceTest {
 
         @Autowired
         EquipoService equipoService;
@@ -977,4 +977,18 @@ public class EquipoServiceTest {
                                 .extracting(UsuarioData::getId)
                                 .doesNotContain(invitadoId);
         }
+}
+
+@Test
+public void modificarDescripcionEquipoActualizaDescripcionPersistida() {
+        // GIVEN: un equipo con una descripción inicial
+        EquipoData equipo = equipoService.crearEquipo("Equipo", "Descripción antigua");
+
+        // WHEN: se modifica la descripción
+        EquipoData modificado = equipoService.modificarDescripcionEquipo(equipo.getId(), "Descripción nueva");
+
+        // THEN: se devuelve y se persiste la nueva
+        assertThat(modificado.getDescripcion()).isEqualTo("Descripción nueva");
+        // recupera el equipo con el mismo método que usa el test de renombrar
+        assertThat(equipoService.findById(equipo.getId()).getDescripcion()).isEqualTo("Descripción nueva");
 }
