@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import java.time.LocalDateTime;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -548,5 +549,26 @@ public class TareaTest {
         Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
 
         assertThat(tarea.getFechaBorrado()).isNull();
+    }
+
+    @Test
+    @Transactional
+    public void guardarYRecuperarFechaDeBorrado() {
+        // GIVEN
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Entregar práctica 5");
+        LocalDateTime fechaBorrado = LocalDateTime.of(2026, 12, 12, 10, 30);
+        tarea.setFechaBorrado(fechaBorrado);
+
+        // WHEN
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+
+        // THEN
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getFechaBorrado()).isEqualTo(fechaBorrado);
     }
 }
