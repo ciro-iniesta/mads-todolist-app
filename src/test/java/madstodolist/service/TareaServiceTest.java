@@ -1798,4 +1798,16 @@ public class TareaServiceTest {
         assertThat(borrada.getFechaBorrado()).isNotNull();
         assertThat(tareaService.allTareasUsuario(usuario.getId())).isEmpty();
     }
+
+    @Test
+    public void tareaEnPapeleraNoApareceEnMiDia() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+
+        tareaService.borraTarea(tareaId);
+
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+    }
 }
