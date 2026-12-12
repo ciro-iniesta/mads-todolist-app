@@ -8,7 +8,7 @@ import madstodolist.model.Prioridad;
 import madstodolist.model.EstadoTarea;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDate;
-
+import java.time.LocalDateTime;
 
 // Data Transfer Object para la clase Tarea
 public class TareaData implements Serializable {
@@ -34,6 +34,7 @@ public class TareaData implements Serializable {
     private String asignadoNombre;
     private String equipoNombre;
     private Integer posicion;
+    private LocalDateTime fechaBorrado;
 
     // Getters y setters
 
@@ -61,9 +62,13 @@ public class TareaData implements Serializable {
         this.usuarioId = usuarioId;
     }
 
-    public Long getEquipoId() { return equipoId; }
+    public Long getEquipoId() {
+        return equipoId;
+    }
 
-    public void setEquipoId(Long equipoId) { this.equipoId = equipoId; }
+    public void setEquipoId(Long equipoId) {
+        this.equipoId = equipoId;
+    }
 
     public boolean isCompletada() {
         return completada;
@@ -105,9 +110,13 @@ public class TareaData implements Serializable {
         this.notas = notas;
     }
 
-    public String getUsuarioNombre() { return usuarioNombre; }
+    public String getUsuarioNombre() {
+        return usuarioNombre;
+    }
 
-    public void setUsuarioNombre(String usuarioNombre) { this.usuarioNombre = usuarioNombre; }
+    public void setUsuarioNombre(String usuarioNombre) {
+        this.usuarioNombre = usuarioNombre;
+    }
 
     public EstadoTarea getEstado() {
         return estado;
@@ -134,17 +143,29 @@ public class TareaData implements Serializable {
         this.fechaMiDia = fechaMiDia;
     }
 
-    public Long getAsignadoId() { return asignadoId; }
+    public Long getAsignadoId() {
+        return asignadoId;
+    }
 
-    public void setAsignadoId(Long asignadoId) { this.asignadoId = asignadoId; }
+    public void setAsignadoId(Long asignadoId) {
+        this.asignadoId = asignadoId;
+    }
 
-    public String getAsignadoNombre() { return asignadoNombre; }
+    public String getAsignadoNombre() {
+        return asignadoNombre;
+    }
 
-    public void setAsignadoNombre(String asignadoNombre) { this.asignadoNombre = asignadoNombre; }
+    public void setAsignadoNombre(String asignadoNombre) {
+        this.asignadoNombre = asignadoNombre;
+    }
 
-    public String getEquipoNombre() { return equipoNombre; }
+    public String getEquipoNombre() {
+        return equipoNombre;
+    }
 
-    public void setEquipoNombre(String equipoNombre) { this.equipoNombre = equipoNombre; }
+    public void setEquipoNombre(String equipoNombre) {
+        this.equipoNombre = equipoNombre;
+    }
 
     public Integer getPosicion() {
         return posicion;
@@ -152,6 +173,14 @@ public class TareaData implements Serializable {
 
     public void setPosicion(Integer posicion) {
         this.posicion = posicion;
+    }
+
+    public LocalDateTime getFechaBorrado() {
+        return fechaBorrado;
+    }
+
+    public void setFechaBorrado(LocalDateTime fechaBorrado) {
+        this.fechaBorrado = fechaBorrado;
     }
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
