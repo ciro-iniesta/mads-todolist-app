@@ -531,4 +531,24 @@ public class TareaService {
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
     }
+
+    @Transactional
+    public TareaData restaurarTarea(Long usuarioId, Long tareaId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+
+        if (tarea.getEquipo() != null) {
+            throw new TareaServiceException("Las tareas de equipo no se restauran desde la papelera personal");
+        }
+        if (!tarea.getUsuario().getId().equals(usuario.getId())) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+
+        tarea.setFechaBorrado(null);
+        tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
 }

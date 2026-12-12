@@ -1889,4 +1889,20 @@ public class TareaServiceTest {
         assertThat(papelera.get(0).getFechaBorrado()).isNotNull();
         assertThat(activa.getFechaBorrado()).isNull();
     }
+
+    @Test
+    public void restaurarTareaLaSacaDeLaPapeleraYLaDevuelveASuLista() {
+        Long usuarioId = registrarUsuario("restaurar@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Recuperable", HOY.plusDays(3), Prioridad.ALTA, 45);
+        tareaService.borraTarea(tarea.getId());
+
+        TareaData restaurada = tareaService.restaurarTarea(usuarioId, tarea.getId());
+
+        assertThat(restaurada.getFechaBorrado()).isNull();
+        assertThat(tareaService.tareasEnPapeleraUsuario(usuarioId)).isEmpty();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getId)
+                .containsExactly(tarea.getId());
+    }
 }
