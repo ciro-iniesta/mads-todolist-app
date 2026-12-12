@@ -898,4 +898,31 @@ public class EquipoController {
         }
         return "redirect:/equipos/" + id + "/papelera";
     }
+
+    @PostMapping("/equipos/{id}/descripcion")
+    public String modificarDescripcion(@PathVariable("id") Long id,
+                                       @RequestParam(value = "descripcion", defaultValue = "") String descripcion,
+                                       RedirectAttributes flash) {
+
+        exigirAdministrador();
+
+        try {
+            equipoService.recuperarEquipo(id);
+        } catch (EquipoServiceException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Equipo no encontrado", e);
+        }
+
+        try {
+            equipoService.modificarDescripcionEquipo(id, descripcion);
+
+            flash.addFlashAttribute(
+                    "mensaje", "Descripción del equipo actualizada");
+
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/equipos/" + id + "/usuarios";
+    }
 }
