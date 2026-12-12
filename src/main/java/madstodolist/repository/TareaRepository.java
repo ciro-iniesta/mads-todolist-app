@@ -25,6 +25,7 @@ public interface TareaRepository extends CrudRepository<Tarea, Long> {
        // ordenadas por fecha y, a igual fecha, por id.
        // Calendario: mis tareas personales y las de equipo que me han asignado
        @Query("select t from Tarea t where t.fechaLimite between :desde and :hasta " +
+                     "and t.fechaBorrado is null " +
                      "and ((t.equipo is null and t.usuario.id = :usuarioId) or t.asignado.id = :usuarioId) " +
                      "order by t.fechaLimite asc, t.id asc")
        List<Tarea> tareasDelMes(@Param("usuarioId") Long usuarioId,

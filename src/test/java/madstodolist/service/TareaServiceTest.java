@@ -1810,4 +1810,15 @@ public class TareaServiceTest {
 
         assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
     }
+
+    @Test
+    public void tareaEnPapeleraNoApareceEnElCalendario() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Entrega en diciembre", LocalDate.of(2026, 12, 15), null);
+
+        tareaService.borraTarea(tarea.getId());
+
+        assertThat(tareaService.tareasDelMes(usuarioId, YearMonth.of(2026, 12))).isEmpty();
+    }
 }
