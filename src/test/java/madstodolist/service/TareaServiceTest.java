@@ -1872,4 +1872,21 @@ public class TareaServiceTest {
 
         assertThat(sugerenciaService.sugerencias(usuarioId)).isEmpty();
     }
+
+    @Test
+    public void tareasEnPapeleraUsuarioDevuelveSoloLasBorradasDelUsuario() {
+        Long usuarioId = registrarUsuario("papelera-lista@ua");
+        Long otroId = registrarUsuario("otro-papelera@ua");
+        TareaData activa = tareaService.nuevaTareaUsuario(usuarioId, "Activa");
+        TareaData borrada = tareaService.nuevaTareaUsuario(usuarioId, "Borrada");
+        TareaData ajena = tareaService.nuevaTareaUsuario(otroId, "Ajena");
+
+        tareaService.borraTarea(borrada.getId());
+        tareaService.borraTarea(ajena.getId());
+
+        List<TareaData> papelera = tareaService.tareasEnPapeleraUsuario(usuarioId);
+        assertThat(papelera).extracting(TareaData::getId).containsExactly(borrada.getId());
+        assertThat(papelera.get(0).getFechaBorrado()).isNotNull();
+        assertThat(activa.getFechaBorrado()).isNull();
+    }
 }

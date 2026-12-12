@@ -519,4 +519,16 @@ public class TareaService {
                 .findFirst()
                 .orElseThrow(() -> new TareaServiceException("La tarea no está en MiDia"));
     }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasEnPapeleraUsuario(Long idUsuario) {
+        if (!usuarioRepository.existsById(idUsuario)) {
+            throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar la papelera");
+        }
+        return tareaRepository
+                .findByUsuarioIdAndEquipoIsNullAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(idUsuario)
+                .stream()
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .collect(Collectors.toList());
+    }
 }
