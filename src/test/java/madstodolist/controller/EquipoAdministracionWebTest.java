@@ -287,4 +287,83 @@ public class EquipoAdministracionWebTest {
                                         + equipo.getId()
                                         + "/eliminar\""))));
     }
+
+    @Test
+    public void usuarioNoAdministradorNoPuedeModificarDescripcion()
+            throws Exception {
+
+        // GIVEN: un usuario no administrador y un equipo con descripción
+        autenticar(false);
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo", "Descripción original");
+
+        // WHEN / THEN: se rechaza con 401
+        mockMvc.perform(post(
+                        "/equipos/" + equipo.getId() + "/descripcion")
+                        .param("descripcion", "Descripción nueva"))
+                .andExpect(status().isUnauthorized());
+
+        // y la descripción no cambia
+        assertThat(equipoService.recuperarEquipo(equipo.getId())
+                .getDescripcion()).isEqualTo("Descripción original");
+    }
+
+    @Test
+    public void administradorPuedeModificarDescripcion()
+            throws Exception {
+
+        // GIVEN: un administrador y un equipo con descripción
+        autenticar(true);
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo", "Descripción original");
+
+        // WHEN / THEN: se guarda y vuelve a la página del equipo
+        mockMvc.perform(post(
+                        "/equipos/" + equipo.getId() + "/descripcion")
+                        .param("descripcion", "Descripción nueva"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(
+                        "/equipos/" + equipo.getId() + "/usuarios"))
+                .andExpect(flash().attribute(
+                        "mensaje", "Descripción del equipo actualizada"));
+
+        assertThat(equipoService.recuperarEquipo(equipo.getId())
+                .getDescripcion()).isEqualTo("Descripción nueva");
+    }
+
+    @Test
+    public void modificarDescripcionDemasiadoLargaMuestraErrorYNoCambia()
+            throws Exception {
+
+        // GIVEN: un administrador y una descripción de 256 caracteres
+        autenticar(true);
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo", "Descripción original");
+        String larga = new String(new char[256]).replace('\0', 'x');
+
+        // WHEN / THEN: error en flash y la descripción no cambia
+        mockMvc.perform(post(
+                        "/equipos/" + equipo.getId() + "/descripcion")
+                        .param("descripcion", larga))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(
+                        "/equipos/" + equipo.getId() + "/usuarios"))
+                .andExpect(flash().attributeExists("error"));
+
+        assertThat(equipoService.recuperarEquipo(equipo.getId())
+                .getDescripcion()).isEqualTo("Descripción original");
+    }
+
+    @Test
+    public void modificarDescripcionDeEquipoInexistenteDevuelve404()
+            throws Exception {
+
+        // GIVEN: un administrador
+        autenticar(true);
+
+        // WHEN / THEN: un equipo que no existe devuelve 404
+        mockMvc.perform(post("/equipos/999999/descripcion")
+                        .param("descripcion", "Nueva"))
+                .andExpect(status().isNotFound());
+    }
 }
