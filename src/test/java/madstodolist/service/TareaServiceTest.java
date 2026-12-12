@@ -2067,4 +2067,18 @@ public class TareaServiceTest {
                 .extracting(TareaData::getId)
                 .containsExactly(tareaId);
     }
+
+    @Test
+    public void tareaRestauradaVuelveAlCalendario() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Entrega en diciembre", LocalDate.of(2026, 12, 15), null);
+        tareaService.borraTarea(tarea.getId());
+
+        tareaService.restaurarTarea(usuarioId, tarea.getId());
+
+        assertThat(tareaService.tareasDelMes(usuarioId, YearMonth.of(2026, 12)))
+                .extracting(TareaData::getId)
+                .containsExactly(tarea.getId());
+    }
 }
