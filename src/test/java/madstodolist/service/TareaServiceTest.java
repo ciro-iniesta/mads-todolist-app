@@ -2081,4 +2081,25 @@ public class TareaServiceTest {
                 .extracting(TareaData::getId)
                 .containsExactly(tarea.getId());
     }
+
+    @Test
+    public void tareaRestauradaVuelveAContarEnEstadisticasPersonales() {
+        Long usuarioId = registrarUsuario("restaurar-est-personal@ua");
+        TareaData pendiente = tareaService.nuevaTareaUsuario(
+                usuarioId, "Pendiente", HOY.minusDays(1), Prioridad.ALTA, 30);
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Completada");
+        tareaService.completaTarea(usuarioId, completada.getId());
+
+        tareaService.borraTarea(pendiente.getId());
+        tareaService.borraTarea(completada.getId());
+
+        tareaService.restaurarTarea(usuarioId, pendiente.getId());
+        tareaService.restaurarTarea(usuarioId, completada.getId());
+
+        madstodolist.dto.EstadisticasPersonales stats = estadisticasService.personales(usuarioId);
+        assertThat(stats.getPendientes()).isEqualTo(1L);
+        assertThat(stats.getCompletadas()).isEqualTo(1L);
+        assertThat(stats.getVencidas()).isEqualTo(1L);
+        assertThat(stats.getMinutosPendientes()).isEqualTo(30L);
+    }
 }
