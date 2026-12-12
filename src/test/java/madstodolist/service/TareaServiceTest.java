@@ -1921,4 +1921,31 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(enPapelera.getId())).isNull();
         assertThat(tareaService.tareasEnPapeleraUsuario(usuarioId)).isEmpty();
     }
+
+    @Test
+    public void vaciarPapeleraUsuarioEliminaTodasLasTareasBorradasDelUsuario() {
+        Long usuarioId = registrarUsuario("vaciar-papelera@ua");
+        Long otroId = registrarUsuario("otro-vaciar@ua");
+
+        TareaData activa = tareaService.nuevaTareaUsuario(usuarioId, "Activa");
+        TareaData borrada1 = tareaService.nuevaTareaUsuario(usuarioId, "Borrada 1");
+        TareaData borrada2 = tareaService.nuevaTareaUsuario(usuarioId, "Borrada 2");
+        TareaData ajenaBorrada = tareaService.nuevaTareaUsuario(otroId, "Ajena borrada");
+
+        tareaService.borraTarea(borrada1.getId());
+        tareaService.borraTarea(borrada2.getId());
+        tareaService.borraTarea(ajenaBorrada.getId());
+
+        tareaService.vaciarPapeleraUsuario(usuarioId);
+
+        assertThat(tareaService.tareasEnPapeleraUsuario(usuarioId)).isEmpty();
+        assertThat(tareaService.findById(borrada1.getId())).isNull();
+        assertThat(tareaService.findById(borrada2.getId())).isNull();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getId)
+                .containsExactly(activa.getId());
+        assertThat(tareaService.tareasEnPapeleraUsuario(otroId))
+                .extracting(TareaData::getId)
+                .containsExactly(ajenaBorrada.getId());
+    }
 }

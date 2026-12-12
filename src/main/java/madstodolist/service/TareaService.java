@@ -572,4 +572,14 @@ public class TareaService {
 
         tareaRepository.delete(tarea);
     }
+
+    @Transactional
+    public void vaciarPapeleraUsuario(Long usuarioId) {
+        if (!usuarioRepository.existsById(usuarioId)) {
+            throw new TareaServiceException("Usuario " + usuarioId + " no existe al vaciar la papelera");
+        }
+        List<Tarea> borradas = tareaRepository
+                .findByUsuarioIdAndEquipoIsNullAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(usuarioId);
+        tareaRepository.deleteAll(borradas);
+    }
 }
