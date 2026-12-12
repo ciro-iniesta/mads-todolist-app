@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.HashSet;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "tareas")
@@ -38,11 +39,11 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "asignado_id")
     private Usuario asignado;
 
-
-
     // 025 · Estado del tablero Kanban. Sustituye al antiguo boolean "completada":
-    // isCompletada() y setCompletada() se mantienen y se calculan a partir del estado,
-    // así el código existente (completar, reabrir, Mi día...) sigue funcionando igual.
+    // isCompletada() y setCompletada() se mantienen y se calculan a partir del
+    // estado,
+    // así el código existente (completar, reabrir, Mi día...) sigue funcionando
+    // igual.
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
@@ -63,7 +64,10 @@ public class Tarea implements Serializable {
 
     private Integer posicion;
 
-        // 033 · Estadísticas: cuándo y quién completó la tarea.
+    @Column(name = "fecha_borrado")
+    private LocalDateTime fechaBorrado;
+
+    // 033 · Estadísticas: cuándo y quién completó la tarea.
     // Solo tienen valor mientras la tarea está HECHA (ver setEstado).
     @Column(name = "fecha_completada")
     private LocalDate fechaCompletada;
@@ -128,17 +132,22 @@ public class Tarea implements Serializable {
         this.equipo = equipo;
     }
 
-    public Usuario getAsignado() { return asignado; }
+    public Usuario getAsignado() {
+        return asignado;
+    }
 
-    public void setAsignado(Usuario asignado) { this.asignado = asignado; }
+    public void setAsignado(Usuario asignado) {
+        this.asignado = asignado;
+    }
 
-    public EstadoTarea getEstado(){
+    public EstadoTarea getEstado() {
         return estado;
     }
 
-        public void setEstado(EstadoTarea estado){
+    public void setEstado(EstadoTarea estado) {
         this.estado = estado == null ? EstadoTarea.PENDIENTE : estado;
-        // 033 · Si deja de estar hecha, ya no cuenta como completada ningún día ni por nadie.
+        // 033 · Si deja de estar hecha, ya no cuenta como completada ningún día ni por
+        // nadie.
         if (this.estado != EstadoTarea.HECHA) {
             fechaCompletada = null;
             completadaPor = null;
@@ -186,13 +195,17 @@ public class Tarea implements Serializable {
         this.tiempoEstimado = tiempoEstimado;
     }
 
-    public LocalDate getFechaLimite() { return fechaLimite; }
+    public LocalDate getFechaLimite() {
+        return fechaLimite;
+    }
 
     public void setFechaLimite(LocalDate fechaLimite) {
         this.fechaLimite = fechaLimite;
     }
 
-    public LocalDate getFechaMiDia() { return  fechaMiDia; }
+    public LocalDate getFechaMiDia() {
+        return fechaMiDia;
+    }
 
     public void setFechaMiDia(LocalDate fechaMiDia) {
         if (!Objects.equals(this.fechaMiDia, fechaMiDia)) {
@@ -209,7 +222,6 @@ public class Tarea implements Serializable {
         // Si no se indica prioridad, se queda en Media
         this.prioridad = prioridad == null ? Prioridad.MEDIA : prioridad;
     }
-
 
     public Set<Nota> getNotas() {
         return notas;
@@ -230,6 +242,14 @@ public class Tarea implements Serializable {
 
     public void setPosicion(Integer posicion) {
         this.posicion = posicion;
+    }
+
+    public LocalDateTime getFechaBorrado() {
+        return fechaBorrado;
+    }
+
+    public void setFechaBorrado(LocalDateTime fechaBorrado) {
+        this.fechaBorrado = fechaBorrado;
     }
 
     @Override

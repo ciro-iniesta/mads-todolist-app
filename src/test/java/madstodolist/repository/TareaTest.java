@@ -1,6 +1,5 @@
 package madstodolist.repository;
 
-
 import madstodolist.model.Equipo;
 import madstodolist.model.EstadoTarea;
 import madstodolist.model.Tarea;
@@ -16,7 +15,6 @@ import madstodolist.model.Prioridad;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.time.LocalDate;
-
 
 import java.util.Set;
 
@@ -233,7 +231,6 @@ public class TareaTest {
         assertThat(usuarioBD.getTareas()).contains(tareaBD);
     }
 
-
     @Test
     @Transactional
     public void cambioEnLaEntidadEnTransactionalModificaLaBD() {
@@ -424,7 +421,8 @@ public class TareaTest {
         // WHEN
         tarea.setEstado(null);
 
-        // THEN igual que la prioridad: un valor nulo se convierte en el valor por defecto
+        // THEN igual que la prioridad: un valor nulo se convierte en el valor por
+        // defecto
         assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.PENDIENTE);
     }
 
@@ -447,7 +445,7 @@ public class TareaTest {
         assertThat(tareaBD.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
         assertThat(tareaBD.isCompletada()).isFalse();
     }
-        //
+    //
     // 033 · Fecha y autor del completado (para las estadísticas)
     //
 
@@ -543,4 +541,12 @@ public class TareaTest {
         assertThat(tareaBD.getAsignado().getId()).isEqualTo(companero.getId());
     }
 
+    @Test
+    public void unaTareaNuevaNoTieneFechaDeBorrado() {
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        assertThat(tarea.getFechaBorrado()).isNull();
+    }
 }
