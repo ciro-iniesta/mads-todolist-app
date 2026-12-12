@@ -551,4 +551,25 @@ public class TareaService {
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
+
+    @Transactional
+    public void eliminarDefinitivamente(Long usuarioId, Long tareaId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+
+        if (tarea.getEquipo() != null) {
+            throw new TareaServiceException("Las tareas de equipo no se eliminan desde la papelera personal");
+        }
+        if (!tarea.getUsuario().getId().equals(usuario.getId())) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+        if (tarea.getFechaBorrado() == null) {
+            throw new TareaServiceException("La tarea no está en la papelera");
+        }
+
+        tareaRepository.delete(tarea);
+    }
 }

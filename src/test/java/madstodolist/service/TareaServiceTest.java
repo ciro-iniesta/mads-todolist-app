@@ -1905,4 +1905,20 @@ public class TareaServiceTest {
                 .extracting(TareaData::getId)
                 .containsExactly(tarea.getId());
     }
+
+    @Test
+    public void eliminarDefinitivamenteBorraLaTareaDeLaBaseDeDatos() {
+        Long usuarioId = registrarUsuario("eliminar-def@ua");
+        TareaData activa = tareaService.nuevaTareaUsuario(usuarioId, "Activa");
+        TareaData enPapelera = tareaService.nuevaTareaUsuario(usuarioId, "En papelera");
+        tareaService.borraTarea(enPapelera.getId());
+
+        assertThatThrownBy(() -> tareaService.eliminarDefinitivamente(usuarioId, activa.getId()))
+                .isInstanceOf(TareaServiceException.class);
+
+        tareaService.eliminarDefinitivamente(usuarioId, enPapelera.getId());
+
+        assertThat(tareaService.findById(enPapelera.getId())).isNull();
+        assertThat(tareaService.tareasEnPapeleraUsuario(usuarioId)).isEmpty();
+    }
 }
