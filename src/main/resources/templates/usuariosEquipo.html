@@ -17,6 +17,17 @@
             </h2>
             <p th:if="${equipo.descripcion != null and !#strings.isEmpty(equipo.descripcion)}"
                th:text="${equipo.descripcion}"></p>
+            <form th:if="${usuario.administrador}"
+                  th:action="@{/equipos/{id}/descripcion(id=${equipo.id})}"
+                  method="post" class="mb-3">
+                <label for="descripcionEquipo">Editar descripción (solo administrador)</label>
+                <textarea id="descripcionEquipo" name="descripcion"
+                          class="form-control" rows="2" maxlength="255"
+                          th:text="${equipo.descripcion}"></textarea>
+                <button type="submit" class="btn btn-primary btn-sm mt-2">
+                    Guardar descripción
+                </button>
+            </form>
             <p class="text-muted">
                 Miembros:
                 <strong th:text="${equipo.numeroMiembros}">0</strong>
