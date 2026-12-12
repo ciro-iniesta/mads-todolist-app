@@ -72,7 +72,14 @@
                     <input type="email" class="form-control mr-2" name="email" placeholder="Email del usuario a invitar" required />
                     <button type="submit" class="btn btn-outline-primary">Invitar</button>
                 </form>
-                <h3>Tareas del equipo</h3>
+                <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                    <h3 class="mb-0">Tareas del equipo</h3>
+                    <a id="zona-papelera-equipo" class="btn btn-outline-danger btn-sm"
+                        th:href="@{/equipos/{id}/papelera(id=${equipo.id})}"
+                        title="Ver papelera del equipo o arrastra una tarea aquí para borrarla">
+                        🗑 Papelera del equipo
+                    </a>
+                </div>
 
                 <form class="form-inline mb-3" method="post"
                       th:action="@{/equipos/{id}/tareas(id=${equipo.id})}">
@@ -161,6 +168,51 @@
 </div>
 
 <div th:replace="fragments :: javascript"></div>
+<script type="text/javascript">
+    (function () {
+        const zonaPapelera = document.getElementById('zona-papelera-equipo');
+        if (!zonaPapelera) return;
 
+        document.querySelectorAll('tbody tr').forEach(fila => {
+            const formBorrar = fila.querySelector('form[action*="/tareas/"][action$="/borrar"]');
+            if (!formBorrar) return;
+
+            const actionBorrar = formBorrar.getAttribute('action');
+            fila.draggable = true;
+            fila.dataset.actionBorrar = actionBorrar;
+            fila.style.cursor = 'grab';
+
+            fila.addEventListener('dragstart', e => {
+                e.dataTransfer.setData('text/plain', actionBorrar);
+                fila.style.opacity = '0.5';
+            });
+            fila.addEventListener('dragend', () => {
+                fila.style.opacity = '1';
+            });
+        });
+
+        zonaPapelera.addEventListener('dragover', e => {
+            e.preventDefault();
+            zonaPapelera.classList.remove('btn-outline-danger');
+            zonaPapelera.classList.add('btn-danger', 'text-white');
+        });
+
+        zonaPapelera.addEventListener('dragleave', () => {
+            zonaPapelera.classList.remove('btn-danger', 'text-white');
+            zonaPapelera.classList.add('btn-outline-danger');
+        });
+
+        zonaPapelera.addEventListener('drop', e => {
+            e.preventDefault();
+            zonaPapelera.classList.remove('btn-danger', 'text-white');
+            zonaPapelera.classList.add('btn-outline-danger');
+            const actionBorrar = e.dataTransfer.getData('text/plain');
+            if (actionBorrar) {
+                fetch(actionBorrar, {method: 'POST'})
+                    .then(() => location.reload());
+            }
+        });
+    })();
+</script>
 </body>
 </html>

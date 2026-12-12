@@ -432,4 +432,116 @@ public class EquipoTareasWebTest {
                                 .andExpect(content().string(containsString("Tarea compartida")))
                                 .andExpect(content().string(containsString("Proyecto P1")));
         }
+
+        //
+        // HU026 · Papelera de tareas de equipo
+        //
+
+        @Test
+        public void paginaDelEquipoMuestraAccesoYZonaDropDePapeleraAlMiembro() throws Exception {
+                Long usuarioId = autenticarUsuario("ana@ua");
+                Long equipoId = crearEquipoConMiembro(usuarioId);
+
+                String html = mockMvc.perform(get("/equipos/" + equipoId + "/usuarios"))
+                                .andExpect(status().isOk())
+                                .andReturn().getResponse().getContentAsString();
+
+                assertThat(html).contains(
+                                "id=\"zona-papelera-equipo\"",
+                                "href=\"/equipos/" + equipoId + "/papelera\"",
+                                "zonaPapelera.addEventListener('drop'");
+        }
+
+        @Test
+        public void papeleraEquipoMuestraSoloBorradasYPermiteRestaurarYEliminar() throws Exception {
+                Long anaId = autenticarUsuario("ana@ua");
+                Long equipoId = crearEquipoConMiembro(anaId);
+                Long borradaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Tarea borrada equipo").getId();
+                tareaService.nuevaTareaEquipo(equipoId, anaId, "Tarea activa equipo");
+                tareaService.borraTarea(borradaId);
+
+                String urlPapelera = "/equipos/" + equipoId + "/papelera";
+                mockMvc.perform(get(urlPapelera))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("papeleraEquipo"))
+                                .andExpect(content().string(containsString("Tarea borrada equipo")))
+                                .andExpect(content().string(not(containsString("Tarea activa equipo"))))
+                                .andExpect(content().string(containsString(
+                                                "action=\"/equipos/" + equipoId + "/tareas/" + borradaId
+                                                                + "/restaurar\"")))
+                                .andExpect(content().string(containsString(
+                                                "action=\"/equipos/" + equipoId + "/tareas/" + borradaId
+                                                                + "/eliminar-definitivamente\"")));
+
+                // Restaurar devuelve la tarea al equipo
+                mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + borradaId + "/restaurar"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlPapelera));
+
+                assertThat(tareaService.findById(borradaId).getFechaBorrado()).isNull();
+                mockMvc.perform(get(urlPapelera))
+                                .andExpect(content().string(containsString("La papelera del equipo está vacía.")));
+
+                // Volver a borrar y eliminar definitivamente
+                tareaService.borraTarea(borradaId);
+                mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + borradaId + "/eliminar-definitivamente"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlPapelera));
+
+                assertThat(tareaService.findById(borradaId)).isNull();
+        }
+
+        @Test
+        public void vaciarPapeleraEquipoEliminaTodasLasTareasBorradasDelEquipo() throws Exception {
+                Long anaId = autenticarUsuario("ana@ua");
+                Long equipoId = crearEquipoConMiembro(anaId);
+                Long borrada1Id = tareaService.nuevaTareaEquipo(equipoId, anaId, "Borrada 1").getId();
+                Long borrada2Id = tareaService.nuevaTareaEquipo(equipoId, anaId, "Borrada 2").getId();
+                tareaService.nuevaTareaEquipo(equipoId, anaId, "Activa equipo");
+                tareaService.borraTarea(borrada1Id);
+                tareaService.borraTarea(borrada2Id);
+
+                String urlPapelera = "/equipos/" + equipoId + "/papelera";
+                mockMvc.perform(post("/equipos/" + equipoId + "/papelera/vaciar"))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlPapelera));
+
+                assertThat(tareaService.tareasEnPapeleraEquipo(equipoId, anaId)).isEmpty();
+                assertThat(tareaService.allTareasEquipo(equipoId, anaId))
+                                .extracting(TareaData::getTitulo)
+                                .containsExactly("Activa equipo");
+        }
+
+        @Test
+        public void endpointsPapeleraEquipoProtegidosContraVisitantesYNoMiembros() throws Exception {
+                Long anaId = autenticarUsuario("ana@ua");
+                Long equipoId = crearEquipoConMiembro(anaId);
+                Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Tarea protegida").getId();
+                tareaService.borraTarea(tareaId);
+
+                // Sin sesión -> 401 Unauthorized
+                when(managerUserSession.usuarioLogeado()).thenReturn(null);
+                mockMvc.perform(get("/equipos/" + equipoId + "/papelera")).andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/restaurar"))
+                                .andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/eliminar-definitivamente"))
+                                .andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/equipos/" + equipoId + "/papelera/vaciar")).andExpect(status().isUnauthorized());
+
+                // Usuario logeado no miembro -> 403 Forbidden
+                autenticarUsuario("intruso-equipo@ua");
+                mockMvc.perform(get("/equipos/" + equipoId + "/papelera")).andExpect(status().isForbidden());
+                mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/restaurar"))
+                                .andExpect(status().isForbidden());
+                mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/eliminar-definitivamente"))
+                                .andExpect(status().isForbidden());
+                mockMvc.perform(post("/equipos/" + equipoId + "/papelera/vaciar")).andExpect(status().isForbidden());
+
+                // Miembro con tarea inexistente o de otro equipo -> 404 Not Found
+                when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+                mockMvc.perform(post("/equipos/" + equipoId + "/tareas/999999/restaurar"))
+                                .andExpect(status().isNotFound());
+                mockMvc.perform(post("/equipos/" + equipoId + "/tareas/999999/eliminar-definitivamente"))
+                                .andExpect(status().isNotFound());
+        }
 }

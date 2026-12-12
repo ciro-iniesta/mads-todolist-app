@@ -500,9 +500,9 @@ public class EquipoController {
 
     @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/asignar")
     public String asignarTareaEquipo(@PathVariable Long equipoId,
-                                     @PathVariable Long tareaId,
-                                     @RequestParam(value = "asignadoId", required = false) Long asignadoId,
-                                     RedirectAttributes redirectAttributes) {
+            @PathVariable Long tareaId,
+            @RequestParam(value = "asignadoId", required = false) Long asignadoId,
+            RedirectAttributes redirectAttributes) {
         Long idUsuario = managerUserSession.usuarioLogeado();
         if (idUsuario == null || usuarioService.findById(idUsuario) == null) {
             throw new UsuarioNoLogeadoException();
@@ -807,5 +807,95 @@ public class EquipoController {
         }
 
         return "redirect:/buzon";
+    }
+
+    @GetMapping("/equipos/{id}/papelera")
+    public String papeleraEquipo(@PathVariable("id") Long id, Model model) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        exigirMiembro(id, idUsuario);
+
+        EquipoData equipo = equipoService.recuperarEquipo(id);
+        List<TareaData> tareasPapelera = tareaService.tareasEnPapeleraEquipo(id, idUsuario);
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("tareas", tareasPapelera);
+        return "papeleraEquipo";
+    }
+
+    @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/restaurar")
+    public String restaurarTareaEquipo(@PathVariable Long equipoId,
+            @PathVariable Long tareaId,
+            RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null || usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        exigirMiembro(equipoId, idUsuario);
+
+        TareaData existente = tareaService.findById(tareaId);
+        if (existente == null || existente.getEquipoId() == null || !existente.getEquipoId().equals(equipoId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Tarea no encontrada");
+        }
+
+        try {
+            tareaService.restaurarTareaEquipo(equipoId, tareaId, idUsuario);
+            flash.addFlashAttribute("mensaje", "Tarea restaurada correctamente");
+        } catch (TareaServiceException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/equipos/" + equipoId + "/papelera";
+    }
+
+    @PostMapping("/equipos/{equipoId}/tareas/{tareaId}/eliminar-definitivamente")
+    public String eliminarTareaEquipoDefinitivamente(@PathVariable Long equipoId,
+            @PathVariable Long tareaId,
+            RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null || usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        exigirMiembro(equipoId, idUsuario);
+
+        TareaData existente = tareaService.findById(tareaId);
+        if (existente == null || existente.getEquipoId() == null || !existente.getEquipoId().equals(equipoId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Tarea no encontrada");
+        }
+
+        try {
+            tareaService.eliminarTareaEquipoDefinitivamente(equipoId, tareaId, idUsuario);
+            flash.addFlashAttribute("mensaje", "Tarea eliminada definitivamente");
+        } catch (TareaServiceException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/equipos/" + equipoId + "/papelera";
+    }
+
+    @PostMapping("/equipos/{id}/papelera/vaciar")
+    public String vaciarPapeleraEquipo(@PathVariable("id") Long id, RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null || usuarioService.findById(idUsuario) == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        exigirMiembro(id, idUsuario);
+
+        try {
+            tareaService.vaciarPapeleraEquipo(id, idUsuario);
+            flash.addFlashAttribute("mensaje", "Papelera del equipo vaciada correctamente");
+        } catch (TareaServiceException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/equipos/" + id + "/papelera";
     }
 }
