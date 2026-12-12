@@ -582,4 +582,29 @@ public class TareaService {
                 .findByUsuarioIdAndEquipoIsNullAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(usuarioId);
         tareaRepository.deleteAll(borradas);
     }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasEnPapeleraEquipo(Long equipoId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException(
+                        "El equipo " + equipoId + " no existe al listar la papelera"));
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException(
+                        "Usuario " + usuarioId + " no existe al listar la papelera del equipo"));
+
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new TareaServiceException(
+                    "El usuario " + usuarioId + " no pertenece al equipo " + equipoId);
+        }
+
+        return tareaRepository
+                .findByEquipoIdAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(equipoId)
+                .stream()
+                .map(tarea -> {
+                    TareaData data = modelMapper.map(tarea, TareaData.class);
+                    data.setEquipoId(equipo.getId());
+                    return data;
+                })
+                .collect(Collectors.toList());
+    }
 }

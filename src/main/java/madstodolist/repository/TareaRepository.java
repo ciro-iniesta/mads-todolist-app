@@ -83,4 +83,6 @@ public interface TareaRepository extends CrudRepository<Tarea, Long> {
        List<Tarea> findByAsignadoId(Long asignadoId);
 
        List<Tarea> findByUsuarioIdAndEquipoIsNullAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(Long usuarioId);
+
+       List<Tarea> findByEquipoIdAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(Long equipoId);
 }

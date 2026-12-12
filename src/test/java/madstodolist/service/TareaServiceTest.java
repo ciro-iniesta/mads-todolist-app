@@ -1948,4 +1948,25 @@ public class TareaServiceTest {
                 .extracting(TareaData::getId)
                 .containsExactly(ajenaBorrada.getId());
     }
+
+    @Test
+    public void tareasEnPapeleraEquipoDevuelveSoloLasBorradasDelEquipoAMiembros() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        Long tareaBorradaId = ids.get("tareaId");
+        TareaData activa = tareaService.nuevaTareaEquipo(equipoId, anaId, "Activa equipo");
+        Long extranoId = registrarUsuario("extrano-papelera-eq@ua");
+
+        tareaService.borraTarea(tareaBorradaId);
+
+        assertThatThrownBy(() -> tareaService.tareasEnPapeleraEquipo(equipoId, extranoId))
+                .isInstanceOf(TareaServiceException.class);
+
+        List<TareaData> papelera = tareaService.tareasEnPapeleraEquipo(equipoId, luisId);
+        assertThat(papelera).extracting(TareaData::getId).containsExactly(tareaBorradaId);
+        assertThat(papelera.get(0).getFechaBorrado()).isNotNull();
+        assertThat(activa.getFechaBorrado()).isNull();
+    }
 }
