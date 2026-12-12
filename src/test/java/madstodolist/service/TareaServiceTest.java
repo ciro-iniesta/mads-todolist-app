@@ -1993,4 +1993,27 @@ public class TareaServiceTest {
                 .extracting(TareaData::getId)
                 .containsExactly(tareaId);
     }
+
+    @Test
+    public void eliminarTareaEquipoDefinitivamenteBorraLaTareaDeLaBaseDeDatos() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        Long tareaBorradaId = ids.get("tareaId");
+        TareaData activa = tareaService.nuevaTareaEquipo(equipoId, anaId, "Activa equipo");
+        Long extranoId = registrarUsuario("extrano-eliminar-eq@ua");
+
+        tareaService.borraTarea(tareaBorradaId);
+
+        assertThatThrownBy(() -> tareaService.eliminarTareaEquipoDefinitivamente(equipoId, tareaBorradaId, extranoId))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.eliminarTareaEquipoDefinitivamente(equipoId, activa.getId(), anaId))
+                .isInstanceOf(TareaServiceException.class);
+
+        tareaService.eliminarTareaEquipoDefinitivamente(equipoId, tareaBorradaId, luisId);
+
+        assertThat(tareaService.findById(tareaBorradaId)).isNull();
+        assertThat(tareaService.tareasEnPapeleraEquipo(equipoId, anaId)).isEmpty();
+    }
 }

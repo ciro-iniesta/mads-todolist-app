@@ -631,4 +631,26 @@ public class TareaService {
         data.setEquipoId(equipo.getId());
         return data;
     }
+
+    @Transactional
+    public void eliminarTareaEquipoDefinitivamente(Long equipoId, Long tareaId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException("Equipo no encontrado"));
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+        if (tarea.getEquipo() == null || !tarea.getEquipo().getId().equals(equipoId)) {
+            throw new TareaServiceException("La tarea no pertenece a este equipo");
+        }
+        if (tarea.getFechaBorrado() == null) {
+            throw new TareaServiceException("La tarea no está en la papelera");
+        }
+
+        tareaRepository.delete(tarea);
+    }
 }
