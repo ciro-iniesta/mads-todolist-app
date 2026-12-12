@@ -2119,4 +2119,18 @@ public class TareaServiceTest {
         assertThat(stats.getCompletadas()).isEqualTo(1L);
         assertThat(stats.getCompletadasMiembros()).containsExactly(1L, 0L);
     }
+
+    @Test
+    public void tareaRestauradaVuelveASugerencias() {
+        Long usuarioId = registrarUsuario("restaurar-sugerencias@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Urgente", HOY, Prioridad.ALTA, 15);
+        tareaService.borraTarea(tarea.getId());
+
+        tareaService.restaurarTarea(usuarioId, tarea.getId());
+
+        assertThat(sugerenciaService.sugerencias(usuarioId))
+                .extracting(s -> s.getTarea().getId())
+                .containsExactly(tarea.getId());
+    }
 }
