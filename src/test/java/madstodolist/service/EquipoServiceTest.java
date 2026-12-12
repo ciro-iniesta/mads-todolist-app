@@ -977,18 +977,32 @@ public class    EquipoServiceTest {
                                 .extracting(UsuarioData::getId)
                                 .doesNotContain(invitadoId);
         }
+
+        @Test
+        public void modificarDescripcionEquipoActualizaDescripcionPersistida() {
+                // GIVEN: un equipo con una descripción inicial
+                EquipoData equipo = equipoService.crearEquipo("Equipo", "Descripción antigua");
+
+                // WHEN: se modifica la descripción
+                EquipoData modificado = equipoService.modificarDescripcionEquipo(equipo.getId(), "Descripción nueva");
+
+                // THEN: se devuelve y se persiste la nueva
+                assertThat(modificado.getDescripcion()).isEqualTo("Descripción nueva");
+                // recupera el equipo con el mismo método que usa el test de renombrar
+                assertThat(equipoService.recuperarEquipo(equipo.getId()).getDescripcion()).isEqualTo("Descripción nueva");
+        }
+
+        @Test
+        public void modificarDescripcionEnBlancoDejaElEquipoSinDescripcion() {
+                // GIVEN: un equipo con descripción
+                EquipoData equipo = equipoService.crearEquipo("Equipo", "Algo");
+
+                // WHEN: se modifica con una descripción en blanco
+                EquipoData modificado = equipoService.modificarDescripcionEquipo(equipo.getId(), "   ");
+
+                // THEN: se guarda como vacía (null) y se persiste
+                assertThat(modificado.getDescripcion()).isNull();
+                assertThat(equipoService.recuperarEquipo(equipo.getId()).getDescripcion()).isNull();
+        }
 }
 
-@Test
-public void modificarDescripcionEquipoActualizaDescripcionPersistida() {
-        // GIVEN: un equipo con una descripción inicial
-        EquipoData equipo = equipoService.crearEquipo("Equipo", "Descripción antigua");
-
-        // WHEN: se modifica la descripción
-        EquipoData modificado = equipoService.modificarDescripcionEquipo(equipo.getId(), "Descripción nueva");
-
-        // THEN: se devuelve y se persiste la nueva
-        assertThat(modificado.getDescripcion()).isEqualTo("Descripción nueva");
-        // recupera el equipo con el mismo método que usa el test de renombrar
-        assertThat(equipoService.findById(equipo.getId()).getDescripcion()).isEqualTo("Descripción nueva");
-}
