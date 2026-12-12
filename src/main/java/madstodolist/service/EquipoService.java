@@ -478,7 +478,10 @@ public class EquipoService {
     public EquipoData modificarDescripcionEquipo(Long equipoId, String descripcion) {
         Equipo equipo = equipoRepository.findById(equipoId)
                 .orElseThrow(() -> new EquipoServiceException("El equipo con id " + equipoId + " no existe"));
-        equipo.setDescripcion(descripcion);
+        String limpia = descripcion == null ? null : descripcion.trim();
+        equipo.setDescripcion(limpia == null || limpia.isEmpty() ? null : limpia);
         return mapToEquipoData(equipo);
     }
+
+
 }
