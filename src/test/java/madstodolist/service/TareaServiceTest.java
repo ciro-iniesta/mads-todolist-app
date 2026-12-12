@@ -2052,4 +2052,19 @@ public class TareaServiceTest {
                 .extracting(TareaData::getId)
                 .containsExactly(otroEquipoBorradaId);
     }
+
+    @Test
+    public void tareaRestauradaVuelveAMiDiaSiEstabaProgramadaParaHoy() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        tareaService.borraTarea(tareaId);
+
+        tareaService.restaurarTarea(usuarioId, tareaId);
+
+        assertThat(tareaService.tareasMiDia(usuarioId))
+                .extracting(TareaData::getId)
+                .containsExactly(tareaId);
+    }
 }
