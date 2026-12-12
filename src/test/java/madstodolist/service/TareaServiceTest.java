@@ -2016,4 +2016,40 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaBorradaId)).isNull();
         assertThat(tareaService.tareasEnPapeleraEquipo(equipoId, anaId)).isEmpty();
     }
+
+    @Test
+    public void vaciarPapeleraEquipoEliminaTodasLasTareasBorradasDelEquipo() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        Long borrada1Id = ids.get("tareaId");
+        Long borrada2Id = tareaService.nuevaTareaEquipo(equipoId, luisId, "Borrada 2").getId();
+        Long activaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Activa equipo").getId();
+
+        Long otroEquipoId = equipoService.crearEquipo("Otro Equipo").getId();
+        equipoService.añadirUsuarioAEquipo(otroEquipoId, anaId);
+        Long otroEquipoBorradaId = tareaService.nuevaTareaEquipo(otroEquipoId, anaId, "Otro equipo borrada").getId();
+
+        Long extranoId = registrarUsuario("extrano-vaciar-eq@ua");
+
+        tareaService.borraTarea(borrada1Id);
+        tareaService.borraTarea(borrada2Id);
+        tareaService.borraTarea(otroEquipoBorradaId);
+
+        assertThatThrownBy(() -> tareaService.vaciarPapeleraEquipo(equipoId, extranoId))
+                .isInstanceOf(TareaServiceException.class);
+
+        tareaService.vaciarPapeleraEquipo(equipoId, luisId);
+
+        assertThat(tareaService.tareasEnPapeleraEquipo(equipoId, anaId)).isEmpty();
+        assertThat(tareaService.findById(borrada1Id)).isNull();
+        assertThat(tareaService.findById(borrada2Id)).isNull();
+        assertThat(tareaService.allTareasEquipo(equipoId, anaId))
+                .extracting(TareaData::getId)
+                .containsExactly(activaId);
+        assertThat(tareaService.tareasEnPapeleraEquipo(otroEquipoId, anaId))
+                .extracting(TareaData::getId)
+                .containsExactly(otroEquipoBorradaId);
+    }
 }

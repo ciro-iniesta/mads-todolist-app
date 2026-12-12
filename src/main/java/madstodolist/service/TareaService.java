@@ -653,4 +653,19 @@ public class TareaService {
 
         tareaRepository.delete(tarea);
     }
+
+    @Transactional
+    public void vaciarPapeleraEquipo(Long equipoId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException("Equipo no encontrado"));
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+
+        List<Tarea> borradas = tareaRepository
+                .findByEquipoIdAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(equipoId);
+        tareaRepository.deleteAll(borradas);
+    }
 }
