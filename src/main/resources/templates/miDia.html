@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="fragments :: head (titulo='MiDia')"></head>
-<body>
+<body class="espacio">
 <div th:replace="fragments :: navbar"></div>
 <main class="container-fluid">
     <h2>MiDia</h2>
@@ -15,7 +15,7 @@
         No tienes tareas seleccionadas para hoy. Vuelve a mis tareas y pulsa «Añadir a MiDia» para elegir una.
     </p>
     <p th:if="${#lists.size(tareasMiDia) > 1}">Arrastra una tarea por el asa ⠿ para cambiar su posición, o usa Subir y Bajar.</p>
-    <table class="table table-striped" th:unless="${#lists.isEmpty(tareasMiDia)}">
+    <div class="tabla-desplazable"><table class="table table-striped" th:unless="${#lists.isEmpty(tareasMiDia)}">
         <thead>
         <tr>
             <th scope="col">Orden</th>
@@ -62,7 +62,7 @@
             </td>
         </tr>
         </tbody>
-    </table>
+    </table></div>
     <a class="btn btn-secondary" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
         Volver a mis tareas
     </a>

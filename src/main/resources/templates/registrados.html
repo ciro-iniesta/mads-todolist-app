@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="fragments :: head (titulo='Usuarios Registrados')"></head>
-<body>
+<body class="espacio espacio-paneles">
 <!-- Incluimos la barra de menú en la parte superior -->
 <div th:replace="fragments :: navbar"></div>
 
@@ -10,7 +10,7 @@
         <div class="col">
             <h2>Listado de usuarios registrados</h2>
             <!-- Tabla usando clases estándar de Bootstrap -->
-            <table class="table table-striped">
+            <div class="tabla-desplazable"><table class="table table-striped">
                 <thead>
                 <tr>
                     <th>Identificador</th>
@@ -54,7 +54,7 @@
                     </td>
                 </tr>
                 </tbody>
-            </table>
+            </table></div>
         </div>
     </div>
 </div>

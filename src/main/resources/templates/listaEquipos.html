@@ -1,16 +1,18 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="fragments :: head (titulo='Equipos')"></head>
 
-<body>
+<body class="espacio espacio-paneles">
 <div th:replace="fragments :: navbar"></div>
 
 <div class="container-fluid">
 
     <div class="row mt-3">
         <div class="col">
-            <h2>Listado de equipos</h2>
+            <small class="etiqueta-seccion">ADMINISTRACIÓN</small>
+            <h1>Equipos</h1>
+            <p>Consulta los equipos y gestiona tu participación.</p>
 
             <p>
                 <a class="btn btn-primary" th:href="@{/equipos/nuevo}">
@@ -41,7 +43,7 @@
             </p>
 
             <!-- Tabla de equipos -->
-            <table class="table table-striped" th:unless="${#lists.isEmpty(equipos)}">
+            <div class="tabla-desplazable"><table class="table table-striped" th:unless="${#lists.isEmpty(equipos)}">
             
                 <thead>
                     <tr>
@@ -181,7 +183,7 @@
                     </tr>
                 </tbody>
             
-            </table>
+            </table></div>
 
         </div>
     </div>

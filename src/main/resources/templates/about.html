@@ -1,13 +1,21 @@
 
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="fragments :: head (titulo='Acerca de')"></head>
-<body>
+<body class="espacio">
 <div th:replace="fragments :: navbar"></div>
 <div class="container-fluid">
     <div class="row mt-3">
         <div class="col">
-            <h1>todolist-equipo-XX</h1>
+            <a th:replace="fragments :: marca"></a>
+            <small class="etiqueta-seccion">ACERCA DE</small>
+            <h1>Tu día, mejor organizado</h1>
+            <p>ToDoList reúne tus tareas, tu planificación diaria y el trabajo en equipo en un solo lugar.</p>
+            <div class="funciones-about">
+                <section><h2>Organiza tus tareas</h2><p>Consulta la lista, el tablero y el calendario.</p></section>
+                <section><h2>Planifica tu día</h2><p>Selecciona las tareas que quieres completar hoy.</p></section>
+                <section><h2>Colabora en equipo</h2><p>Gestiona participantes, invitaciones y tareas compartidas.</p></section>
+            </div>
 
             <h3>Desarrolladores</h3>
             <ul>
@@ -27,6 +35,7 @@
                 <a class="btn btn-primary" href="/login">
                     Volver al Login
                 </a>
+                <a class="btn btn-outline-primary" href="/registro">Crear cuenta</a>
             </p>
         </div>
     </div>

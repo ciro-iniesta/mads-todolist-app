@@ -1,24 +1,29 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Mis tareas')"></head>
 
-<body>
+<body class="espacio espacio-paneles lista-tareas">
 <div th:replace="fragments :: navbar"></div>
 <div class="container-fluid">
 
     <div class="row mt-3">
         <div class="col d-flex flex-wrap align-items-center justify-content-between">
-            <h2 th:text="'Listado de tareas de ' + ${usuario.nombre}"></h2>
+            <div><small class="etiqueta-seccion">MI ESPACIO</small>
+                <h1 th:text="'Tareas de ' + ${usuario.nombre}"></h1>
+                <p>Un lugar para organizar lo que tienes por hacer.</p>
+            </div>
             <!-- 025 · Selector de vista: Lista · Kanban · Calendario -->
             <div class="tareas-cabecera__acciones">
                 <!-- 024 · ¿Qué hago ahora? -->
                 <a class="btn-que-hago" th:href="@{/usuarios/{id}/que-hago-ahora(id=${usuario.id})}">✨ ¿Qué hago ahora?</a>
-                <nav th:replace="fragments :: selectorVista ('lista')"></nav>
+                <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
             </div>
         </div>
     </div>
 
+
+    <nav th:replace="fragments :: selectorVista ('lista')"></nav>
 
     <!-- Buscador de tareas -->
     <div class="row mt-3">
@@ -28,14 +33,14 @@
                   class="form-inline mb-3">
 
                 <label for="busquedaTareas" class="mr-2">
-                    Buscar tareas
+                    Buscar por título
                 </label>
 
                 <input type="search"
                        id="busquedaTareas"
                        name="q"
                        class="form-control mr-2"
-                       placeholder="Buscar por título"
+                       placeholder="Escribe el título de una tarea"
                        th:value="${q}">
 
                 <button type="submit" class="btn btn-primary mr-2">
@@ -59,7 +64,7 @@
         <div class="col">
             <section id="pendientes" th:with="hoy=${hoy}">
                 <h3>Pendientes</h3>
-                <table class="table table-striped">
+                <div class="tabla-desplazable"><table class="table table-striped">
                     <thead>
                     <tr>
                         <th>Id</th>
@@ -151,12 +156,12 @@
                         </td>
                     </tr>
                     </tbody>
-                </table>
+                </table></div>
             </section>
 
             <details id="completadas">
                 <summary class="font-weight-bold">Completadas</summary>
-                <table class="table table-striped">
+                <div class="tabla-desplazable"><table class="table table-striped">
                     <thead>
                     <tr>
                         <th>Id</th>
@@ -237,7 +242,7 @@
                         </td>
                     </tr>
                     </tbody>
-                </table>
+                </table></div>
             </details>
             <p><a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
                 <a class="btn btn-link" href="/logout">Salir</a></p>

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="fragments :: head (titulo='Buzón de invitaciones')"></head>
 
-<body>
+<body class="espacio espacio-paneles">
 
     <div th:replace="fragments :: navbar"></div>
 
@@ -29,7 +29,7 @@
                     No tienes invitaciones pendientes.
                 </p>
 
-                <table class="table table-striped" th:unless="${#lists.isEmpty(invitaciones)}">
+                <div class="tabla-desplazable"><table class="table table-striped" th:unless="${#lists.isEmpty(invitaciones)}">
                     <thead>
                         <tr>
                             <th>Equipo</th>
@@ -62,7 +62,7 @@
                             </td>
                         </tr>
                     </tbody>
-                </table>
+                </table></div>
 
             </div>
         </div>

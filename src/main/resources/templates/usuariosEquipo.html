@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="fragments :: head (titulo='Participantes del equipo')"></head>
 
-<body>
+<body class="espacio espacio-paneles">
 
 <div th:replace="fragments :: navbar"></div>
 
@@ -45,7 +45,7 @@
                 Todavía no hay integrantes en este equipo.
             </p>
 
-            <table class="table table-striped"
+            <div class="tabla-desplazable"><table class="table table-striped"
                    th:unless="${#lists.isEmpty(miembros)}">
 
                 <thead>
@@ -64,7 +64,7 @@
                 </tr>
                 </tbody>
 
-            </table>
+            </table></div>
 
             <div th:if="${esMiembro}" class="mt-4 mb-4">
                 <h3>Invitar usuario</h3>
@@ -85,7 +85,7 @@
                     Todavía no hay tareas en este equipo.
                 </p>
 
-                <table class="table table-striped" th:unless="${#lists.isEmpty(tareas)}">
+                <div class="tabla-desplazable"><table class="table table-striped" th:unless="${#lists.isEmpty(tareas)}">
                     <thead>
                     <tr>
                         <th>Tarea</th>
@@ -149,7 +149,7 @@
                         </td>
                     </tr>
                     </tbody>
-                </table>
+                </table></div>
             </div>
 
             <a class="btn btn-secondary" th:href="@{/equipos}">

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:fragment="head (titulo)">
     <meta charset="UTF-8"/>
@@ -21,9 +21,9 @@
 </a>
 
 <!-- || Barra de Menú || -->
-<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-    <a class="navbar-brand" href="/about">ToDoList</a>
-    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-light navegacion mb-4">
+    <a th:replace="fragments :: marca"></a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Abrir o cerrar navegación">
         <span class="navbar-toggler-icon"></span>
     </button>
 
@@ -51,6 +51,7 @@
                         th:text="${contadorInvitaciones != null ? contadorInvitaciones : 0}">0</span>
                 </a>
             </li>
+            <li class="nav-item" th:if="${usuario.administrador}"><a class="nav-link" th:href="@{/registrados}">Usuarios</a></li>
         </ul>
 
         <!-- Enlaces a la derecha (Si está logueado) -->
