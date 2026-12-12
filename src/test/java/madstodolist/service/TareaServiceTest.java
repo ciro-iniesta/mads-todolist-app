@@ -62,6 +62,9 @@ public class TareaServiceTest {
     @Autowired
     private EstadisticasService estadisticasService;
 
+    @Autowired
+    private SugerenciaService sugerenciaService;
+
     private static final LocalDate HOY = LocalDate.of(2026, 12, 9);
 
     @BeforeEach
@@ -1857,5 +1860,16 @@ public class TareaServiceTest {
         assertThat(stats.getTotal()).isZero();
         assertThat(stats.getCompletadas()).isZero();
         assertThat(stats.getCompletadasMiembros()).containsOnly(0L);
+    }
+
+    @Test
+    public void tareaEnPapeleraNoApareceEnSugerencias() {
+        Long usuarioId = registrarUsuario("sugerencias-papelera@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Urgente", HOY, Prioridad.ALTA, 15);
+
+        tareaService.borraTarea(tarea.getId());
+
+        assertThat(sugerenciaService.sugerencias(usuarioId)).isEmpty();
     }
 }
