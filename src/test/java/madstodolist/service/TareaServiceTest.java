@@ -1842,4 +1842,20 @@ public class TareaServiceTest {
         assertThat(stats.getVencidas()).isZero();
         assertThat(stats.getMinutosPendientes()).isZero();
     }
+
+    @Test
+    public void tareaEnPapeleraNoCuentaEnEstadisticasDeEquipo() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(anaId, tareaId);
+
+        tareaService.borraTarea(tareaId);
+
+        madstodolist.dto.EstadisticasEquipo stats = estadisticasService.deEquipo(equipoId, anaId);
+        assertThat(stats.getTotal()).isZero();
+        assertThat(stats.getCompletadas()).isZero();
+        assertThat(stats.getCompletadasMiembros()).containsOnly(0L);
+    }
 }

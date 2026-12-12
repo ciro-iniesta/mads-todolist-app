@@ -64,15 +64,16 @@ public interface TareaRepository extends CrudRepository<Tarea, Long> {
        List<Object[]> pendientesPorPrioridad(@Param("usuarioId") Long usuarioId,
                      @Param("hecha") EstadoTarea hecha);
 
-       // 033 · Estadísticas de equipo
+       // 033 · Estadísticas de equipo (excluyendo tareas en papelera)
 
-       long countByEquipoId(Long equipoId);
+       long countByEquipoIdAndFechaBorradoIsNull(Long equipoId);
 
-       long countByEquipoIdAndEstado(Long equipoId, EstadoTarea estado);
+       long countByEquipoIdAndFechaBorradoIsNullAndEstado(Long equipoId, EstadoTarea estado);
 
        // Cada fila es [id del miembro que la completó, número de tareas]
        @Query("select t.completadaPor.id, count(t) from Tarea t " +
-                     "where t.equipo.id = :equipoId and t.estado = :hecha and t.completadaPor is not null " +
+                     "where t.equipo.id = :equipoId and t.fechaBorrado is null and t.estado = :hecha and t.completadaPor is not null "
+                     +
                      "group by t.completadaPor.id")
        List<Object[]> completadasPorMiembro(@Param("equipoId") Long equipoId,
                      @Param("hecha") EstadoTarea hecha);

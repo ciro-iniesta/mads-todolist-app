@@ -99,8 +99,8 @@ public class EstadisticasService {
         }
 
         EstadoTarea hecha = EstadoTarea.HECHA;
-        long total = tareaRepository.countByEquipoId(equipoId);
-        long completadas = tareaRepository.countByEquipoIdAndEstado(equipoId, hecha);
+        long total = tareaRepository.countByEquipoIdAndFechaBorradoIsNull(equipoId);
+        long completadas = tareaRepository.countByEquipoIdAndFechaBorradoIsNullAndEstado(equipoId, hecha);
 
         // La consulta solo devuelve a quien ha completado alguna; el resto de miembros
         // sale con 0
