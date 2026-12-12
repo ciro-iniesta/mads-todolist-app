@@ -1594,7 +1594,7 @@ body {
 }
 .espacio-paneles > .container-fluid > .row > .col { padding: 0; }
 .lista-tareas .selector-vista { justify-self: start; max-width: 100%; }
-.lista-tareas .form-inline { gap: .5rem; }
+.lista-tareas .buscador-tareas { gap: .5rem; }
 .lista-tareas #completadas { margin-top: 1.5rem; }
 .lista-tareas #completadas > summary { padding: .8rem 0; }
 @media (max-width: 767px) {
@@ -1661,4 +1661,164 @@ body {
 .lista-tareas :is(.acciones-tarea, .acciones-planificar) :focus-visible {
     outline: 2px solid var(--color-primario);
     outline-offset: 2px;
+}
+
+/* Composición de las pantallas de escritorio y móvil del documento de diseño. */
+.secciones-nav { flex: 1; align-items: center; gap: .4rem; }
+.secciones-nav li:has(.inicio-utilidades) { margin-left: auto; }
+.navegacion .secciones-nav .nav-link { padding: .65rem .85rem; }
+.navegacion .badge { background: #eef0fa; color: var(--color-texto-suave); }
+.auth-page { background: radial-gradient(ellipse at 42% 34%, #ddd5f7, transparent 70%), #eef0fc; }
+.auth-page .auth-card { max-width: 460px; padding: clamp(1.25rem, 3vw, 2.4rem); box-shadow: 0 24px 54px #34335a38; }
+.auth-page .auth-card--ancha { max-width: 550px; }
+.auth-page .acerca-card { max-width: 780px; }
+.acerca-card .row { margin-top: 0 !important; }
+.acerca-card .etiqueta-seccion { display: block; margin-top: 1.5rem; }
+.acerca-card h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); }
+.creditos { margin-bottom: 1rem; font-size: .875rem; color: var(--color-texto-suave); }
+.acciones-acceso { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 0; }
+.acciones-acceso a { flex: 1; }
+main > .selector-vista { margin-bottom: 1.5rem; }
+.volver-panel { justify-self: start; background: white; color: var(--color-texto-suave); padding: .65rem 1rem; border-radius: 9px; }
+.espacio .titulo-grupo { font-size: 1.125rem; margin-bottom: 1rem; }
+.titulo-grupo small { margin-left: .5rem; padding: .2rem .55rem; background: #eef0fa; border-radius: 8px; }
+.estado-buzon, .estado-lista { padding: 2rem; background: white; text-align: center; border: 1px dashed #c4cee3; border-radius: var(--radio); }
+.estado-buzon { display: grid; justify-items: center; gap: .75rem; color: var(--color-texto-suave); }
+.estado-buzon strong { color: var(--color-texto); }
+.estado-buzon span { background: #eeeaff; color: var(--color-primario); padding: .65rem 1rem; border-radius: 10px; }
+.dia-page > main.container-fluid, .lista-tareas > .container-fluid > .secciones-tareas {
+    background: transparent; padding: 0; border: 0; box-shadow: none;
+}
+.dia-page .tabla-desplazable { background: white; border-radius: var(--radio); }
+.lista-tareas .buscador-tareas { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; margin: 0 !important; }
+.lista-tareas .buscador-tareas label { grid-column: 1 / -1; justify-self: start; }
+.lista-tareas .buscador-tareas input { width: 100%; }
+.lista-tareas .aviso-lista .alert { margin: 0; }
+.lista-tareas .table, .lista-tareas tbody { display: block; margin: 0; }
+.lista-tareas .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lista-tareas .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) auto auto;
+    grid-template-areas: "titulo prioridad acciones" "id fecha fecha" "plan plan plan";
+    align-items: start;
+    gap: .35rem 1rem;
+    margin-bottom: .75rem;
+    padding: 1rem;
+    background: white;
+    border: 1px solid #d5cdfa;
+    border-left: 3px solid #b8a6ff;
+    border-radius: var(--radio);
+}
+.lista-tareas .table td { border: 0; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+.lista-tareas .table td:first-child { grid-area: id; color: var(--color-texto-suave); font-size: .8rem; }
+.lista-tareas td:first-child::before { content: "ID #"; }
+.lista-tareas td:nth-child(2) { grid-area: titulo; }
+.lista-tareas td:nth-child(3) { grid-area: fecha; text-align: right; font-size: .85rem; color: var(--color-texto-suave); }
+.lista-tareas td:nth-child(3)::before { content: "Fecha límite · "; }
+.lista-tareas td:nth-child(4) { grid-area: prioridad; padding: .25rem .55rem; border-radius: 8px; background: #f0edff; font-size: .8rem; }
+.lista-tareas td:nth-child(4)::before { content: "Prioridad "; }
+.lista-tareas .table td:last-child { display: contents; }
+.lista-tareas .acciones-tarea { grid-area: acciones; }
+.lista-tareas .acciones-planificar { grid-area: plan; justify-content: flex-end; border: 0; margin: 0; }
+.lista-tareas #completadas tr { border-color: #bce2cc; }
+.lista-tareas #completadas strong { text-decoration: line-through; }
+@media (max-width: 991px) {
+    .secciones-nav { align-items: stretch; }
+    .secciones-nav li:has(.inicio-utilidades) { margin-left: 0; }
+}
+@media (max-width: 767px) {
+    .lista-tareas .table tbody tr {
+        grid-template-columns: 1fr auto;
+        grid-template-areas: "titulo titulo" "id prioridad" "fecha fecha" "acciones acciones" "plan plan";
+    }
+    .lista-tareas td:nth-child(3) { text-align: left; }
+    .lista-tareas .acciones-planificar { justify-content: flex-start; }
+    .lista-tareas .buscador-tareas { grid-template-columns: 1fr auto; }
+    .lista-tareas .buscador-tareas input { grid-column: 1 / -1; }
+    .lista-tareas .tareas-cabecera__acciones { width: 100%; }
+}
+.dialogo-app {
+    width: min(584px, calc(100% - 2rem)); max-height: 90vh; overflow-y: auto;
+    margin: auto; padding: clamp(1.25rem, 3vw, 2rem); color: var(--color-texto);
+    background: white; border: 1px solid var(--color-borde); border-radius: 20px;
+    box-shadow: var(--sombra-lg);
+}
+.dialogo-app::backdrop { background: rgb(25 38 62 / 42%); }
+.dialogo-app header, .dialogo-acciones { display: flex; align-items: center; gap: .75rem; }
+.dialogo-app header { justify-content: space-between; margin-bottom: 1rem; }
+.dialogo-app h2 { margin: 0; font-size: 1.5rem; }
+.cerrar-dialogo { border: 0; background: transparent; color: var(--color-texto-suave); font-size: 1.6rem; }
+.dialogo-acciones { justify-content: flex-end; }
+.dialogo-contenido .col-6 { max-width: 100%; padding: 0; }
+.dialogo-error { margin: .75rem 0 0; }
+@font-face {
+    font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
+}
+:root { --fuente: Inter, system-ui, sans-serif; --gradiente-primario: linear-gradient(90deg, #5345e6, #793bed); }
+.auth-page .auth-card { border-radius: 24px; }
+.acerca-page { flex-direction: column; justify-content: flex-start; padding: 0; }
+.acerca-page .navegacion { width: 100%; }
+.acerca-page main { margin: auto; width: min(780px, calc(100% - 2rem)); }
+.navegacion .nav-link[aria-current="page"] { background: #ece8ff; color: #4832b1; font-weight: 600; }
+.btn-primary, .btn-auth, .btn-nueva-tarea, .sug-boton-principal {
+    background: var(--gradiente-primario); color: white; border-radius: 10px;
+    box-shadow: 0 6px 15px #5543d93b;
+}
+.btn-que-hago { background: white; border: 1px solid var(--color-borde); color: var(--color-texto); box-shadow: none; }
+.btn-que-hago:hover { background: #f5f3ff; color: #42338f; }
+.form-control { border-color: #c4cee3; border-radius: 9px; }
+.alert { border-radius: 10px; }
+.alert-success { color: #246740; background: #e9f7ef; border-color: #a4d5b8; }
+.alert-danger { color: #952c40; background: #fcebf0; border-color: #eab9c5; }
+:where(a, button, input, select, summary, textarea):focus-visible {
+    outline: 3px solid #5345e6 !important; outline-offset: 2px;
+}
+@media (min-width: 992px) { .navegacion { min-height: 80px; } }
+@media (max-width: 991px) {
+    .navegacion:has(.secciones-nav) { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+    .navegacion:has(.secciones-nav) .navbar-toggler { display: none; }
+    .navegacion:has(.secciones-nav) .navbar-collapse { display: contents; }
+    .navegacion .secciones-nav {
+        grid-column: 1 / -1; grid-row: 2; flex-flow: row nowrap; overflow-x: auto;
+        padding: .25rem; background: #f6f5fd; max-width: 100%;
+    }
+    .navegacion:has(.secciones-nav) .ml-auto { grid-column: 2; grid-row: 1; }
+    .navegacion .dropdown-menu { position: absolute; }
+    .secciones-nav .nav-link { white-space: nowrap; }
+}
+.espacio-paneles > .container-fluid { grid-template-columns: minmax(0, 1fr); }
+.cabecera-acciones { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.cabecera-acciones p { margin: 0; }
+.gestion-equipo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-block: 1.5rem; }
+.gestion-equipo section { padding: 1rem; border: 1px solid var(--color-borde); border-radius: var(--radio); }
+.gestion-equipo h3 { font-size: 1.125rem; }
+.gestion-equipo .form-inline { gap: .5rem; }
+.gestion-equipo input { flex: 1 1 12rem; min-width: 0; }
+.estado-cuenta { display: inline-block; padding: .25rem .6rem; border-radius: 8px; color: #246740; background: #e9f7ef; }
+.estado-cuenta.bloqueado { color: #952c40; background: #fcebf0; }
+@media (min-width: 768px) {
+    .funciones-about { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 767px) {
+    .cabecera-acciones { flex-direction: column; align-items: stretch; }
+    .cabecera-acciones .btn, .lista-tareas .tareas-cabecera__acciones > a { flex: 1; text-align: center; }
+    .cabecera-acciones .btn { width: 100%; }
+    .gestion-equipo { grid-template-columns: 1fr; }
+    :is(.dia-page,.cuentas-page) .table, :is(.dia-page,.cuentas-page) tbody,
+    :is(.dia-page,.cuentas-page) tr, :is(.dia-page,.cuentas-page) td { display: block; }
+    :is(.dia-page,.cuentas-page) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    :is(.dia-page,.cuentas-page) tbody tr { padding: 1rem; background: white; border: 1px solid var(--color-borde); border-radius: var(--radio); margin-bottom: .75rem; }
+    :is(.dia-page,.cuentas-page) .table td { border: 0; padding: .3rem; overflow-wrap: anywhere; }
+    .cuentas-page td:first-child::before { content: "ID #"; }
+}
+.gestion-equipo section { min-width: 0; }
+@media (max-width: 767px) {
+    .gestion-equipo .tabla-desplazable table, .gestion-equipo tbody,
+    .gestion-equipo tbody tr, .gestion-equipo td { display: block; }
+    .gestion-equipo thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .gestion-equipo .table td { border: 0; padding: .3rem; overflow-wrap: anywhere; }
+    .gestion-equipo .table td:nth-child(2)::before { content: "Fecha límite · "; }
+    .gestion-equipo .table td:nth-child(3)::before { content: "Prioridad · "; }
+    .gestion-equipo .table td:nth-child(4)::before { content: "Responsable · "; }
 }

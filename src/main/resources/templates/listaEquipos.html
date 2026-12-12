@@ -10,15 +10,15 @@
 
     <div class="row mt-3">
         <div class="col">
-            <small class="etiqueta-seccion">ADMINISTRACIÓN</small>
+            <header class="cabecera-acciones"><div><small class="etiqueta-seccion">ADMINISTRACIÓN</small>
             <h1>Equipos</h1>
-            <p>Consulta los equipos y gestiona tu participación.</p>
+            <p>Consulta los equipos y gestiona tu participación.</p></div>
 
             <p>
-                <a class="btn btn-primary" th:href="@{/equipos/nuevo}">
+                <a class="btn btn-primary" data-formulario="Crear equipo" th:href="@{/equipos/nuevo}">
                     Crear equipo
                 </a>
-            </p>
+            </p></header>
 
             <!-- Mensaje de error -->
             <div class="alert alert-danger"
@@ -165,13 +165,13 @@
             
                                 <th:block th:if="${usuario.administrador}">
                                     <!-- Renombrar equipo -->
-                                    <a class="btn btn-outline-primary btn-sm" th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
+                                    <a class="btn btn-outline-primary btn-sm" data-formulario="Renombrar equipo" th:href="@{/equipos/{id}/editar(id=${equipo.id})}">
                                         Renombrar
                                     </a>
             
                                     <!-- Eliminar equipo -->
                                     <form method="post" class="d-inline" th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
-                                        onsubmit="return confirm('¿Seguro que deseas eliminar este equipo?');">
+                                        data-confirmar="Eliminar equipo" th:data-descripcion="|Se eliminará el equipo «${equipo.nombre}». Esta acción no se puede deshacer.|">
             
                                         <button type="submit" class="btn btn-outline-danger btn-sm">
                                             Eliminar
@@ -220,6 +220,7 @@
     </div>
 </div>
 
+<div th:replace="fragments :: dialogos"></div>
 <div th:replace="fragments :: javascript"></div>
 
 <script>

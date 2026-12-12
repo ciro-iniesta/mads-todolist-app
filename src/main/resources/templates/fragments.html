@@ -27,31 +27,32 @@
         <span class="navbar-toggler-icon"></span>
     </button>
 
-    <div class="collapse navbar-collapse" id="navbarNav">
+    <div class="collapse navbar-collapse" id="navbarNav" th:with="uri=${#httpServletRequest.servletPath}">
         <!-- Enlaces a la izquierda (Solo si está logueado) -->
-        <ul class="navbar-nav mr-auto" th:if="${usuario != null}">
+        <ul class="navbar-nav secciones-nav" th:if="${usuario != null}">
             <li class="nav-item">
-                <a class="nav-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
+                <a class="nav-link" th:attr="aria-current=${(uri.contains('/tareas') and !uri.startsWith('/equipos') or uri.endsWith('/que-hago-ahora')) ? 'page' : null}" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" th:href="@{/usuarios/{id}/mi-dia(id=${usuario.id})}">MiDia</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}">Estadísticas</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" th:href="@{/equipos}">
+                <a class="nav-link" th:attr="aria-current=${(uri.startsWith('/equipos')) ? 'page' : null}" th:href="@{/equipos}">
                     Equipos
                 </a>
             </li>
+            <li class="nav-item" th:if="${usuario.administrador}"><a class="nav-link" th:attr="aria-current=${(uri.startsWith('/registrados')) ? 'page' : null}" th:href="@{/registrados}">Usuarios</a></li>
             <li class="nav-item">
-                <a class="nav-link" th:href="@{/buzon}">
+                <a class="nav-link inicio-utilidades" th:attr="aria-current=${(uri.endsWith('/mi-dia')) ? 'page' : null}" th:href="@{/usuarios/{id}/mi-dia(id=${usuario.id})}">MiDia</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:attr="aria-current=${(uri.endsWith('/estadisticas')) ? 'page' : null}" th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}">Estadísticas</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:attr="aria-current=${(uri.endsWith('/buzon')) ? 'page' : null}" th:href="@{/buzon}">
                     Buzón
                     <span class="badge badge-pill badge-primary ml-1"
                         th:text="${contadorInvitaciones != null ? contadorInvitaciones : 0}">0</span>
                 </a>
             </li>
-            <li class="nav-item" th:if="${usuario.administrador}"><a class="nav-link" th:href="@{/registrados}">Usuarios</a></li>
+
         </ul>
 
         <!-- Enlaces a la derecha (Si está logueado) -->
@@ -61,8 +62,7 @@
                     Usuario
                 </a>
                 <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
-                    <a class="dropdown-item" href="#">Cuenta</a>
-                    <div class="dropdown-divider"></div>
+                    <button type="button" class="dropdown-item" onclick="document.getElementById('navbarDropdown').click(); document.getElementById('navbarDropdown').focus()">Cerrar menú</button>
                     <a class="dropdown-item" href="/logout" th:text="'Cerrar sesión ' + ${usuario.nombre}">Cerrar sesión</a>
                 </div>
             </li>
@@ -79,6 +79,16 @@
         </ul>
     </div>
 </nav>
+
+<div th:fragment="dialogos">
+    <dialog class="dialogo-app" aria-labelledby="dialogo-titulo">
+        <header><h2 id="dialogo-titulo"></h2>
+            <button type="button" class="cerrar-dialogo" aria-label="Cerrar">×</button></header>
+        <div class="dialogo-contenido"></div>
+        <p class="dialogo-error text-danger" role="alert" hidden></p>
+    </dialog>
+    <script defer th:src="@{/js/dialogos.js}"></script>
+</div>
 
 <div th:fragment="javascript">
     <script th:src="@{/js/jquery.min.js}"></script>

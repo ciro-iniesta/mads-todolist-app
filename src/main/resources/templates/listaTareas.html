@@ -25,12 +25,22 @@
 
     <nav th:replace="fragments :: selectorVista ('lista')"></nav>
 
+    <div class="aviso-lista" th:if="${!#strings.isEmpty(mensaje)}">
+        <div class="col">
+            <div class="alert alert-dismissible fade show" th:classappend="${errorProgramacion == true} ? 'alert-danger' : 'alert-success'" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
+                <span th:text="${mensaje}"></span>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        </div>
+    </div>
     <!-- Buscador de tareas -->
     <div class="row mt-3">
         <div class="col">
             <form method="get"
                   th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}"
-                  class="form-inline mb-3">
+                  class="form-inline buscador-tareas mb-3">
 
                 <label for="busquedaTareas" class="mr-2">
                     Buscar por título
@@ -60,10 +70,11 @@
         </div>
     </div>
 
-    <div class="row mt-3">
+    <div class="row mt-3 secciones-tareas">
         <div class="col">
             <section id="pendientes" th:with="hoy=${hoy}">
-                <h3>Pendientes</h3>
+                <h3 class="titulo-grupo">Pendientes <small th:text="${#lists.size(pendientes)}"></small></h3>
+                <p class="estado-lista" th:if="${#lists.isEmpty(pendientes) and #strings.isEmpty(q)}">No tienes tareas pendientes.</p>
                 <div class="tabla-desplazable"><table class="table table-striped">
                     <thead>
                     <tr>
@@ -128,11 +139,11 @@
                             <div class="acciones-tarea">
                                 <a class="btn btn-outline-primary btn-sm"
                                    th:if="${tarea.equipoId == null}"
-                                   th:href="@{/tareas/{id}/editar(id=${tarea.id})}">Editar</a>
+                                   data-formulario="Editar tarea" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">Editar</a>
                                 <button class="btn btn-outline-danger btn-sm"
                                         th:if="${tarea.equipoId == null}"
                                         type="button"
-                                        th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">Eliminar</button>
+                                        data-confirmar="Eliminar tarea" th:data-descripcion="|Se eliminará «${tarea.titulo}». Esta acción no se puede deshacer.|" th:data-eliminar="@{/tareas/{id}(id=${tarea.id})}">Eliminar</button>
                                 <form method="post" th:action="@{/tareas/{id}/completar(id=${tarea.id})}"
                                       class="d-inline">
                                     <button class="btn btn-success btn-sm" type="submit">Completar</button>
@@ -229,11 +240,11 @@
                             <div class="acciones-tarea">
                                 <a class="btn btn-outline-primary btn-sm"
                                    th:if="${tarea.equipoId == null}"
-                                   th:href="@{/tareas/{id}/editar(id=${tarea.id})}">Editar</a>
+                                   data-formulario="Editar tarea" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">Editar</a>
                                 <button class="btn btn-outline-danger btn-sm"
                                         th:if="${tarea.equipoId == null}"
                                         type="button"
-                                        th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">Eliminar</button>
+                                        data-confirmar="Eliminar tarea" th:data-descripcion="|Se eliminará «${tarea.titulo}». Esta acción no se puede deshacer.|" th:data-eliminar="@{/tareas/{id}(id=${tarea.id})}">Eliminar</button>
                                 <form method="post" th:action="@{/tareas/{id}/reabrir(id=${tarea.id})}"
                                       class="d-inline">
                                     <button class="btn btn-outline-primary btn-sm" type="submit">Reabrir</button>
@@ -255,31 +266,11 @@
             <p><a class="btn btn-link" href="/logout">Salir</a></p>
         </div>
     </div>
-    <div class="row mt-2">
-        <div class="col">
-            <div class="alert alert-dismissible fade show" th:classappend="${errorProgramacion == true} ? 'alert-danger' : 'alert-success'" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-                <span th:text="${mensaje}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-        </div>
-    </div>
+
 </div>
 
+<div th:replace="fragments :: dialogos"></div>
 <div th:replace="fragments::javascript"/>
-
-<!-- Lanzamos una petición DELETE por JavaScript para borrar una tarea -->
-
-<script type="text/javascript">
-    function del(urlBorrar) {
-        if (confirm('¿Estás seguro/a de que quieres borrar la tarea?')) {
-            fetch(urlBorrar, {
-                method: 'DELETE'
-            }).then((res) => location.reload());
-        }
-    }
-</script>
 
 </body>
 </html>

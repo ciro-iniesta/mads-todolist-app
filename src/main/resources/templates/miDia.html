@@ -1,16 +1,19 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="fragments :: head (titulo='MiDia')"></head>
-<body class="espacio">
+<body class="espacio dia-page">
 <div th:replace="fragments :: navbar"></div>
 <main class="container-fluid">
-    <h2>MiDia</h2>
+    <header class="tareas-cabecera"><div><small class="etiqueta-seccion">PLAN DE HOY</small>
+        <h1>MiDia</h1>
+        <p th:text="|Total previsto: ${horasPrevistas} h ${minutosPrevistos} min|"></p></div>
         <!-- 024 · ¿Qué hago ahora? -->
     <a class="btn-que-hago mb-3" th:href="@{/usuarios/{id}/que-hago-ahora(id=${usuario.id})}">✨ ¿Qué hago ahora?</a>
-    <p th:text="|Total previsto: ${horasPrevistas} h ${minutosPrevistos} min|"></p>
+    </header>
     <p class="alert" th:classappend="${errorProgramacion == true} ? 'alert-danger' : 'alert-success'"
        th:attr="role=${errorProgramacion == true ? 'alert' : 'status'}" th:if="${!#strings.isEmpty(mensaje)}"
        th:text="${mensaje}"></p>
+    <h2 class="titulo-grupo">Tareas de hoy <small th:text="${#lists.size(tareasMiDia)}"></small></h2>
     <p class="alert alert-info" th:if="${#lists.isEmpty(tareasMiDia)}">
         No tienes tareas seleccionadas para hoy. Vuelve a mis tareas y pulsa «Añadir a MiDia» para elegir una.
     </p>

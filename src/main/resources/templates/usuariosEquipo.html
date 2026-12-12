@@ -8,13 +8,15 @@
 <div th:replace="fragments :: navbar"></div>
 
 <div class="container-fluid">
+    <a class="volver-panel" th:href="@{/equipos}">← Volver a equipos</a>
 
     <div class="row mt-3">
         <div class="col">
-            <h2>
+            <small class="etiqueta-seccion" th:text="|EQUIPO #${equipo.id}|"></small>
+            <h1>
                 Participantes de
                 <span th:text="${equipo.nombre}">Equipo</span>
-            </h2>
+            </h1>
             <p th:if="${equipo.descripcion != null and !#strings.isEmpty(equipo.descripcion)}"
                th:text="${equipo.descripcion}"></p>
             <p class="text-muted">
@@ -31,7 +33,7 @@
         </div>
     </div>
 
-    <div class="row mt-3">
+    <div class="row mt-3" th:if="${error != null or mensaje != null}">
         <div class="col">
             <div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
             <div class="alert alert-success" th:if="${mensaje != null}" th:text="${mensaje}"></div>
@@ -41,6 +43,7 @@
     <div class="row mt-3">
         <div class="col">
 
+            <h2 class="titulo-grupo">Participantes <small th:text="${#lists.size(miembros)}"></small></h2>
             <p th:if="${#lists.isEmpty(miembros)}">
                 Todavía no hay integrantes en este equipo.
             </p>
@@ -66,13 +69,13 @@
 
             </table></div>
 
-            <div th:if="${esMiembro}" class="mt-4 mb-4">
+            <div th:if="${esMiembro}" class="gestion-equipo"><section>
                 <h3>Invitar usuario</h3>
                 <form class="form-inline mb-4" method="post" th:action="@{/equipos/{id}/invitar(id=${equipo.id})}">
                     <input type="email" class="form-control mr-2" name="email" placeholder="Email del usuario a invitar" required />
                     <button type="submit" class="btn btn-outline-primary">Invitar</button>
                 </form>
-                <h3>Tareas del equipo</h3>
+                </section><section><h3>Tareas del equipo</h3>
 
                 <form class="form-inline mb-3" method="post"
                       th:action="@{/equipos/{id}/tareas(id=${equipo.id})}">
@@ -152,7 +155,7 @@
                     </tr>
                     </tbody>
                 </table></div>
-            </div>
+            </section></div>
 
             <a class="btn btn-secondary" th:href="@{/equipos}">
                 Volver
