@@ -473,4 +473,12 @@ public class EquipoService {
 
         invitacionEquipoRepository.delete(invitacion);
     }
+
+    @Transactional
+    public EquipoData modificarDescripcionEquipo(Long equipoId, String descripcion) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new EquipoServiceException("El equipo con id " + equipoId + " no existe"));
+        equipo.setDescripcion(descripcion);
+        return mapToEquipoData(equipo);
+    }
 }
