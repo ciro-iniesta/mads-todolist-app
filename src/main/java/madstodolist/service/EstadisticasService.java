@@ -52,17 +52,20 @@ public class EstadisticasService {
         LocalDate hoy = LocalDate.now(clock);
         EstadoTarea hecha = EstadoTarea.HECHA;
 
-        long pendientes = tareaRepository.countByUsuarioIdAndEquipoIsNullAndEstadoNot(usuarioId, hecha);
-        long completadas = tareaRepository.countByUsuarioIdAndEquipoIsNullAndEstado(usuarioId, hecha);
+        long pendientes = tareaRepository.countByUsuarioIdAndEquipoIsNullAndFechaBorradoIsNullAndEstadoNot(usuarioId,
+                hecha);
+        long completadas = tareaRepository.countByUsuarioIdAndEquipoIsNullAndFechaBorradoIsNullAndEstado(usuarioId,
+                hecha);
         long vencidas = tareaRepository
-                .countByUsuarioIdAndEquipoIsNullAndEstadoNotAndFechaLimiteBefore(usuarioId, hecha, hoy);
+                .countByUsuarioIdAndEquipoIsNullAndFechaBorradoIsNullAndEstadoNotAndFechaLimiteBefore(usuarioId, hecha,
+                        hoy);
         long minutos = tareaRepository.minutosPendientes(usuarioId, hecha);
 
         // Últimos 7 días (de hace 6 días a hoy). La consulta solo devuelve
         // los días con alguna tarea completada; el resto se rellena con 0.
         LocalDate desde = hoy.minusDays(DIAS_GRAFICO - 1);
         Map<LocalDate, Long> porDia = comoMapa(tareaRepository.completadasPorDia(usuarioId, hecha, desde, hoy));
-        
+
         List<LocalDate> dias = new ArrayList<>();
         List<Long> completadasPorDia = new ArrayList<>();
         for (int i = 0; i < DIAS_GRAFICO; i++) {
@@ -71,7 +74,8 @@ public class EstadisticasService {
             completadasPorDia.add(porDia.getOrDefault(dia, 0L));
         }
 
-        // Pendientes por prioridad: EnumMap mantiene el orden del enum (Alta, Media, Baja)
+        // Pendientes por prioridad: EnumMap mantiene el orden del enum (Alta, Media,
+        // Baja)
         Map<Prioridad, Long> porPrioridad = new EnumMap<>(Prioridad.class);
         for (Prioridad prioridad : Prioridad.values()) {
             porPrioridad.put(prioridad, 0L);
@@ -95,10 +99,11 @@ public class EstadisticasService {
         }
 
         EstadoTarea hecha = EstadoTarea.HECHA;
-        long total = tareaRepository.countByEquipoId(equipoId);
-        long completadas = tareaRepository.countByEquipoIdAndEstado(equipoId, hecha);
+        long total = tareaRepository.countByEquipoIdAndFechaBorradoIsNull(equipoId);
+        long completadas = tareaRepository.countByEquipoIdAndFechaBorradoIsNullAndEstado(equipoId, hecha);
 
-        // La consulta solo devuelve a quien ha completado alguna; el resto de miembros sale con 0
+        // La consulta solo devuelve a quien ha completado alguna; el resto de miembros
+        // sale con 0
         Map<Long, Long> porMiembro = comoMapa(tareaRepository.completadasPorMiembro(equipoId, hecha));
         List<EstadisticasEquipo.Miembro> miembros = equipo.getUsuarios().stream()
                 .map(miembro -> new EstadisticasEquipo.Miembro(
@@ -116,7 +121,8 @@ public class EstadisticasService {
         return nombre != null && !nombre.trim().isEmpty() ? nombre : usuario.getEmail();
     }
 
-        // Las consultas con GROUP BY devuelven filas [clave, número]. Las pasamos a un mapa clave -> número.
+    // Las consultas con GROUP BY devuelven filas [clave, número]. Las pasamos a un
+    // mapa clave -> número.
     @SuppressWarnings("unchecked")
     private static <K> Map<K, Long> comoMapa(List<Object[]> filas) {
         Map<K, Long> mapa = new HashMap<>();

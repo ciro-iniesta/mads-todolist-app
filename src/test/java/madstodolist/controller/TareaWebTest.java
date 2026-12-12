@@ -479,7 +479,6 @@ public class TareaWebTest {
                                                 not(containsString("Renovar DNI")))));
         }
 
-
         //
         // HU011 · Fecha límite y prioridad
         //
@@ -615,7 +614,8 @@ public class TareaWebTest {
                                 "<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"" + accion + "\")[^>]*>\\s*"
                                                 + "<button\\b[^>]*>\\s*Añadir a MiDia\\s*</button>");
                 assertThat(filaDeTarea(html, seleccionada.getId()))
-                                .contains("action=\"/tareas/" + seleccionada.getId() + "/mi-dia/quitar\"", ">Quitar</button>");
+                                .contains("action=\"/tareas/" + seleccionada.getId() + "/mi-dia/quitar\"",
+                                                ">Quitar</button>");
                 assertThat(filaDeTarea(html, pendienteId)).doesNotContain("/mi-dia/quitar");
                 assertThat(filaDeTarea(html, completada.getId())).doesNotContain("/mi-dia/quitar");
                 for (TareaData tarea : new TareaData[] { seleccionada, completada }) {
@@ -709,7 +709,8 @@ public class TareaWebTest {
                 Long usuarioId = ids.get("usuarioId");
                 Long tareaId = ids.get("tareaId");
 
-                Tarea tarea = tareaRepository.findById(tareaId).orElseThrow(() -> new RuntimeException("Tarea no encontrada"));
+                Tarea tarea = tareaRepository.findById(tareaId)
+                                .orElseThrow(() -> new RuntimeException("Tarea no encontrada"));
                 tarea.setFechaMiDia(LocalDate.now(clock).minusDays(1));
                 tareaRepository.save(tarea);
 
@@ -717,15 +718,15 @@ public class TareaWebTest {
 
                 // WHEN
                 String html = this.mockMvc.perform(get("/usuarios/{id}/tareas", usuarioId))
-                        .andExpect(status().isOk())
-                        .andReturn().getResponse().getContentAsString();
+                                .andExpect(status().isOk())
+                                .andReturn().getResponse().getContentAsString();
 
                 // THEN
                 String accion = "/tareas/" + tareaId + "/mi-dia/a(?:ñ|%C3%B1)adir";
                 assertThat(filaDeTarea(html, tareaId)).containsPattern(
-                        "<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"" + accion
-                                + "\")[^>]*>\\s*"
-                                + "<button\\b[^>]*>\\s*Añadir a MiDia\\s*</button>");
+                                "<form\\b(?=[^>]*method=\"post\")(?=[^>]*action=\"" + accion
+                                                + "\")[^>]*>\\s*"
+                                                + "<button\\b[^>]*>\\s*Añadir a MiDia\\s*</button>");
         }
 
         @Test
@@ -740,8 +741,9 @@ public class TareaWebTest {
                 assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
                 this.mockMvc.perform(get("/usuarios/{id}/mi-dia", usuarioId))
                                 .andExpect(status().isOk())
-                                .andExpect(content().string(allOf(containsString("No tienes tareas seleccionadas para hoy."),
-                                                containsString("pulsa «Añadir a MiDia»"))));
+                                .andExpect(content().string(
+                                                allOf(containsString("No tienes tareas seleccionadas para hoy."),
+                                                                containsString("pulsa «Añadir a MiDia»"))));
         }
 
         @Test
@@ -838,7 +840,7 @@ public class TareaWebTest {
 
                 // WHEN, THEN
                 this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
-                        .andExpect(status().isUnauthorized());
+                                .andExpect(status().isUnauthorized());
 
                 assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
                 assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
@@ -853,7 +855,7 @@ public class TareaWebTest {
 
                 // WHEN, THEN
                 this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
-                        .andExpect(status().isUnauthorized());
+                                .andExpect(status().isUnauthorized());
 
                 assertThat(tareaService.findById(tareaId).getFechaMiDia()).isNull();
         }
@@ -864,13 +866,13 @@ public class TareaWebTest {
                 Map<String, Long> ids = addUsuarioTareasBD();
                 Long usuarioId = ids.get("usuarioId");
                 Long tareaId = ids.get("tareaId");
-                tareaService.borraTarea(tareaId);
+                tareaRepository.deleteById(tareaId);
 
                 when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
                 // WHEN, THEN
                 this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
-                        .andExpect(status().isNotFound());
+                                .andExpect(status().isNotFound());
 
                 assertThat(tareaService.findById(tareaId)).isNull();
                 assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
@@ -888,10 +890,10 @@ public class TareaWebTest {
 
                 // WHEN, THEN
                 this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
-                        .andExpect(status().is3xxRedirection())
-                        .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
-                        .andExpect(flash().attribute("mensaje",
-                                "No se puede añadir a MiDia una tarea completada"));
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
+                                .andExpect(flash().attribute("mensaje",
+                                                "No se puede añadir a MiDia una tarea completada"));
 
                 TareaData tarea = tareaService.findById(tareaId);
                 assertThat(tarea.isCompletada()).isTrue();
@@ -912,16 +914,16 @@ public class TareaWebTest {
 
                 // WHEN, THEN
                 this.mockMvc.perform(post("/tareas/{id}/mi-dia/añadir", tareaId))
-                        .andExpect(status().is3xxRedirection())
-                        .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
-                        .andExpect(flash().attribute("mensaje",
-                                "La tarea ya está añadida a MiDia"));
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
+                                .andExpect(flash().attribute("mensaje",
+                                                "La tarea ya está añadida a MiDia"));
 
                 assertThat(tareaService.findById(tareaId).getFechaMiDia())
-                        .isEqualTo(fechaInicial);
+                                .isEqualTo(fechaInicial);
                 assertThat(tareaService.tareasMiDia(usuarioId))
-                        .extracting(TareaData::getId)
-                        .containsExactly(tareaId);
+                                .extracting(TareaData::getId)
+                                .containsExactly(tareaId);
         }
 
         @Test
@@ -930,19 +932,19 @@ public class TareaWebTest {
                 when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
                 String url = "/usuarios/" + usuario + "/tareas/nueva";
                 mockMvc.perform(get(url)).andExpect(content().string(containsString("Tiempo estimado (min)")));
-                for (String valor : new String[] {"0", "-1", "1441", "1.5", "abc"}) {
+                for (String valor : new String[] { "0", "-1", "1441", "1.5", "abc" }) {
                         mockMvc.perform(post(url).param("titulo", "Inválida").param("tiempoEstimado", valor))
-                                .andExpect(view().name("formNuevaTarea"))
-                                .andExpect(model().attributeHasFieldErrors("tareaData", "tiempoEstimado"))
-                                .andExpect(content().string(containsString("Introduce un número entero")));
+                                        .andExpect(view().name("formNuevaTarea"))
+                                        .andExpect(model().attributeHasFieldErrors("tareaData", "tiempoEstimado"))
+                                        .andExpect(content().string(containsString("Introduce un número entero")));
                 }
                 assertThat(tareaService.buscarTareasUsuario(usuario, "Inválida")).isEmpty();
-                for (String valor : new String[] {"", "1", "1440"}) {
+                for (String valor : new String[] { "", "1", "1440" }) {
                         String titulo = "Estimación " + valor;
                         mockMvc.perform(post(url).param("titulo", titulo).param("tiempoEstimado", valor))
-                                .andExpect(status().is3xxRedirection());
+                                        .andExpect(status().is3xxRedirection());
                         assertThat(tareaService.buscarTareasUsuario(usuario, titulo).get(0).getTiempoEstimado())
-                                .isEqualTo(valor.isEmpty() ? null : Integer.valueOf(valor));
+                                        .isEqualTo(valor.isEmpty() ? null : Integer.valueOf(valor));
                 }
         }
 
@@ -954,19 +956,19 @@ public class TareaWebTest {
                 String url = "/tareas/" + id + "/editar";
                 mockMvc.perform(get(url)).andExpect(model().attribute("tareaData",
                                 hasProperty("tiempoEstimado", is(30))));
-                for (String valor : new String[] {"0", "-1", "1441", "1.5", "abc"}) {
+                for (String valor : new String[] { "0", "-1", "1441", "1.5", "abc" }) {
                         mockMvc.perform(post(url).param("titulo", "Otro").param("tiempoEstimado", valor))
-                                .andExpect(view().name("formEditarTarea"))
-                                .andExpect(model().attributeHasFieldErrors("tareaData", "tiempoEstimado"))
-                                .andExpect(content().string(containsString("Introduce un número entero")));
+                                        .andExpect(view().name("formEditarTarea"))
+                                        .andExpect(model().attributeHasFieldErrors("tareaData", "tiempoEstimado"))
+                                        .andExpect(content().string(containsString("Introduce un número entero")));
                         assertThat(tareaService.findById(id).getTitulo()).isEqualTo("Estudiar");
                         assertThat(tareaService.findById(id).getTiempoEstimado()).isEqualTo(30);
                 }
                 mockMvc.perform(post(url).param("titulo", "Estudiar").param("tiempoEstimado", "45"))
-                        .andExpect(status().is3xxRedirection());
+                                .andExpect(status().is3xxRedirection());
                 assertThat(tareaService.findById(id).getTiempoEstimado()).isEqualTo(45);
                 mockMvc.perform(post(url).param("titulo", "Estudiar").param("tiempoEstimado", ""))
-                        .andExpect(status().is3xxRedirection());
+                                .andExpect(status().is3xxRedirection());
                 assertThat(tareaService.findById(id).getTiempoEstimado()).isNull();
         }
 
@@ -1059,7 +1061,6 @@ public class TareaWebTest {
                 mockMvc.perform(get(url)).andExpect(content().string(containsString("Total previsto: 0 h 0 min")));
         }
 
-
         @Test
         public void posponerAMañanaDesdeListadoYMiDiaUsaLaTareaDeLaFila() throws Exception {
                 Map<String, Long> ids = addUsuarioTareasBD();
@@ -1079,8 +1080,10 @@ public class TareaWebTest {
                                         + "\")[^>]*>[^<]*<input[^>]*name=\"origen\"[^>]*value=\"" + origen + "\"");
                         mockMvc.perform(post(accion).param("origen", origen))
                                         .andExpect(redirectedUrl(url));
-                        assertThat(tareaService.findById(tarea).getFechaMiDia()).isEqualTo(LocalDate.now(clock).plusDays(1));
-                        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId).doesNotContain(tarea);
+                        assertThat(tareaService.findById(tarea).getFechaMiDia())
+                                        .isEqualTo(LocalDate.now(clock).plusDays(1));
+                        assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
+                                        .doesNotContain(tarea);
                 }
         }
 
@@ -1164,14 +1167,17 @@ public class TareaWebTest {
                 for (String origen : Arrays.asList("tareas", "mi-dia")) {
                         String html = mockMvc.perform(get("/usuarios/" + usuario + "/" + origen))
                                         .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-                        assertThat(filaConTitulo(html, "Lavar coche")).contains("/tareas/" + pendiente + "/posponer/dia",
+                        assertThat(filaConTitulo(html, "Lavar coche")).contains(
+                                        "/tareas/" + pendiente + "/posponer/dia",
                                         "/tareas/" + pendiente + "/plazo?origen=" + origen);
                         assertThat(filaConTitulo(html, "Ya entregada")).doesNotContain("/posponer/")
                                         .contains("/tareas/" + hecha + "/plazo?origen=" + origen);
                 }
                 for (String accion : Arrays.asList("posponer/manana", "posponer/dia")) {
-                        mockMvc.perform(post("/tareas/" + hecha + "/" + accion).param("fecha", LocalDate.now(clock).plusDays(2).toString()))
-                                        .andExpect(flash().attribute("mensaje", "No se puede posponer una tarea completada"));
+                        mockMvc.perform(post("/tareas/" + hecha + "/" + accion).param("fecha",
+                                        LocalDate.now(clock).plusDays(2).toString()))
+                                        .andExpect(flash().attribute("mensaje",
+                                                        "No se puede posponer una tarea completada"));
                         assertThat(tareaService.findById(hecha).getFechaMiDia()).isEqualTo(LocalDate.now(clock));
                 }
         }
@@ -1215,14 +1221,15 @@ public class TareaWebTest {
                 when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
                 LocalDate hoy = LocalDate.now(clock);
                 String listado = "/usuarios/" + usuario + "/tareas";
-                for (int dias : new int[] {0, 1, 4}) {
+                for (int dias : new int[] { 0, 1, 4 }) {
                         LocalDate fecha = hoy.plusDays(dias);
                         String visible = fecha.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
                         String accion = dias == 1 ? "/posponer/manana" : "/posponer/dia";
                         MvcResult resultado = mockMvc.perform(post("/tareas/" + tarea + accion)
                                         .param("fecha", fecha.toString()))
                                         .andExpect(redirectedUrl(listado))
-                                        .andExpect(flash().attribute("mensaje", "«Lavar coche» se ha programado para el " + visible))
+                                        .andExpect(flash().attribute("mensaje",
+                                                        "«Lavar coche» se ha programado para el " + visible))
                                         .andReturn();
                         MockHttpSession sesion = (MockHttpSession) resultado.getRequest().getSession(false);
                         mockMvc.perform(get(listado).session(sesion))
@@ -1242,16 +1249,132 @@ public class TareaWebTest {
                 Long tarea = ids.get("tareaId");
                 when(managerUserSession.usuarioLogeado()).thenReturn(usuario);
                 tareaService.añadirAMiDia(usuario, tarea);
-                for (String origen : new String[] {"mi-dia", "tareas"}) {
+                for (String origen : new String[] { "mi-dia", "tareas" }) {
                         String url = "/usuarios/" + usuario + "/" + origen;
                         MvcResult resultado = mockMvc.perform(post("/tareas/" + tarea + "/posponer/dia")
-                                        .param("origen", origen).param("fecha", LocalDate.now(clock).minusDays(1).toString()))
+                                        .param("origen", origen)
+                                        .param("fecha", LocalDate.now(clock).minusDays(1).toString()))
                                         .andExpect(redirectedUrl(url)).andReturn();
                         MockHttpSession sesion = (MockHttpSession) resultado.getRequest().getSession(false);
                         String html = mockMvc.perform(get(url).session(sesion)).andExpect(status().isOk())
                                         .andReturn().getResponse().getContentAsString();
-                        assertThat(html).containsPattern("(?s)<(?:p|div) [^>]*class=\"[^\"]*alert-danger[^\"]*\"[^>]*>\\s*(?:<span>)?No se puede posponer a una fecha pasada");
+                        assertThat(html).containsPattern(
+                                        "(?s)<(?:p|div) [^>]*class=\"[^\"]*alert-danger[^\"]*\"[^>]*>\\s*(?:<span>)?No se puede posponer a una fecha pasada");
                         assertThat(tareaService.findById(tarea).getFechaMiDia()).isEqualTo(LocalDate.now(clock));
                 }
+        }
+
+        //
+        // HU026 · Papelera de tareas personales
+        //
+
+        @Test
+        public void listaTareasMuestraAccesoYZonaDropDePapelera() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                String html = mockMvc.perform(get("/usuarios/{id}/tareas", usuarioId))
+                                .andExpect(status().isOk())
+                                .andReturn().getResponse().getContentAsString();
+
+                assertThat(html).contains(
+                                "id=\"zona-papelera-usuario\"",
+                                "href=\"/usuarios/" + usuarioId + "/tareas/papelera\"",
+                                "zonaPapelera.addEventListener('drop'");
+        }
+
+        @Test
+        public void papeleraUsuarioMuestraSoloTareasBorradasYPermiteRestaurarYEliminar() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long borradaId = ids.get("tareaId");
+                tareaService.borraTarea(borradaId);
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                String urlPapelera = "/usuarios/" + usuarioId + "/tareas/papelera";
+                mockMvc.perform(get(urlPapelera))
+                                .andExpect(status().isOk())
+                                .andExpect(view().name("papeleraTareas"))
+                                .andExpect(content().string(allOf(
+                                                containsString("Lavar coche"),
+                                                not(containsString("Renovar DNI")),
+                                                containsString("action=\"/tareas/" + borradaId + "/restaurar\""),
+                                                containsString("action=\"/tareas/" + borradaId
+                                                                + "/eliminar-definitivamente\""))));
+
+                // Restaurar devuelve la tarea al listado activo
+                mockMvc.perform(post("/tareas/{id}/restaurar", borradaId))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlPapelera));
+
+                assertThat(tareaService.findById(borradaId).getFechaBorrado()).isNull();
+                mockMvc.perform(get(urlPapelera))
+                                .andExpect(content().string(containsString("La papelera está vacía.")));
+
+                // Volver a borrar y eliminar definitivamente
+                tareaService.borraTarea(borradaId);
+                mockMvc.perform(post("/tareas/{id}/eliminar-definitivamente", borradaId))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlPapelera));
+
+                assertThat(tareaService.findById(borradaId)).isNull();
+        }
+
+        @Test
+        public void vaciarPapeleraUsuarioEliminaTodasLasTareasBorradas() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tarea1Id = ids.get("tareaId");
+                Long tarea2Id = tareaService.nuevaTareaUsuario(usuarioId, "Otra borrada").getId();
+                tareaService.borraTarea(tarea1Id);
+                tareaService.borraTarea(tarea2Id);
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+                String urlPapelera = "/usuarios/" + usuarioId + "/tareas/papelera";
+                mockMvc.perform(post("/usuarios/{id}/tareas/papelera/vaciar", usuarioId))
+                                .andExpect(status().is3xxRedirection())
+                                .andExpect(redirectedUrl(urlPapelera));
+
+                assertThat(tareaService.tareasEnPapeleraUsuario(usuarioId)).isEmpty();
+                assertThat(tareaService.allTareasUsuario(usuarioId))
+                                .extracting(TareaData::getTitulo)
+                                .containsExactly("Renovar DNI");
+        }
+
+        @Test
+        public void endpointsPapeleraPersonalProtegidosContraNoLogeadosYOtroUsuario() throws Exception {
+                Map<String, Long> ids = addUsuarioTareasBD();
+                Long usuarioId = ids.get("usuarioId");
+                Long tareaId = ids.get("tareaId");
+                tareaService.borraTarea(tareaId);
+
+                UsuarioData otro = new UsuarioData();
+                otro.setEmail("intruso-papelera@ua");
+                otro.setPassword("123");
+                Long ajenoId = usuarioService.registrar(otro).getId();
+
+                // Sin sesión -> 401 Unauthorized
+                when(managerUserSession.usuarioLogeado()).thenReturn(null);
+                mockMvc.perform(get("/usuarios/{id}/tareas/papelera", usuarioId)).andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/tareas/{id}/restaurar", tareaId)).andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/tareas/{id}/eliminar-definitivamente", tareaId))
+                                .andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/usuarios/{id}/tareas/papelera/vaciar", usuarioId))
+                                .andExpect(status().isUnauthorized());
+
+                // Otro usuario -> 401 Unauthorized
+                when(managerUserSession.usuarioLogeado()).thenReturn(ajenoId);
+                mockMvc.perform(get("/usuarios/{id}/tareas/papelera", usuarioId)).andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/tareas/{id}/restaurar", tareaId)).andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/tareas/{id}/eliminar-definitivamente", tareaId))
+                                .andExpect(status().isUnauthorized());
+                mockMvc.perform(post("/usuarios/{id}/tareas/papelera/vaciar", usuarioId))
+                                .andExpect(status().isUnauthorized());
+
+                // Tarea inexistente -> 404 Not Found
+                when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+                mockMvc.perform(post("/tareas/-1/restaurar")).andExpect(status().isNotFound());
+                mockMvc.perform(post("/tareas/-1/eliminar-definitivamente")).andExpect(status().isNotFound());
         }
 }

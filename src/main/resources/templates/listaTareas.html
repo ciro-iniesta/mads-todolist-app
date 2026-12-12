@@ -14,6 +14,11 @@
             <div class="tareas-cabecera__acciones">
                 <!-- 024 · ¿Qué hago ahora? -->
                 <a class="btn-que-hago" th:href="@{/usuarios/{id}/que-hago-ahora(id=${usuario.id})}">✨ ¿Qué hago ahora?</a>
+                <a id="zona-papelera-usuario" class="btn btn-outline-danger btn-sm ml-2"
+                    th:href="@{/usuarios/{id}/tareas/papelera(id=${usuario.id})}"
+                    title="Ver papelera o arrastra una tarea aquí para borrarla">
+                    🗑 Papelera
+                </a>
                 <nav th:replace="fragments :: selectorVista ('lista')"></nav>
             </div>
         </div>
@@ -267,6 +272,53 @@
             }).then((res) => location.reload());
         }
     }
+
+    (function () {
+        const zonaPapelera = document.getElementById('zona-papelera-usuario');
+        if (!zonaPapelera) return;
+
+        document.querySelectorAll('tbody tr').forEach(fila => {
+            const btnBorrar = fila.querySelector('button[onclick*="del(\'/tareas/"]');
+            if (!btnBorrar) return;
+            const match = btnBorrar.getAttribute('onclick').match(/\/tareas\/(\d+)/);
+            if (!match) return;
+
+            const tareaId = match[1];
+            fila.draggable = true;
+            fila.dataset.tareaId = tareaId;
+            fila.style.cursor = 'grab';
+
+            fila.addEventListener('dragstart', e => {
+                e.dataTransfer.setData('text/plain', tareaId);
+                fila.style.opacity = '0.5';
+            });
+            fila.addEventListener('dragend', () => {
+                fila.style.opacity = '1';
+            });
+        });
+
+        zonaPapelera.addEventListener('dragover', e => {
+            e.preventDefault();
+            zonaPapelera.classList.remove('btn-outline-danger');
+            zonaPapelera.classList.add('btn-danger', 'text-white');
+        });
+
+        zonaPapelera.addEventListener('dragleave', () => {
+            zonaPapelera.classList.remove('btn-danger', 'text-white');
+            zonaPapelera.classList.add('btn-outline-danger');
+        });
+
+        zonaPapelera.addEventListener('drop', e => {
+            e.preventDefault();
+            zonaPapelera.classList.remove('btn-danger', 'text-white');
+            zonaPapelera.classList.add('btn-outline-danger');
+            const tareaId = e.dataTransfer.getData('text/plain');
+            if (tareaId) {
+                fetch('/tareas/' + tareaId, {method: 'DELETE'})
+                    .then(() => location.reload());
+            }
+        });
+    })();
 </script>
 
 </body>
