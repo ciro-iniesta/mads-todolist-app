@@ -1,6 +1,5 @@
 package madstodolist.repository;
 
-
 import madstodolist.model.Equipo;
 import madstodolist.model.EstadoTarea;
 import madstodolist.model.Tarea;
@@ -17,10 +16,10 @@ import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import java.time.LocalDate;
 
-
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import java.time.LocalDateTime;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -233,7 +232,6 @@ public class TareaTest {
         assertThat(usuarioBD.getTareas()).contains(tareaBD);
     }
 
-
     @Test
     @Transactional
     public void cambioEnLaEntidadEnTransactionalModificaLaBD() {
@@ -424,7 +422,8 @@ public class TareaTest {
         // WHEN
         tarea.setEstado(null);
 
-        // THEN igual que la prioridad: un valor nulo se convierte en el valor por defecto
+        // THEN igual que la prioridad: un valor nulo se convierte en el valor por
+        // defecto
         assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.PENDIENTE);
     }
 
@@ -447,7 +446,7 @@ public class TareaTest {
         assertThat(tareaBD.getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
         assertThat(tareaBD.isCompletada()).isFalse();
     }
-        //
+    //
     // 033 · Fecha y autor del completado (para las estadísticas)
     //
 
@@ -543,4 +542,33 @@ public class TareaTest {
         assertThat(tareaBD.getAsignado().getId()).isEqualTo(companero.getId());
     }
 
+    @Test
+    public void unaTareaNuevaNoTieneFechaDeBorrado() {
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        assertThat(tarea.getFechaBorrado()).isNull();
+    }
+
+    @Test
+    @Transactional
+    public void guardarYRecuperarFechaDeBorrado() {
+        // GIVEN
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Entregar práctica 5");
+        LocalDateTime fechaBorrado = LocalDateTime.of(2026, 12, 12, 10, 30);
+        tarea.setFechaBorrado(fechaBorrado);
+
+        // WHEN
+        tareaRepository.save(tarea);
+        entityManager.flush();
+        entityManager.clear();
+
+        // THEN
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getFechaBorrado()).isEqualTo(fechaBorrado);
+    }
 }

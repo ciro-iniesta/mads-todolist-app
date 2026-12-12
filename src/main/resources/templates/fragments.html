@@ -90,6 +90,47 @@
     <script defer th:src="@{/js/dialogos.js}"></script>
 </div>
 
+<script th:fragment="arrastrarAPapelera">
+    (() => {
+        const zonaPapelera = document.querySelector('#zona-papelera-usuario, #zona-papelera-equipo');
+        if (!zonaPapelera) return;
+        let accion;
+        function resaltar(activo) {
+            zonaPapelera.classList.toggle('btn-danger', activo);
+            zonaPapelera.classList.toggle('btn-outline-danger', !activo);
+        }
+        document.querySelectorAll('tr button[data-eliminar], tr form[data-a-papelera]').forEach(control => {
+            const fila = control.closest('tr');
+            fila.draggable = true;
+            fila.style.cursor = 'grab';
+            fila.addEventListener('dragstart', evento => {
+                if (evento.target !== fila) return;
+                accion = control;
+                evento.dataTransfer.setData('text/plain', fila.cells[0].textContent);
+                evento.dataTransfer.effectAllowed = 'move';
+            });
+            fila.addEventListener('dragend', () => {
+                accion = null;
+                resaltar(false);
+            });
+        });
+        zonaPapelera.addEventListener('dragover', evento => {
+            if (!accion) return;
+            evento.preventDefault();
+            resaltar(true);
+        });
+        zonaPapelera.addEventListener('dragleave', () => resaltar(false));
+        zonaPapelera.addEventListener('drop', evento => {
+            evento.preventDefault();
+            resaltar(false);
+            if (!accion) return;
+            if (accion.tagName === 'FORM') accion.requestSubmit();
+            else accion.click();
+            accion = null;
+        });
+    })();
+</script>
+
 <div th:fragment="javascript">
     <script th:src="@{/js/jquery.min.js}"></script>
     <script th:src="@{/js/popper.min.js}"></script>

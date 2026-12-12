@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import java.time.LocalDateTime;
 
 @Service
 public class TareaService {
@@ -57,13 +58,13 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea,
-                                       LocalDate fechaLimite, Prioridad prioridad) {
+            LocalDate fechaLimite, Prioridad prioridad) {
         return nuevaTareaUsuario(idUsuario, tituloTarea, fechaLimite, prioridad, null);
     }
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea,
-                                       LocalDate fechaLimite, Prioridad prioridad, Integer tiempoEstimado) {
+            LocalDate fechaLimite, Prioridad prioridad, Integer tiempoEstimado) {
         validarTiempoEstimado(tiempoEstimado);
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
@@ -78,7 +79,6 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
-
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuario(Long idUsuario) {
         logger.debug("Devolviendo todas las tareas del usuario " + idUsuario);
@@ -90,10 +90,11 @@ public class TareaService {
         // Mis tareas = personales (sin equipo) + tareas de equipo que me han asignado
         List<Tarea> propias = new ArrayList<>(tareaRepository.findByAsignadoId(idUsuario));
         usuario.getTareas().stream()
-                .filter(tarea -> tarea.getEquipo() == null)
+                .filter(tarea -> tarea.getEquipo() == null && tarea.getFechaBorrado() == null)
                 .forEach(propias::add);
 
         List<TareaData> tareas = propias.stream()
+                .filter(tarea -> tarea.getFechaBorrado() == null)
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
         // Ordenamos la lista por id de tarea
@@ -118,7 +119,6 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
-
     @Transactional(readOnly = true)
     public List<TareaData> tareasMiDia(Long usuarioId) {
         LocalDate hoy = LocalDate.now(clock);
@@ -138,8 +138,10 @@ public class TareaService {
                 .sum();
     }
 
-    // 025 · Calendario: tareas del usuario cuya fecha límite cae en el mes indicado.
-    // El filtro lo hace la base de datos; las tareas sin fecha nunca entran (NULL BETWEEN = falso).
+    // 025 · Calendario: tareas del usuario cuya fecha límite cae en el mes
+    // indicado.
+    // El filtro lo hace la base de datos; las tareas sin fecha nunca entran (NULL
+    // BETWEEN = falso).
     @Transactional(readOnly = true)
     public List<TareaData> tareasDelMes(Long idUsuario, YearMonth mes) {
         if (!usuarioRepository.existsById(idUsuario)) {
@@ -156,7 +158,8 @@ public class TareaService {
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
-        if (tarea == null) return null;
+        if (tarea == null)
+            return null;
         TareaData tareaData = modelMapper.map(tarea, TareaData.class);
         if (tarea.getEquipo() != null) {
             tareaData.setEquipoId(tarea.getEquipo().getId());
@@ -185,7 +188,7 @@ public class TareaService {
 
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo,
-                                   LocalDate nuevaFechaLimite, Prioridad nuevaPrioridad) {
+            LocalDate nuevaFechaLimite, Prioridad nuevaPrioridad) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
             throw new TareaServiceException("El título de la tarea no puede estar vacío");
@@ -205,10 +208,9 @@ public class TareaService {
         return tareaData;
     }
 
-
     @Transactional
     public TareaData modificaTarea(Long idTarea, String titulo, LocalDate fechaLimite,
-                                   Prioridad prioridad, Integer tiempoEstimado) {
+            Prioridad prioridad, Integer tiempoEstimado) {
         validarTiempoEstimado(tiempoEstimado);
         modificaTarea(idTarea, titulo, fechaLimite, prioridad);
         Tarea tarea = tareaRepository.findById(idTarea).get();
@@ -218,12 +220,13 @@ public class TareaService {
 
     @Transactional
     public void borraTarea(Long idTarea) {
-        logger.debug("Borrando tarea " + idTarea);
+        logger.debug("Enviando tarea a la papelera " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
-        tareaRepository.delete(tarea);
+        tarea.setFechaBorrado(LocalDateTime.now(clock));
+        tareaRepository.save(tarea);
     }
 
     @Transactional
@@ -255,7 +258,8 @@ public class TareaService {
             throw new TareaServiceException("La tarea no pertenece al usuario");
         }
 
-        // 033 · Hoy según el Clock (así los tests pueden fijar la fecha) y quién la completa.
+        // 033 · Hoy según el Clock (así los tests pueden fijar la fecha) y quién la
+        // completa.
         tarea.registrarCompletado(usuario, LocalDate.now(clock));
         tareaRepository.save(tarea);
 
@@ -335,6 +339,7 @@ public class TareaService {
         }
 
         return tareaRepository.findByEquipoIdOrderByIdAsc(equipoId).stream()
+                .filter(tarea -> tarea.getFechaBorrado() == null)
                 .map(tarea -> {
                     TareaData data = modelMapper.map(tarea, TareaData.class);
                     data.setEquipoId(equipo.getId());
@@ -437,7 +442,8 @@ public class TareaService {
         }
         return tarea;
     }
-@Transactional
+
+    @Transactional
     public TareaData asignarTarea(Long equipoId, Long tareaId, Long solicitanteId, Long asignadoId) {
         Tarea tarea = tareaRepository.findById(tareaId)
                 .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
@@ -512,5 +518,154 @@ public class TareaService {
                 .filter(tarea -> tarea.getId().equals(tareaId))
                 .findFirst()
                 .orElseThrow(() -> new TareaServiceException("La tarea no está en MiDia"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasEnPapeleraUsuario(Long idUsuario) {
+        if (!usuarioRepository.existsById(idUsuario)) {
+            throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar la papelera");
+        }
+        return tareaRepository
+                .findByUsuarioIdAndEquipoIsNullAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(idUsuario)
+                .stream()
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public TareaData restaurarTarea(Long usuarioId, Long tareaId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+
+        if (tarea.getEquipo() != null) {
+            throw new TareaServiceException("Las tareas de equipo no se restauran desde la papelera personal");
+        }
+        if (!tarea.getUsuario().getId().equals(usuario.getId())) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+
+        tarea.setFechaBorrado(null);
+        tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    @Transactional
+    public void eliminarDefinitivamente(Long usuarioId, Long tareaId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+
+        if (tarea.getEquipo() != null) {
+            throw new TareaServiceException("Las tareas de equipo no se eliminan desde la papelera personal");
+        }
+        if (!tarea.getUsuario().getId().equals(usuario.getId())) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+        if (tarea.getFechaBorrado() == null) {
+            throw new TareaServiceException("La tarea no está en la papelera");
+        }
+
+        tareaRepository.delete(tarea);
+    }
+
+    @Transactional
+    public void vaciarPapeleraUsuario(Long usuarioId) {
+        if (!usuarioRepository.existsById(usuarioId)) {
+            throw new TareaServiceException("Usuario " + usuarioId + " no existe al vaciar la papelera");
+        }
+        List<Tarea> borradas = tareaRepository
+                .findByUsuarioIdAndEquipoIsNullAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(usuarioId);
+        tareaRepository.deleteAll(borradas);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasEnPapeleraEquipo(Long equipoId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException(
+                        "El equipo " + equipoId + " no existe al listar la papelera"));
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException(
+                        "Usuario " + usuarioId + " no existe al listar la papelera del equipo"));
+
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new TareaServiceException(
+                    "El usuario " + usuarioId + " no pertenece al equipo " + equipoId);
+        }
+
+        return tareaRepository
+                .findByEquipoIdAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(equipoId)
+                .stream()
+                .map(tarea -> {
+                    TareaData data = modelMapper.map(tarea, TareaData.class);
+                    data.setEquipoId(equipo.getId());
+                    return data;
+                })
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public TareaData restaurarTareaEquipo(Long equipoId, Long tareaId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException("Equipo no encontrado"));
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+        if (tarea.getEquipo() == null || !tarea.getEquipo().getId().equals(equipoId)) {
+            throw new TareaServiceException("La tarea no pertenece a este equipo");
+        }
+
+        tarea.setFechaBorrado(null);
+        tareaRepository.save(tarea);
+
+        TareaData data = modelMapper.map(tarea, TareaData.class);
+        data.setEquipoId(equipo.getId());
+        return data;
+    }
+
+    @Transactional
+    public void eliminarTareaEquipoDefinitivamente(Long equipoId, Long tareaId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException("Equipo no encontrado"));
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+
+        Tarea tarea = tareaRepository.findById(tareaId)
+                .orElseThrow(() -> new TareaServiceException("La tarea no existe"));
+        if (tarea.getEquipo() == null || !tarea.getEquipo().getId().equals(equipoId)) {
+            throw new TareaServiceException("La tarea no pertenece a este equipo");
+        }
+        if (tarea.getFechaBorrado() == null) {
+            throw new TareaServiceException("La tarea no está en la papelera");
+        }
+
+        tareaRepository.delete(tarea);
+    }
+
+    @Transactional
+    public void vaciarPapeleraEquipo(Long equipoId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new TareaServiceException("Equipo no encontrado"));
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new TareaServiceException("Usuario no encontrado"));
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+
+        List<Tarea> borradas = tareaRepository
+                .findByEquipoIdAndFechaBorradoIsNotNullOrderByFechaBorradoDescIdDesc(equipoId);
+        tareaRepository.deleteAll(borradas);
     }
 }

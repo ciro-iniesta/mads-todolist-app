@@ -75,7 +75,15 @@
                     <input type="email" class="form-control mr-2" name="email" placeholder="Email del usuario a invitar" required />
                     <button type="submit" class="btn btn-outline-primary">Invitar</button>
                 </form>
-                </section><section><h3>Tareas del equipo</h3>
+                </section><section>
+                <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                    <h3 class="mb-0">Tareas del equipo</h3>
+                    <a id="zona-papelera-equipo" class="btn btn-outline-danger btn-sm"
+                        th:href="@{/equipos/{id}/papelera(id=${equipo.id})}"
+                        title="Ver papelera del equipo o arrastra una tarea aquí para borrarla">
+                        🗑 Papelera del equipo
+                    </a>
+                </div>
 
                 <form class="form-inline mb-3" method="post"
                       th:action="@{/equipos/{id}/tareas(id=${equipo.id})}">
@@ -136,7 +144,7 @@
                                 </a>
 
                                 <form th:action="@{/equipos/{equipoId}/tareas/{tareaId}/borrar(equipoId=${equipo.id},tareaId=${tarea.id})}"
-                                      method="post" style="display:inline;">
+                                      method="post" class="d-inline" data-a-papelera>
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Borrar</button>
                                 </form>
 
@@ -167,5 +175,6 @@
 
 <div th:replace="fragments :: javascript"></div>
 
+<script th:replace="fragments :: arrastrarAPapelera"></script>
 </body>
 </html>

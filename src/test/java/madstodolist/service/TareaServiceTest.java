@@ -59,6 +59,12 @@ public class TareaServiceTest {
     @MockBean
     Clock clock;
 
+    @Autowired
+    private EstadisticasService estadisticasService;
+
+    @Autowired
+    private SugerenciaService sugerenciaService;
+
     private static final LocalDate HOY = LocalDate.of(2026, 12, 9);
 
     @BeforeEach
@@ -73,7 +79,8 @@ public class TareaServiceTest {
     }
 
     // Método para inicializar los datos de prueba en la BD
-    // Devuelve un mapa con los identificadores del usuario y de la primera tarea añadida
+    // Devuelve un mapa con los identificadores del usuario y de la primera tarea
+    // añadida
     Map<String, Long> addUsuarioTareasBD() {
         UsuarioData usuario = new UsuarioData();
         usuario.setEmail("user@ua");
@@ -153,7 +160,7 @@ public class TareaServiceTest {
     @Test
     public void estimacionFueraDeRangoNoModificaTareas() {
         Map<String, Long> ids = addUsuarioTareasBD();
-        for (int minutos : new int[] {-1, 0, 1441}) {
+        for (int minutos : new int[] { -1, 0, 1441 }) {
             assertThatThrownBy(() -> tareaService.nuevaTareaUsuario(ids.get("usuarioId"), "Nueva", null, null, minutos))
                     .isInstanceOf(TareaServiceException.class);
             assertThatThrownBy(() -> tareaService.modificaTarea(ids.get("tareaId"), "Cambio", null, null, minutos))
@@ -215,22 +222,19 @@ public class TareaServiceTest {
         assertThat(lavarCoche.getTitulo()).isEqualTo("Lavar coche");
     }
 
-
     @Test
     public void buscarTareasPorTituloFiltraParcialSinDistinguirMayusculas() {
         // GIVEN: usuario con "Lavar coche" y "Renovar DNI"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
 
         // WHEN: buscamos "lAV" (coincidencia parcial)
-        List<TareaData> resultado =
-                tareaService.buscarTareasUsuario(usuarioId, "lAV");
+        List<TareaData> resultado = tareaService.buscarTareasUsuario(usuarioId, "lAV");
 
         // THEN: solo aparece "Lavar coche"
         assertThat(resultado)
                 .extracting(TareaData::getTitulo)
                 .containsExactly("Lavar coche");
     }
-
 
     @Test
     public void testModificarTarea() {
@@ -247,7 +251,8 @@ public class TareaServiceTest {
         tareaService.modificaTarea(tareaId, "Limpiar los cristales del coche");
 
         // THEN
-        // al buscar por el identificador en la base de datos se devuelve la tarea modificada
+        // al buscar por el identificador en la base de datos se devuelve la tarea
+        // modificada
 
         TareaData tareaBD = tareaService.findById(tareaId);
         assertThat(tareaBD.getTitulo()).isEqualTo("Limpiar los cristales del coche");
@@ -272,22 +277,25 @@ public class TareaServiceTest {
         tareaService.borraTarea(tareaId);
 
         // THEN
-        // la tarea ya no está en la base de datos ni en las tareas del usuario.
+        // la tarea queda marcada con fechaBorrado y ya no aparece en las tareas del
+        // usuario.
 
-        assertThat(tareaService.findById(tareaId)).isNull();
+        TareaData borrada = tareaService.findById(tareaId);
+        assertThat(borrada).isNotNull();
+        assertThat(borrada.getFechaBorrado()).isNotNull();
 
         List<TareaData> tareas = tareaService.allTareasUsuario(usuarioId);
         assertThat(tareas).hasSize(1);
     }
 
     @Test
-    public void asignarEtiquetaATarea(){
+    public void asignarEtiquetaATarea() {
 
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
         Long tareaId = ids.get("tareaId");
 
-        assertThat(tareaService.usuarioContieneTarea(usuarioId,tareaId)).isTrue();
+        assertThat(tareaService.usuarioContieneTarea(usuarioId, tareaId)).isTrue();
     }
 
     @Test
@@ -306,7 +314,8 @@ public class TareaServiceTest {
         tareaService.completaTarea(usuarioId, tareaId);
 
         // THEN
-        // al buscar por el identificador en la base de datos se devuelve la tarea completada
+        // al buscar por el identificador en la base de datos se devuelve la tarea
+        // completada
 
         TareaData tareaBD = tareaService.findById(tareaId);
         assertThat(tareaBD.isCompletada()).isTrue();
@@ -332,7 +341,8 @@ public class TareaServiceTest {
         tareaService.reabreTarea(usuarioId, tareaId);
 
         // THEN
-        // al buscar por el identificador en la base de datos se devuelve la tarea reabierta
+        // al buscar por el identificador en la base de datos se devuelve la tarea
+        // reabierta
 
         TareaData tareaBDReabierta = tareaService.findById(tareaId);
         assertThat(tareaBDReabierta.isCompletada()).isFalse();
@@ -354,7 +364,8 @@ public class TareaServiceTest {
         Long otroUsuarioId = usuarioNuevo.getId();
 
         // WHEN
-        // intentamos completar la tarea correspondiente al identificador con otro usuario,
+        // intentamos completar la tarea correspondiente al identificador con otro
+        // usuario,
 
         assertThatThrownBy(() -> tareaService.completaTarea(otroUsuarioId, tareaId))
                 .isInstanceOf(TareaServiceException.class)
@@ -382,7 +393,8 @@ public class TareaServiceTest {
         Long otroUsuarioId = usuarioNuevo.getId();
 
         // WHEN
-        // intentamos reabrir la tarea correspondiente al identificador con otro usuario,
+        // intentamos reabrir la tarea correspondiente al identificador con otro
+        // usuario,
 
         assertThatThrownBy(() -> tareaService.reabreTarea(otroUsuarioId, tareaId))
                 .isInstanceOf(TareaServiceException.class)
@@ -627,8 +639,10 @@ public class TareaServiceTest {
         // WHEN: borramos reutilizando borraTarea
         tareaService.borraTarea(tarea.getId());
 
-        // THEN: ya no existe en BD ni aparece en las tareas del equipo
-        assertThat(tareaService.findById(tarea.getId())).isNull();
+        // THEN: queda marcada como borrada y ya no aparece en las tareas del equipo
+        TareaData borrada = tareaService.findById(tarea.getId());
+        assertThat(borrada).isNotNull();
+        assertThat(borrada.getFechaBorrado()).isNotNull();
         assertThat(tareaService.allTareasEquipo(equipoId, usuarioId)).isEmpty();
     }
 
@@ -735,7 +749,8 @@ public class TareaServiceTest {
         LocalDate fechaSeleccionada = tareaService.findById(tareaId).getFechaMiDia();
 
         // WHEN
-        // intentamos añadir la misma tarea correspondiente al identificador a "MiDia" otra vez,
+        // intentamos añadir la misma tarea correspondiente al identificador a "MiDia"
+        // otra vez,
 
         assertThatThrownBy(() -> tareaService.añadirAMiDia(usuarioId, tareaId))
                 .isInstanceOf(TareaServiceException.class)
@@ -1174,7 +1189,7 @@ public class TareaServiceTest {
     @Test
     public void tareasDelMesDevuelveSoloLasDeEseMesOrdenadasPorFecha() {
         // GIVEN tareas con fechas dentro y fuera de diciembre de 2026
-        Long usuarioId = addUsuarioTareasBD().get("usuarioId");   // 2 tareas sin fecha
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId"); // 2 tareas sin fecha
         tareaService.nuevaTareaUsuario(usuarioId, "Defensa MADS", LocalDate.of(2026, 12, 20), null);
         tareaService.nuevaTareaUsuario(usuarioId, "Entregar P5", LocalDate.of(2026, 12, 13), null);
         tareaService.nuevaTareaUsuario(usuarioId, "Examen noviembre", LocalDate.of(2026, 11, 30), null);
@@ -1262,12 +1277,11 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaLimite()).isNull();
     }
 
-
     @Test
     public void posponerAMañanaTrasladaLaTareaYSusMinutos() {
         // GIVEN un usuario con una tarea con fecha límite y hora
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea",null, null, 45);
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea", null, null, 45);
         tareaService.añadirAMiDia(usuarioId, tarea.getId());
 
         // WHEN posponemos la tarea a mañana
@@ -1278,10 +1292,10 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaMiDia()).isEqualTo(HOY.plusDays(1));
         assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
         assertThat(tareaService.totalPrevistoMiDia(usuarioId)).isEqualTo(0);
-        //WHEN adelantamos el reloj a mañana
+        // WHEN adelantamos el reloj a mañana
         fijarFecha(HOY.plusDays(1));
 
-        //THEN
+        // THEN
         assertThat(tareaService.tareasMiDia(usuarioId)).extracting(TareaData::getId).containsExactly(tarea.getId());
         assertThat(tareaService.totalPrevistoMiDia(usuarioId)).isEqualTo(45);
     }
@@ -1289,14 +1303,15 @@ public class TareaServiceTest {
     @Test
     public void posponerTareaRechazaAyerYConservaFechas() {
 
-        //GIVEN
+        // GIVEN
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea", HOY.plusDays(7), null);
         LocalDate fechaElegida = HOY.plusDays(3);
         tareaService.posponerTarea(usuarioId, tarea.getId(), fechaElegida);
 
-        //WHEN - THEN
-        TareaServiceException exception = assertThrows(TareaServiceException.class, () -> tareaService.posponerTarea(usuarioId, tarea.getId(), HOY.minusDays(1)));
+        // WHEN - THEN
+        TareaServiceException exception = assertThrows(TareaServiceException.class,
+                () -> tareaService.posponerTarea(usuarioId, tarea.getId(), HOY.minusDays(1)));
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getFechaMiDia()).isEqualTo(fechaElegida);
         assertThat(tareaBD.getFechaLimite()).isEqualTo(HOY.plusDays(7));
@@ -1306,13 +1321,14 @@ public class TareaServiceTest {
     @Test
     public void posponerTareaRechazaFechaVacia() {
 
-        //GIVEN
+        // GIVEN
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea", HOY.plusDays(7), null);
         tareaService.posponerTarea(usuarioId, tarea.getId(), HOY.plusDays(3));
 
-        //WHEN - THEN
-        TareaServiceException exception = assertThrows(TareaServiceException.class, () -> tareaService.posponerTarea(usuarioId, tarea.getId(), null));
+        // WHEN - THEN
+        TareaServiceException exception = assertThrows(TareaServiceException.class,
+                () -> tareaService.posponerTarea(usuarioId, tarea.getId(), null));
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getFechaMiDia()).isEqualTo(HOY.plusDays(3));
         assertThat(tareaBD.getFechaLimite()).isEqualTo(HOY.plusDays(7));
@@ -1390,7 +1406,8 @@ public class TareaServiceTest {
     @Test
     public void moverFechaLimiteAlPasadoConservaProgramacionEstadoYEstimacion() {
         Long usuario = registrarUsuario("propietario@ua");
-        Long tarea = tareaService.nuevaTareaUsuario(usuario, "Entregar práctica", HOY.plusDays(7), Prioridad.ALTA, 45).getId();
+        Long tarea = tareaService.nuevaTareaUsuario(usuario, "Entregar práctica", HOY.plusDays(7), Prioridad.ALTA, 45)
+                .getId();
         LocalDate programada = HOY.plusDays(2);
         tareaService.posponerTarea(usuario, tarea, programada);
         tareaService.cambiarEstado(usuario, tarea, EstadoTarea.EN_CURSO);
@@ -1417,7 +1434,7 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tarea).getFechaLimite()).isEqualTo(plazo);
     }
 
-        //
+    //
     // 033 · Al completar queda registrado cuándo y quién
     //
 
@@ -1467,7 +1484,6 @@ public class TareaServiceTest {
         assertThat(tareaBD.getCompletadaPor().getId()).isEqualTo(luis);
         assertThat(tareaBD.getFechaCompletada()).isEqualTo(HOY);
     }
-
 
     @Test
     public void asignarTareaDeEquipoAUnMiembro() {
@@ -1557,8 +1573,9 @@ public class TareaServiceTest {
 
     @Test
     public void allTareasUsuarioIncluyeLasAsignadasYNoLasDeEquipoSinAsignar() {
-        // GIVEN: Ana crea dos tareas de equipo y asigna una a Luis; Luis tiene una personal
-        Map<String, Long> ids = equipoConDosMiembrosYTarea();   // tarea creada por Ana
+        // GIVEN: Ana crea dos tareas de equipo y asigna una a Luis; Luis tiene una
+        // personal
+        Map<String, Long> ids = equipoConDosMiembrosYTarea(); // tarea creada por Ana
         Long equipoId = ids.get("equipoId");
         Long anaId = ids.get("anaId");
         Long luisId = ids.get("luisId");
@@ -1693,7 +1710,6 @@ public class TareaServiceTest {
 
     }
 
-
     private Long crearTareaDeHoy(Long usuarioId, String titulo) {
         Long tareaId = tareaService.nuevaTareaUsuario(usuarioId, titulo).getId();
         tareaService.añadirAMiDia(usuarioId, tareaId);
@@ -1725,7 +1741,7 @@ public class TareaServiceTest {
         Long futura = tareaService.nuevaTareaUsuario(usuario, "Mañana").getId();
         tareaService.posponerTarea(usuario, futura);
 
-        for (Long invalida : new Long[]{ajena, futura, -1L}) {
+        for (Long invalida : new Long[] { ajena, futura, -1L }) {
             assertThatThrownBy(() -> tareaService.moverTareaMiDia(usuario, a, invalida))
                     .isInstanceOf(TareaServiceException.class);
             assertThatThrownBy(() -> tareaService.moverTareaMiDia(usuario, invalida, b))
@@ -1767,5 +1783,354 @@ public class TareaServiceTest {
         fijarFecha(HOY.plusDays(1));
         assertThat(tareaService.tareasMiDia(usuario)).extracting(TareaData::getId)
                 .containsExactly(a, b);
+    }
+
+    @Test
+    @Transactional
+    public void borrarTareaAplicaBorradoLogicoYLaOcultaDeLasTareasDelUsuario() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("papelera-test@ua.es");
+        usuario.setPassword("12345678");
+        usuario.setNombre("Usuario Papelera");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea a papelera");
+        assertThat(tareaService.allTareasUsuario(usuario.getId())).hasSize(1);
+
+        tareaService.borraTarea(tarea.getId());
+
+        TareaData borrada = tareaService.findById(tarea.getId());
+        assertThat(borrada).isNotNull();
+        assertThat(borrada.getFechaBorrado()).isNotNull();
+        assertThat(tareaService.allTareasUsuario(usuario.getId())).isEmpty();
+    }
+
+    @Test
+    public void tareaEnPapeleraNoApareceEnMiDia() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+
+        tareaService.borraTarea(tareaId);
+
+        assertThat(tareaService.tareasMiDia(usuarioId)).isEmpty();
+    }
+
+    @Test
+    public void tareaEnPapeleraNoApareceEnElCalendario() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Entrega en diciembre", LocalDate.of(2026, 12, 15), null);
+
+        tareaService.borraTarea(tarea.getId());
+
+        assertThat(tareaService.tareasDelMes(usuarioId, YearMonth.of(2026, 12))).isEmpty();
+    }
+
+    @Test
+    public void tareaEnPapeleraNoCuentaEnEstadisticasPersonales() {
+        Long usuarioId = registrarUsuario("est-personal@ua");
+        TareaData pendiente = tareaService.nuevaTareaUsuario(
+                usuarioId, "Pendiente", HOY.minusDays(1), Prioridad.ALTA, 30);
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Completada");
+        tareaService.completaTarea(usuarioId, completada.getId());
+
+        tareaService.borraTarea(pendiente.getId());
+        tareaService.borraTarea(completada.getId());
+
+        madstodolist.dto.EstadisticasPersonales stats = estadisticasService.personales(usuarioId);
+        assertThat(stats.getPendientes()).isZero();
+        assertThat(stats.getCompletadas()).isZero();
+        assertThat(stats.getVencidas()).isZero();
+        assertThat(stats.getMinutosPendientes()).isZero();
+    }
+
+    @Test
+    public void tareaEnPapeleraNoCuentaEnEstadisticasDeEquipo() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(anaId, tareaId);
+
+        tareaService.borraTarea(tareaId);
+
+        madstodolist.dto.EstadisticasEquipo stats = estadisticasService.deEquipo(equipoId, anaId);
+        assertThat(stats.getTotal()).isZero();
+        assertThat(stats.getCompletadas()).isZero();
+        assertThat(stats.getCompletadasMiembros()).containsOnly(0L);
+    }
+
+    @Test
+    public void tareaEnPapeleraNoApareceEnSugerencias() {
+        Long usuarioId = registrarUsuario("sugerencias-papelera@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Urgente", HOY, Prioridad.ALTA, 15);
+
+        tareaService.borraTarea(tarea.getId());
+
+        assertThat(sugerenciaService.sugerencias(usuarioId)).isEmpty();
+    }
+
+    @Test
+    public void tareasEnPapeleraUsuarioDevuelveSoloLasBorradasDelUsuario() {
+        Long usuarioId = registrarUsuario("papelera-lista@ua");
+        Long otroId = registrarUsuario("otro-papelera@ua");
+        TareaData activa = tareaService.nuevaTareaUsuario(usuarioId, "Activa");
+        TareaData borrada = tareaService.nuevaTareaUsuario(usuarioId, "Borrada");
+        TareaData ajena = tareaService.nuevaTareaUsuario(otroId, "Ajena");
+
+        tareaService.borraTarea(borrada.getId());
+        tareaService.borraTarea(ajena.getId());
+
+        List<TareaData> papelera = tareaService.tareasEnPapeleraUsuario(usuarioId);
+        assertThat(papelera).extracting(TareaData::getId).containsExactly(borrada.getId());
+        assertThat(papelera.get(0).getFechaBorrado()).isNotNull();
+        assertThat(activa.getFechaBorrado()).isNull();
+    }
+
+    @Test
+    public void restaurarTareaLaSacaDeLaPapeleraYLaDevuelveASuLista() {
+        Long usuarioId = registrarUsuario("restaurar@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Recuperable", HOY.plusDays(3), Prioridad.ALTA, 45);
+        tareaService.borraTarea(tarea.getId());
+
+        TareaData restaurada = tareaService.restaurarTarea(usuarioId, tarea.getId());
+
+        assertThat(restaurada.getFechaBorrado()).isNull();
+        assertThat(tareaService.tareasEnPapeleraUsuario(usuarioId)).isEmpty();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getId)
+                .containsExactly(tarea.getId());
+    }
+
+    @Test
+    public void eliminarDefinitivamenteBorraLaTareaDeLaBaseDeDatos() {
+        Long usuarioId = registrarUsuario("eliminar-def@ua");
+        TareaData activa = tareaService.nuevaTareaUsuario(usuarioId, "Activa");
+        TareaData enPapelera = tareaService.nuevaTareaUsuario(usuarioId, "En papelera");
+        tareaService.borraTarea(enPapelera.getId());
+
+        assertThatThrownBy(() -> tareaService.eliminarDefinitivamente(usuarioId, activa.getId()))
+                .isInstanceOf(TareaServiceException.class);
+
+        tareaService.eliminarDefinitivamente(usuarioId, enPapelera.getId());
+
+        assertThat(tareaService.findById(enPapelera.getId())).isNull();
+        assertThat(tareaService.tareasEnPapeleraUsuario(usuarioId)).isEmpty();
+    }
+
+    @Test
+    public void vaciarPapeleraUsuarioEliminaTodasLasTareasBorradasDelUsuario() {
+        Long usuarioId = registrarUsuario("vaciar-papelera@ua");
+        Long otroId = registrarUsuario("otro-vaciar@ua");
+
+        TareaData activa = tareaService.nuevaTareaUsuario(usuarioId, "Activa");
+        TareaData borrada1 = tareaService.nuevaTareaUsuario(usuarioId, "Borrada 1");
+        TareaData borrada2 = tareaService.nuevaTareaUsuario(usuarioId, "Borrada 2");
+        TareaData ajenaBorrada = tareaService.nuevaTareaUsuario(otroId, "Ajena borrada");
+
+        tareaService.borraTarea(borrada1.getId());
+        tareaService.borraTarea(borrada2.getId());
+        tareaService.borraTarea(ajenaBorrada.getId());
+
+        tareaService.vaciarPapeleraUsuario(usuarioId);
+
+        assertThat(tareaService.tareasEnPapeleraUsuario(usuarioId)).isEmpty();
+        assertThat(tareaService.findById(borrada1.getId())).isNull();
+        assertThat(tareaService.findById(borrada2.getId())).isNull();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getId)
+                .containsExactly(activa.getId());
+        assertThat(tareaService.tareasEnPapeleraUsuario(otroId))
+                .extracting(TareaData::getId)
+                .containsExactly(ajenaBorrada.getId());
+    }
+
+    @Test
+    public void tareasEnPapeleraEquipoDevuelveSoloLasBorradasDelEquipoAMiembros() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        Long tareaBorradaId = ids.get("tareaId");
+        TareaData activa = tareaService.nuevaTareaEquipo(equipoId, anaId, "Activa equipo");
+        Long extranoId = registrarUsuario("extrano-papelera-eq@ua");
+
+        tareaService.borraTarea(tareaBorradaId);
+
+        assertThatThrownBy(() -> tareaService.tareasEnPapeleraEquipo(equipoId, extranoId))
+                .isInstanceOf(TareaServiceException.class);
+
+        List<TareaData> papelera = tareaService.tareasEnPapeleraEquipo(equipoId, luisId);
+        assertThat(papelera).extracting(TareaData::getId).containsExactly(tareaBorradaId);
+        assertThat(papelera.get(0).getFechaBorrado()).isNotNull();
+        assertThat(activa.getFechaBorrado()).isNull();
+    }
+
+    @Test
+    public void restaurarTareaEquipoLaSacaDeLaPapeleraYLaDevuelveAlEquipo() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        Long tareaId = ids.get("tareaId");
+        Long extranoId = registrarUsuario("extrano-restaurar-eq@ua");
+
+        tareaService.borraTarea(tareaId);
+
+        assertThatThrownBy(() -> tareaService.restaurarTareaEquipo(equipoId, tareaId, extranoId))
+                .isInstanceOf(TareaServiceException.class);
+
+        TareaData restaurada = tareaService.restaurarTareaEquipo(equipoId, tareaId, luisId);
+
+        assertThat(restaurada.getFechaBorrado()).isNull();
+        assertThat(restaurada.getEquipoId()).isEqualTo(equipoId);
+        assertThat(tareaService.tareasEnPapeleraEquipo(equipoId, anaId)).isEmpty();
+        assertThat(tareaService.allTareasEquipo(equipoId, anaId))
+                .extracting(TareaData::getId)
+                .containsExactly(tareaId);
+    }
+
+    @Test
+    public void eliminarTareaEquipoDefinitivamenteBorraLaTareaDeLaBaseDeDatos() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        Long tareaBorradaId = ids.get("tareaId");
+        TareaData activa = tareaService.nuevaTareaEquipo(equipoId, anaId, "Activa equipo");
+        Long extranoId = registrarUsuario("extrano-eliminar-eq@ua");
+
+        tareaService.borraTarea(tareaBorradaId);
+
+        assertThatThrownBy(() -> tareaService.eliminarTareaEquipoDefinitivamente(equipoId, tareaBorradaId, extranoId))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.eliminarTareaEquipoDefinitivamente(equipoId, activa.getId(), anaId))
+                .isInstanceOf(TareaServiceException.class);
+
+        tareaService.eliminarTareaEquipoDefinitivamente(equipoId, tareaBorradaId, luisId);
+
+        assertThat(tareaService.findById(tareaBorradaId)).isNull();
+        assertThat(tareaService.tareasEnPapeleraEquipo(equipoId, anaId)).isEmpty();
+    }
+
+    @Test
+    public void vaciarPapeleraEquipoEliminaTodasLasTareasBorradasDelEquipo() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long luisId = ids.get("luisId");
+        Long borrada1Id = ids.get("tareaId");
+        Long borrada2Id = tareaService.nuevaTareaEquipo(equipoId, luisId, "Borrada 2").getId();
+        Long activaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Activa equipo").getId();
+
+        Long otroEquipoId = equipoService.crearEquipo("Otro Equipo").getId();
+        equipoService.añadirUsuarioAEquipo(otroEquipoId, anaId);
+        Long otroEquipoBorradaId = tareaService.nuevaTareaEquipo(otroEquipoId, anaId, "Otro equipo borrada").getId();
+
+        Long extranoId = registrarUsuario("extrano-vaciar-eq@ua");
+
+        tareaService.borraTarea(borrada1Id);
+        tareaService.borraTarea(borrada2Id);
+        tareaService.borraTarea(otroEquipoBorradaId);
+
+        assertThatThrownBy(() -> tareaService.vaciarPapeleraEquipo(equipoId, extranoId))
+                .isInstanceOf(TareaServiceException.class);
+
+        tareaService.vaciarPapeleraEquipo(equipoId, luisId);
+
+        assertThat(tareaService.tareasEnPapeleraEquipo(equipoId, anaId)).isEmpty();
+        assertThat(tareaService.findById(borrada1Id)).isNull();
+        assertThat(tareaService.findById(borrada2Id)).isNull();
+        assertThat(tareaService.allTareasEquipo(equipoId, anaId))
+                .extracting(TareaData::getId)
+                .containsExactly(activaId);
+        assertThat(tareaService.tareasEnPapeleraEquipo(otroEquipoId, anaId))
+                .extracting(TareaData::getId)
+                .containsExactly(otroEquipoBorradaId);
+    }
+
+    @Test
+    public void tareaRestauradaVuelveAMiDiaSiEstabaProgramadaParaHoy() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.añadirAMiDia(usuarioId, tareaId);
+        tareaService.borraTarea(tareaId);
+
+        tareaService.restaurarTarea(usuarioId, tareaId);
+
+        assertThat(tareaService.tareasMiDia(usuarioId))
+                .extracting(TareaData::getId)
+                .containsExactly(tareaId);
+    }
+
+    @Test
+    public void tareaRestauradaVuelveAlCalendario() {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Entrega en diciembre", LocalDate.of(2026, 12, 15), null);
+        tareaService.borraTarea(tarea.getId());
+
+        tareaService.restaurarTarea(usuarioId, tarea.getId());
+
+        assertThat(tareaService.tareasDelMes(usuarioId, YearMonth.of(2026, 12)))
+                .extracting(TareaData::getId)
+                .containsExactly(tarea.getId());
+    }
+
+    @Test
+    public void tareaRestauradaVuelveAContarEnEstadisticasPersonales() {
+        Long usuarioId = registrarUsuario("restaurar-est-personal@ua");
+        TareaData pendiente = tareaService.nuevaTareaUsuario(
+                usuarioId, "Pendiente", HOY.minusDays(1), Prioridad.ALTA, 30);
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Completada");
+        tareaService.completaTarea(usuarioId, completada.getId());
+
+        tareaService.borraTarea(pendiente.getId());
+        tareaService.borraTarea(completada.getId());
+
+        tareaService.restaurarTarea(usuarioId, pendiente.getId());
+        tareaService.restaurarTarea(usuarioId, completada.getId());
+
+        madstodolist.dto.EstadisticasPersonales stats = estadisticasService.personales(usuarioId);
+        assertThat(stats.getPendientes()).isEqualTo(1L);
+        assertThat(stats.getCompletadas()).isEqualTo(1L);
+        assertThat(stats.getVencidas()).isEqualTo(1L);
+        assertThat(stats.getMinutosPendientes()).isEqualTo(30L);
+    }
+
+    @Test
+    public void tareaRestauradaVuelveAContarEnEstadisticasDeEquipo() {
+        Map<String, Long> ids = equipoConDosMiembrosYTarea();
+        Long equipoId = ids.get("equipoId");
+        Long anaId = ids.get("anaId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.completaTarea(anaId, tareaId);
+        tareaService.borraTarea(tareaId);
+
+        tareaService.restaurarTareaEquipo(equipoId, tareaId, anaId);
+
+        madstodolist.dto.EstadisticasEquipo stats = estadisticasService.deEquipo(equipoId, anaId);
+        assertThat(stats.getTotal()).isEqualTo(1L);
+        assertThat(stats.getCompletadas()).isEqualTo(1L);
+        assertThat(stats.getCompletadasMiembros()).containsExactly(1L, 0L);
+    }
+
+    @Test
+    public void tareaRestauradaVuelveASugerencias() {
+        Long usuarioId = registrarUsuario("restaurar-sugerencias@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Urgente", HOY, Prioridad.ALTA, 15);
+        tareaService.borraTarea(tarea.getId());
+
+        tareaService.restaurarTarea(usuarioId, tarea.getId());
+
+        assertThat(sugerenciaService.sugerencias(usuarioId))
+                .extracting(s -> s.getTarea().getId())
+                .containsExactly(tarea.getId());
     }
 }
