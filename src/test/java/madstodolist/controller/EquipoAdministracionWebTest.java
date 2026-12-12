@@ -366,4 +366,44 @@ public class EquipoAdministracionWebTest {
                         .param("descripcion", "Nueva"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    public void paginaEquipoMuestraFormularioDeDescripcionAlAdministrador()
+            throws Exception {
+
+        // GIVEN: un administrador y un equipo con descripción
+        autenticar(true);
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo", "Descripción original");
+
+        // WHEN / THEN: ve el formulario, con la descripción actual
+        mockMvc.perform(get(
+                        "/equipos/" + equipo.getId() + "/usuarios"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "/equipos/" + equipo.getId() + "/descripcion")))
+                .andExpect(content().string(containsString(
+                        "name=\"descripcion\"")))
+                .andExpect(content().string(containsString(
+                        "Descripción original")));
+    }
+
+    @Test
+    public void paginaEquipoOcultaFormularioDeDescripcionAlNoAdministrador()
+            throws Exception {
+
+        // GIVEN: un usuario no administrador
+        autenticar(false);
+        EquipoData equipo =
+                equipoService.crearEquipo("Equipo", "Descripción original");
+
+        // WHEN / THEN: la ve, pero sin el formulario de edición
+        mockMvc.perform(get(
+                        "/equipos/" + equipo.getId() + "/usuarios"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "Descripción original")))
+                .andExpect(content().string(not(containsString(
+                        "/equipos/" + equipo.getId() + "/descripcion"))));
+    }
 }
