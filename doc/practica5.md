@@ -28,13 +28,13 @@ Puntos y COS completas en las tarjetas de Trello.
 | -------- | -------------------------------------------- | ------------- | ------------- |
 | 019      | Fecha límite y prioridad                     | Ciro          | #28           |
 | 020      | Tareas de equipo                             | Gálvez        | #49           |
-| 022      | Mi día                                       | Toni          | #41, #46      |
-| 023      | Tiempo estimado                              | Toni          | #51, #53      |
+| 022      | Mi día                                       | Antoni        | #41, #46      |
+| 023      | Tiempo estimado                              | Antoni        | #51, #53      |
 | 024      | ¿Qué hago ahora?                             | Ciro          | #61           |
 | 025      | Vista Kanban y calendario                    | Ciro          | #45           |
 | 026      | Papelera de tareas                           | Pablo         | #70           |
-| 027      | Posponer tarea                               | _(pendiente)_ | _(pendiente)_ |
-| 028      | Reordenación manual de Mi día                | _(pendiente)_ | _(pendiente)_ |
+| 027      | Posponer tarea                               | Antoni        | #64, #66      |
+| 028      | Reordenación manual de Mi día                | Antoni        | #67, #68      |
 | 029      | Verificación de cuenta con código por correo | Ciro          | #39           |
 | 030      | Buzón de invitaciones a equipos              | Pablo         | #57           |
 | 031      | Equipos privados con código de acceso        | Pablo         | #52           |
@@ -175,17 +175,32 @@ tiene prioridad alta y te llevará unos 25 min».
 
 **Técnica.** …
 
-### 022 · Mi día _(pendiente: Toni)_
+### 022 · Mi día
 
-**Para el usuario.** …
+**Para el usuario.** Desde «Mis tareas» puedes añadir a «Mi día» una tarea pendiente o en curso,
+incluidas las tareas de equipo que tengas asignadas. Si la completas, sigue visible ese día.
+Quitarla de «Mi día» conserva la tarea en el listado general. Al día siguiente puedes volver
+a seleccionar las que quedaron pendientes.
 
-**Técnica.** …
+**Técnica.** `TareaService.añadirAMiDia` guarda la fecha de hoy en `fechaMiDia` y rechaza las
+tareas completadas o ya seleccionadas para hoy. `quitarDeMiDia` vacía el campo y conserva el
+estado y el plazo. `tareasMiDia` filtra por usuario y por la fecha del `Clock`, de modo que
+las selecciones de ayer dejan de aparecer al cambiar el día. La migración añade la columna
+opcional `tareas.fecha_mi_dia`. Las tareas existentes quedan sin programar.
 
-### 023 · Tiempo estimado _(pendiente: Toni)_
+### 023 · Tiempo estimado
 
-**Para el usuario.** …
+**Para el usuario.** Al crear o editar una tarea personal puedes indicar entre 1 y 1440 minutos.
+La estimación aparece en «Mis tareas». Para borrarla, deja el campo vacío al editar. En «Mi día»,
+el «Total previsto» muestra cuánto trabajo queda. Por ejemplo, dos tareas de 90 y 45 minutos
+suman 2 h 15 min. Al completar la primera quedan 45 min.
 
-**Técnica.** …
+**Técnica.** `Tarea` y `TareaData` guardan los minutos en el campo opcional `tiempoEstimado`.
+El formulario muestra un error si el valor introducido no es un entero dentro del rango.
+El servicio valida los límites antes de guardar. `TareaService.totalPrevistoMiDia` suma los
+minutos de las tareas del día que tienen estimación y siguen pendientes o en curso.
+La migración añade `tareas.tiempo_estimado` con una restricción `CHECK`. Las tareas existentes
+quedan sin estimación.
 
 ### 027 · Posponer tarea
 
@@ -417,11 +432,14 @@ explica cómo quedan los datos existentes:
 | 023    | `tareas.tiempo_estimado` (`CHECK` entre 1 y 1440)                                            |
 | 025    | `tareas.estado` (`completada = true` pasa a `HECHA`) y borrado de `completada`               |
 | 026    | `tareas.fecha_borrado` (borrado lógico para papelera personal y de equipo)                   |
+| 028    | `tareas.posicion` (opcional, las filas anteriores conservan el orden por ID)                 |
 | 029    | `usuarios.verificado` (los existentes quedan verificados), código y caducidad                |
 | 030    | nueva tabla `invitaciones_equipo`                                                            |
 | 031    | `equipos.privado`, `equipos.codigo_invitacion`                                               |
 | 032    | `equipos.capacidad_maxima`, `equipos.fk_propietario`                                         |
 | 033    | `tareas.fecha_completada`, `tareas.completada_por` (las ya hechas se atribuyen a su usuario) |
+
+La historia 027 reutiliza `tareas.fecha_mi_dia` para posponer y `tareas.fecha_limite` para mover el vencimiento.
 
 ### Validación previa del script (11/12/2026)
 
@@ -459,23 +477,24 @@ y se aplicó el script completo con `ON_ERROR_STOP=1` y `--single-transaction`.
 
 ### Métrica: pull requests integrados en `develop`
 
-Datos obtenidos de GitHub el 11/12/2026, a mitad del cierre del sprint. Hay que actualizarlos al
-final.
+Datos del historial de integraciones en `develop` desde la release 1.3.0 hasta la PR #75 (13/12/2026).
 
-| Día   | PR integrados | PR                           |
-| ----- | ------------- | ---------------------------- |
-| 07/12 | 1             | #28                          |
-| 08/12 | 3             | #37, #38, #39                |
-| 09/12 | 4             | #41, #43, #45, #46           |
-| 10/12 | 6             | #49, #51, #52, #53, #57, #59 |
-| 11/12 | 0 (1 abierto) | #61                          |
+| Día   | PR integrados | PR |
+| ----- | ------------- | -- |
+| 07/12 | 1 | #28 |
+| 08/12 | 3 | #37, #38, #39 |
+| 09/12 | 4 | #41, #43, #45, #46 |
+| 10/12 | 6 | #49, #51, #52, #53, #57, #59 |
+| 11/12 | 7 | #61, #63, #64, #65, #66, #67, #68 |
+| 12/12 | 1 | #70 |
+| 13/12 | 3 | #72, #73, #75 |
 
-| Autor  | PR integrados                                  |
-| ------ | ---------------------------------------------- |
-| Ciro   | 6 (#28, #37, #38, #39, #45, #59) + #61 abierto |
-| Toni   | 4 (#41, #46, #51, #53)                         |
-| Pablo  | 3 (#43, #52, #57)                              |
-| Gálvez | 1 (#49)                                        |
+| Autor  | PR integrados |
+| ------ | ------------- |
+| Ciro   | 8 (#28, #37, #38, #39, #45, #59, #61, #63) |
+| Antoni | 9 (#41, #46, #51, #53, #64, #66, #67, #68, #73) |
+| Pablo  | 5 (#43, #52, #57, #70, #75) |
+| Gálvez | 3 (#49, #65, #72) |
 
 La integración se concentró en la última semana del sprint. Lo comentamos en la retrospectiva.
 
