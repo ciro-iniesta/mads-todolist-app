@@ -13,10 +13,7 @@
     <div class="row mt-3">
         <div class="col">
             <small class="etiqueta-seccion" th:text="|EQUIPO #${equipo.id}|"></small>
-            <h1>
-                Participantes de
-                <span th:text="${equipo.nombre}">Equipo</span>
-            </h1>
+            <h1 th:text="${equipo.nombre}">Equipo</h1>
             <p th:if="${equipo.descripcion != null and !#strings.isEmpty(equipo.descripcion)}"
                th:text="${equipo.descripcion}"></p>
             <p class="text-muted">
@@ -35,8 +32,8 @@
 
     <div class="row mt-3" th:if="${error != null or mensaje != null}">
         <div class="col">
-            <div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
-            <div class="alert alert-success" th:if="${mensaje != null}" th:text="${mensaje}"></div>
+            <div role="alert" class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
+            <div role="status" class="alert alert-success" th:if="${mensaje != null}" th:text="${mensaje}"></div>
         </div>
     </div>
 
@@ -68,6 +65,18 @@
                 </tbody>
 
             </table></div>
+
+            <form th:if="${usuario.administrador}"
+                  th:action="@{/equipos/{id}/descripcion(id=${equipo.id})}"
+                  method="post" class="editor-descripcion">
+                <label for="descripcionEquipo">Descripción del equipo</label>
+                <textarea id="descripcionEquipo" name="descripcion"
+                          class="form-control" rows="2" maxlength="255"
+                          th:text="${equipo.descripcion}"></textarea>
+                <button type="submit" class="btn btn-primary">
+                    Guardar descripción
+                </button>
+            </form>
 
             <div th:if="${esMiembro}" class="gestion-equipo"><section>
                 <h3>Invitar usuario</h3>

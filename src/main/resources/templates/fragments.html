@@ -99,14 +99,14 @@
             zonaPapelera.classList.toggle('btn-danger', activo);
             zonaPapelera.classList.toggle('btn-outline-danger', !activo);
         }
-        document.querySelectorAll('tr button[data-eliminar], tr form[data-a-papelera]').forEach(control => {
-            const fila = control.closest('tr');
+        document.querySelectorAll(':is(tr, .tarea-completada) button[data-eliminar], tr form[data-a-papelera]').forEach(control => {
+            const fila = control.closest('tr, .tarea-completada');
             fila.draggable = true;
             fila.style.cursor = 'grab';
             fila.addEventListener('dragstart', evento => {
                 if (evento.target !== fila) return;
                 accion = control;
-                evento.dataTransfer.setData('text/plain', fila.cells[0].textContent);
+                evento.dataTransfer.setData('text/plain', fila.dataset.id || fila.cells[0].textContent);
                 evento.dataTransfer.effectAllowed = 'move';
             });
             fila.addEventListener('dragend', () => {
