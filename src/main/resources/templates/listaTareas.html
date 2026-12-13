@@ -1,46 +1,61 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Mis tareas')"></head>
 
-<body>
+<body class="espacio espacio-paneles lista-tareas">
 <div th:replace="fragments :: navbar"></div>
 <div class="container-fluid">
 
     <div class="row mt-3">
         <div class="col d-flex flex-wrap align-items-center justify-content-between">
-            <h2 th:text="'Listado de tareas de ' + ${usuario.nombre}"></h2>
+            <div><small class="etiqueta-seccion">MI ESPACIO</small>
+                <h1 th:text="'Tareas de ' + ${usuario.nombre}"></h1>
+                <p>Un lugar para organizar lo que tienes por hacer.</p>
+            </div>
             <!-- 025 · Selector de vista: Lista · Kanban · Calendario -->
             <div class="tareas-cabecera__acciones">
                 <!-- 024 · ¿Qué hago ahora? -->
                 <a class="btn-que-hago" th:href="@{/usuarios/{id}/que-hago-ahora(id=${usuario.id})}">✨ ¿Qué hago ahora?</a>
+                <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
                 <a id="zona-papelera-usuario" class="btn btn-outline-danger btn-sm ml-2"
                     th:href="@{/usuarios/{id}/tareas/papelera(id=${usuario.id})}"
                     title="Ver papelera o arrastra una tarea aquí para borrarla">
                     🗑 Papelera
                 </a>
-                <nav th:replace="fragments :: selectorVista ('lista')"></nav>
             </div>
         </div>
     </div>
 
 
+    <nav th:replace="fragments :: selectorVista ('lista')"></nav>
+
+    <div class="aviso-lista" th:if="${!#strings.isEmpty(mensaje)}">
+        <div class="col">
+            <div class="alert alert-dismissible fade show" th:classappend="${errorProgramacion == true} ? 'alert-danger' : 'alert-success'" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
+                <span th:text="${mensaje}"></span>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        </div>
+    </div>
     <!-- Buscador de tareas -->
     <div class="row mt-3">
         <div class="col">
             <form method="get"
                   th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}"
-                  class="form-inline mb-3">
+                  class="form-inline buscador-tareas mb-3">
 
                 <label for="busquedaTareas" class="mr-2">
-                    Buscar tareas
+                    Buscar por título
                 </label>
 
                 <input type="search"
                        id="busquedaTareas"
                        name="q"
                        class="form-control mr-2"
-                       placeholder="Buscar por título"
+                       placeholder="Escribe el título de una tarea"
                        th:value="${q}">
 
                 <button type="submit" class="btn btn-primary mr-2">
@@ -60,11 +75,12 @@
         </div>
     </div>
 
-    <div class="row mt-3">
+    <div class="row mt-3 secciones-tareas">
         <div class="col">
             <section id="pendientes" th:with="hoy=${hoy}">
-                <h3>Pendientes</h3>
-                <table class="table table-striped">
+                <h3 class="titulo-grupo">Pendientes <small th:text="${#lists.size(pendientes)}"></small></h3>
+                <p class="estado-lista" th:if="${#lists.isEmpty(pendientes) and #strings.isEmpty(q)}">No tienes tareas pendientes.</p>
+                <div class="tabla-desplazable"><table class="table table-striped">
                     <thead>
                     <tr>
                         <th>Id</th>
@@ -125,65 +141,59 @@
                         </td>
                         <td th:text="${tarea.prioridad.etiqueta}"></td>
                         <td>
-                            <a class="btn btn-primary btn-xs"
-                               th:if="${tarea.equipoId == null}"
-                               th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
-                            <button class="btn btn-danger btn-xs"
-                                    th:if="${tarea.equipoId == null}"
-                                    onmouseover="" style="cursor: pointer;"
-                                    th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
-                            <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
-                            <form method="post" class="d-inline"
-                                  th:if="${tarea.fechaMiDia != hoy}"
-                                  th:action="@{/tareas/{id}/mi-dia/añadir(id=${tarea.id})}">
-                                <button class="btn btn-primary btn-xs" type="submit">Añadir a MiDia</button>
-                            </form>
-                            <form method="post" class="d-inline"
-                                  th:if="${tarea.fechaMiDia == hoy}"
-                                  th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
-                                <button class="btn btn-secondary btn-xs" type="submit">Quitar</button>
-                            </form>
-                            <form method="post" class="d-inline"
-                                  th:action="@{/tareas/{id}/posponer/manana(id=${tarea.id})}">
-                                <input type="hidden" name="origen" value="tareas">
-                                <button class="btn btn-secondary btn-xs" type="submit">Posponer → Mañana</button>
-                            </form>
-                            <div th:replace="fragments :: elegirDia(${tarea}, 'tareas')"></div>
-                            <form method="post" th:action="@{/tareas/{id}/completar(id=${tarea.id})}"
-                                  class="d-inline">
-                                <button class="btn btn-success btn-xs" type="submit">Completar</button>
-                            </form>
+                            <div class="acciones-tarea">
+                                <a class="btn btn-outline-primary btn-sm"
+                                   th:if="${tarea.equipoId == null}"
+                                   data-formulario="Editar tarea" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">Editar</a>
+                                <button class="btn btn-outline-danger btn-sm"
+                                        th:if="${tarea.equipoId == null}"
+                                        type="button"
+                                        data-confirmar="Eliminar tarea" th:data-descripcion="|Se moverá a la papelera «${tarea.titulo}». Podrás restaurarla desde la papelera.|" th:data-eliminar="@{/tareas/{id}(id=${tarea.id})}">Eliminar</button>
+                                <form method="post" th:action="@{/tareas/{id}/completar(id=${tarea.id})}"
+                                      class="d-inline">
+                                    <button class="btn btn-success btn-sm" type="submit">Completar</button>
+                                </form>
+                            </div>
+                            <div class="acciones-planificar">
+                                <a class="btn btn-outline-secondary btn-sm" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
+                                <form method="post" class="d-inline"
+                                      th:if="${tarea.fechaMiDia != hoy}"
+                                      th:action="@{/tareas/{id}/mi-dia/añadir(id=${tarea.id})}">
+                                    <button class="btn btn-outline-primary btn-sm" type="submit">Añadir a MiDia</button>
+                                </form>
+                                <form method="post" class="d-inline"
+                                      th:if="${tarea.fechaMiDia == hoy}"
+                                      th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
+                                    <button class="btn btn-outline-secondary btn-sm" type="submit">Quitar</button>
+                                </form>
+                                <form method="post" class="d-inline"
+                                      th:action="@{/tareas/{id}/posponer/manana(id=${tarea.id})}">
+                                    <input type="hidden" name="origen" value="tareas">
+                                    <button class="btn btn-outline-secondary btn-sm" type="submit">Posponer → Mañana</button>
+                                </form>
+                                <div th:replace="fragments :: elegirDia(${tarea}, 'tareas')"></div>
+                            </div>
                         </td>
                     </tr>
                     </tbody>
-                </table>
+                </table></div>
             </section>
 
-            <details id="completadas">
-                <summary class="font-weight-bold">Completadas</summary>
-                <table class="table table-striped">
-                    <thead>
-                    <tr>
-                        <th>Id</th>
-                        <th>Tarea</th>
-                        <th>Fecha límite</th>
-                        <th>Prioridad</th>
-                        <th>Acción</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="tarea: ${completadas}">
-                        <td th:text="${tarea.id}"></td>
-                        <td>
-                            <strong th:text="${tarea.titulo}"></strong>
-                            <span class="badge badge-info ml-1"
-                                  th:if="${tarea.equipoNombre != null}"
-                                  th:text="${tarea.equipoNombre}">Equipo</span>
-                            <small th:replace="fragments :: fechaProgramada"></small>
-                            <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
-                                   th:text="|${tarea.tiempoEstimado} min|"></small>
-
-                            <details class="mt-2" style="cursor: pointer;">
+            <details id="completadas" th:open="${!#lists.isEmpty(completadas)}">
+                <summary class="titulo-grupo">Completadas <small th:text="${#lists.size(completadas)}">0</small></summary>
+                <p class="text-muted" th:if="${#lists.isEmpty(completadas)}">Todavía no hay tareas completadas.</p>
+                <article class="tarea-completada" th:attr="data-id=${tarea.id}" th:each="tarea : ${completadas}">
+                    <div>
+                        <s th:text="${tarea.titulo}"></s>
+                        <span class="badge badge-info ml-1"
+                              th:if="${tarea.equipoNombre != null}"
+                              th:text="${tarea.equipoNombre}">Equipo</span>
+                        <small th:replace="fragments :: fechaProgramada"></small>
+                        <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
+                               th:text="|${tarea.tiempoEstimado} min|"></small>
+                        <div class="datos-completada">
+                            <span th:text="|ID #${tarea.id}|"></span>
+                            <details class="notas-completada">
                                 <summary class="text-muted small">Notas (<span th:text="${#lists.size(tarea.notas)}">0</span>)</summary>
 
                                 <div class="mt-2 pl-2 border-left">
@@ -215,111 +225,46 @@
                                     </form>
                                 </div>
                             </details>
-                        </td>
-                        <td th:classappend="${tarea.vencida} ? 'text-danger font-weight-bold'">
-                            <span th:text="${tarea.fechaLimite != null} ? ${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')} : '—'"></span>
-                            <span class="badge badge-danger" th:if="${tarea.vencida}">Vencida</span>
-                        </td>
-                        <td th:text="${tarea.prioridad.etiqueta}"></td>
-                        <td>
-                            <a class="btn btn-primary btn-xs"
-                               th:if="${tarea.equipoId == null}"
-                               th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
-                            <button class="btn btn-danger btn-xs"
-                                    th:if="${tarea.equipoId == null}"
-                                    onmouseover="" style="cursor: pointer;"
-                                    th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
-                            <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
-                            <form method="post" class="d-inline"
-                                  th:if="${tarea.fechaMiDia == hoy}"
-                                  th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
-                                <button class="btn btn-secondary btn-xs" type="submit">Quitar</button>
-                            </form>
-                            <form method="post" th:action="@{/tareas/{id}/reabrir(id=${tarea.id})}"
-                                  class="d-inline">
-                                <button class="btn btn-primary btn-xs" type="submit">Reabrir</button>
-                            </form>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+                            <details>
+                                <summary>Planificación</summary>
+                                <span class="badge badge-danger" th:if="${tarea.vencida}">Vencida</span>
+                                <p th:text="|Prioridad ${tarea.prioridad.etiqueta}|"></p>
+                                <p th:if="${tarea.fechaLimite != null}" th:text="|Fecha límite · ${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}|"></p>
+                                <div class="acciones-planificar">
+                                    <a class="btn btn-outline-secondary btn-sm" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='tareas')}">Mover fecha límite</a>
+                                    <form method="post" class="d-inline"
+                                          th:if="${tarea.fechaMiDia == hoy}"
+                                          th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
+                                        <button class="btn btn-outline-secondary btn-sm" type="submit">Quitar</button>
+                                    </form>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                    <div class="acciones-tarea">
+                        <a class="btn btn-outline-primary btn-sm"
+                           th:if="${tarea.equipoId == null}"
+                           data-formulario="Editar tarea" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">Editar</a>
+                        <button class="btn btn-outline-danger btn-sm"
+                                th:if="${tarea.equipoId == null}"
+                                type="button"
+                                data-confirmar="Eliminar tarea" th:data-descripcion="|Se moverá a la papelera «${tarea.titulo}». Podrás restaurarla desde la papelera.|" th:data-eliminar="@{/tareas/{id}(id=${tarea.id})}">Eliminar</button>
+                        <form method="post" th:action="@{/tareas/{id}/reabrir(id=${tarea.id})}"
+                              class="d-inline">
+                            <button class="btn btn-outline-primary btn-sm" type="submit">Reabrir</button>
+                        </form>
+                    </div>
+                </article>
             </details>
-            <p><a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
-                <a class="btn btn-link" href="/logout">Salir</a></p>
+            <p><a class="btn btn-link" href="/logout">Salir</a></p>
         </div>
     </div>
-    <div class="row mt-2">
-        <div class="col">
-            <div class="alert alert-dismissible fade show" th:classappend="${errorProgramacion == true} ? 'alert-danger' : 'alert-success'" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-                <span th:text="${mensaje}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-        </div>
-    </div>
+
 </div>
 
+<div th:replace="fragments :: dialogos"></div>
 <div th:replace="fragments::javascript"/>
 
-<!-- Lanzamos una petición DELETE por JavaScript para borrar una tarea -->
-
-<script type="text/javascript">
-    function del(urlBorrar) {
-        if (confirm('¿Estás seguro/a de que quieres borrar la tarea?')) {
-            fetch(urlBorrar, {
-                method: 'DELETE'
-            }).then((res) => location.reload());
-        }
-    }
-
-    (function () {
-        const zonaPapelera = document.getElementById('zona-papelera-usuario');
-        if (!zonaPapelera) return;
-
-        document.querySelectorAll('tbody tr').forEach(fila => {
-            const btnBorrar = fila.querySelector('button[onclick*="del(\'/tareas/"]');
-            if (!btnBorrar) return;
-            const match = btnBorrar.getAttribute('onclick').match(/\/tareas\/(\d+)/);
-            if (!match) return;
-
-            const tareaId = match[1];
-            fila.draggable = true;
-            fila.dataset.tareaId = tareaId;
-            fila.style.cursor = 'grab';
-
-            fila.addEventListener('dragstart', e => {
-                e.dataTransfer.setData('text/plain', tareaId);
-                fila.style.opacity = '0.5';
-            });
-            fila.addEventListener('dragend', () => {
-                fila.style.opacity = '1';
-            });
-        });
-
-        zonaPapelera.addEventListener('dragover', e => {
-            e.preventDefault();
-            zonaPapelera.classList.remove('btn-outline-danger');
-            zonaPapelera.classList.add('btn-danger', 'text-white');
-        });
-
-        zonaPapelera.addEventListener('dragleave', () => {
-            zonaPapelera.classList.remove('btn-danger', 'text-white');
-            zonaPapelera.classList.add('btn-outline-danger');
-        });
-
-        zonaPapelera.addEventListener('drop', e => {
-            e.preventDefault();
-            zonaPapelera.classList.remove('btn-danger', 'text-white');
-            zonaPapelera.classList.add('btn-outline-danger');
-            const tareaId = e.dataTransfer.getData('text/plain');
-            if (tareaId) {
-                fetch('/tareas/' + tareaId, {method: 'DELETE'})
-                    .then(() => location.reload());
-            }
-        });
-    })();
-</script>
-
+<script th:replace="fragments :: arrastrarAPapelera"></script>
 </body>
 </html>

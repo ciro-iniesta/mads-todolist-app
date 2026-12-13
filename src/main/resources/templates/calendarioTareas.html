@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="fragments :: head (titulo='Calendario')"></head>
 
@@ -9,14 +9,15 @@
 <main class="container-fluid pb-5">
     <header class="tareas-cabecera">
         <div>
+            <small class="etiqueta-seccion">MIS TAREAS</small>
             <h1 class="tareas-titulo">Calendario</h1>
             <p class="tareas-subtitulo">Cada tarea aparece en el día de su fecha límite.</p>
         </div>
         <div class="tareas-cabecera__acciones">
-            <nav th:replace="fragments :: selectorVista ('calendario')"></nav>
             <a class="btn-nueva-tarea" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
         </div>
     </header>
+    <nav th:replace="fragments :: selectorVista ('calendario')"></nav>
 
     <section class="cal" aria-labelledby="cal-titulo">
 

@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="fragments :: head (titulo='Papelera del equipo')"></head>
 
-<body>
+<body class="espacio espacio-paneles">
     <div th:replace="fragments :: navbar"></div>
     <div class="container-fluid">
 
         <div class="row mt-3">
             <div class="col d-flex flex-wrap align-items-center justify-content-between">
-                <h2>
+                <h1>
                     Papelera de <span th:text="${equipo.nombre}">Equipo</span>
-                </h2>
+                </h1>
                 <div>
                     <form th:if="${!#lists.isEmpty(tareas)}" method="post"
                         th:action="@{/equipos/{id}/papelera/vaciar(id=${equipo.id})}" class="d-inline"
-                        onsubmit="return confirm('¿Vaciar toda la papelera del equipo? Esta acción no se puede deshacer.');">
+                        data-confirmar="Vaciar papelera" data-descripcion="Se eliminarán definitivamente todas las tareas de esta papelera.">
                         <button type="submit" class="btn btn-danger btn-sm">Vaciar papelera</button>
                     </form>
                     <a class="btn btn-secondary btn-sm ml-2" th:href="@{/equipos/{id}/usuarios(id=${equipo.id})}">Volver
@@ -39,7 +39,7 @@
                     La papelera del equipo está vacía.
                 </p>
 
-                <table class="table table-striped" th:unless="${#lists.isEmpty(tareas)}">
+                <div class="tabla-desplazable"><table class="table table-striped" th:unless="${#lists.isEmpty(tareas)}">
                     <thead>
                         <tr>
                             <th>Id</th>
@@ -68,22 +68,23 @@
                             <td>
                                 <form method="post" class="d-inline"
                                     th:action="@{/equipos/{equipoId}/tareas/{tareaId}/restaurar(equipoId=${equipo.id},tareaId=${tarea.id})}">
-                                    <button type="submit" class="btn btn-success btn-xs">Restaurar</button>
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Restaurar</button>
                                 </form>
                                 <form method="post" class="d-inline"
                                     th:action="@{/equipos/{equipoId}/tareas/{tareaId}/eliminar-definitivamente(equipoId=${equipo.id},tareaId=${tarea.id})}"
-                                    onsubmit="return confirm('¿Eliminar definitivamente esta tarea?');">
-                                    <button type="submit" class="btn btn-danger btn-xs">Eliminar
+                                    data-confirmar="Eliminar definitivamente" data-descripcion="Esta tarea se eliminará definitivamente.">
+                                    <button type="submit" class="btn btn-danger btn-sm">Eliminar
                                         definitivamente</button>
                                 </form>
                             </td>
                         </tr>
                     </tbody>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>
 
+    <div th:replace="fragments :: dialogos"></div>
     <div th:replace="fragments :: javascript"></div>
 </body>
 

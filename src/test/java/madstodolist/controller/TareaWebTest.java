@@ -382,10 +382,10 @@ public class TareaWebTest {
                 // página.
                 // Así evitamos el problema de la expresión regular al tener etiquetas <details>
                 // anidadas.
-                String bloqueCompletadas = html.substring(html.indexOf("<details id=\"completadas\">"));
+                String bloqueCompletadas = html.substring(html.indexOf("<details id=\"completadas\""));
 
                 assertThat(bloqueCompletadas)
-                                .containsPattern("<summary\\b[^>]*>Completadas</summary>")
+                                .containsPattern("<summary\\b[^>]*>Completadas <small>1</small></summary>")
                                 .contains("Completadas", "Lavar coche", "form method=\"post\"",
                                                 "action=\"/tareas/" + tareaId + "/reabrir\"", "Reabrir")
                                 .doesNotContain("Renovar DNI", "/completar");
@@ -625,7 +625,8 @@ public class TareaWebTest {
         }
 
         private String filaDeTarea(String html, Long tareaId) {
-                Matcher fila = Pattern.compile("<tr>\\s*<td>" + tareaId + "</td>.*?</tr>", Pattern.DOTALL)
+                Matcher fila = Pattern.compile("<tr>\\s*<td>" + tareaId + "</td>.*?</tr>|<article class=\"tarea-completada\" data-id=\""
+                                + tareaId + "\">.*?</article>", Pattern.DOTALL)
                                 .matcher(html);
                 assertThat(fila.find()).as("Fila de la tarea %s", tareaId).isTrue();
                 return fila.group();
@@ -1145,7 +1146,7 @@ public class TareaWebTest {
         }
 
         private String filaConTitulo(String html, String titulo) {
-                Matcher filas = Pattern.compile("<tr\\b[^>]*>.*?</tr>", Pattern.DOTALL).matcher(html);
+                Matcher filas = Pattern.compile("<tr\\b[^>]*>.*?</tr>|<article\\b[^>]*>.*?</article>", Pattern.DOTALL).matcher(html);
                 while (filas.find()) {
                         if (filas.group().contains(">" + titulo + "<")) {
                                 return filas.group();

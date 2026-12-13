@@ -1,21 +1,24 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="fragments :: head (titulo='MiDia')"></head>
-<body>
+<body class="espacio dia-page">
 <div th:replace="fragments :: navbar"></div>
 <main class="container-fluid">
-    <h2>MiDia</h2>
+    <header class="tareas-cabecera"><div><small class="etiqueta-seccion">PLAN DE HOY</small>
+        <h1>MiDia</h1>
+        <p th:text="|Total previsto: ${horasPrevistas} h ${minutosPrevistos} min|"></p></div>
         <!-- 024 · ¿Qué hago ahora? -->
     <a class="btn-que-hago mb-3" th:href="@{/usuarios/{id}/que-hago-ahora(id=${usuario.id})}">✨ ¿Qué hago ahora?</a>
-    <p th:text="|Total previsto: ${horasPrevistas} h ${minutosPrevistos} min|"></p>
+    </header>
     <p class="alert" th:classappend="${errorProgramacion == true} ? 'alert-danger' : 'alert-success'"
        th:attr="role=${errorProgramacion == true ? 'alert' : 'status'}" th:if="${!#strings.isEmpty(mensaje)}"
        th:text="${mensaje}"></p>
+    <h2 class="titulo-grupo">Tareas de hoy <small th:text="${#lists.size(tareasMiDia)}"></small></h2>
     <p class="alert alert-info" th:if="${#lists.isEmpty(tareasMiDia)}">
         No tienes tareas seleccionadas para hoy. Vuelve a mis tareas y pulsa «Añadir a MiDia» para elegir una.
     </p>
     <p th:if="${#lists.size(tareasMiDia) > 1}">Arrastra una tarea por el asa ⠿ para cambiar su posición, o usa Subir y Bajar.</p>
-    <table class="table table-striped" th:unless="${#lists.isEmpty(tareasMiDia)}">
+    <div class="tabla-desplazable"><table class="table table-striped" th:unless="${#lists.isEmpty(tareasMiDia)}">
         <thead>
         <tr>
             <th scope="col">Orden</th>
@@ -26,7 +29,7 @@
         </thead>
         <tbody id="orden-mi-dia">
         <tr th:each="tarea, fila : ${tareasMiDia}" th:attr="data-id=${tarea.id}">
-            <td>
+            <td class="orden-tarea">
                 <span class="mi-dia-asa" draggable="true" aria-hidden="true"
                       th:if="${#lists.size(tareasMiDia) > 1}">⠿</span>
                 <form method="post" class="mi-dia-orden" th:action="@{/tareas/{id}/mi-dia/mover(id=${tarea.id})}">
@@ -38,7 +41,7 @@
                             th:disabled="${fila.last}" th:attr="aria-label=|Bajar ${tarea.titulo}|">Bajar</button>
                 </form>
             </td>
-            <td>
+            <td class="nombre-tarea">
                 <s th:if="${tarea.completada}" th:text="${tarea.titulo}"></s>
                 <span th:unless="${tarea.completada}" th:text="${tarea.titulo}"></span>
                 <span class="badge badge-info ml-1"
@@ -47,22 +50,26 @@
                 <small class="text-muted" th:if="${tarea.tiempoEstimado != null}"
                        th:text="|${tarea.tiempoEstimado} min|"></small>
             </td>
-            <td th:text="${tarea.completada} ? 'Completada' : 'Pendiente'"></td>
-            <td>
-                <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='mi-dia')}">Mover fecha límite</a>
-                <form method="post" class="d-inline" th:unless="${tarea.completada}"
-                      th:action="@{/tareas/{id}/posponer/manana(id=${tarea.id})}">
-                    <input type="hidden" name="origen" value="mi-dia">
-                    <button class="btn btn-secondary btn-xs" type="submit">Posponer → Mañana</button>
-                </form>
-                <div th:replace="fragments :: elegirDia(${tarea}, 'mi-dia')"></div>
-                <form method="post" class="d-inline" th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
-                    <button class="btn btn-danger btn-xs" type="submit">Quitar de MiDia</button>
-                </form>
+            <td class="estado-tarea" th:text="${tarea.completada} ? 'Completada' : 'Pendiente'"></td>
+            <td class="controles-tarea">
+                <div class="acciones-tarea">
+                    <a class="btn btn-secondary btn-xs" th:if="${tarea.equipoId == null}" th:href="@{/tareas/{id}/plazo(id=${tarea.id},origen='mi-dia')}">Mover fecha límite</a>
+                    <form method="post" class="d-inline" th:unless="${tarea.completada}"
+                          th:action="@{/tareas/{id}/posponer/manana(id=${tarea.id})}">
+                        <input type="hidden" name="origen" value="mi-dia">
+                        <button class="btn btn-secondary btn-xs" type="submit">Posponer → Mañana</button>
+                    </form>
+                </div>
+                <div class="acciones-planificar">
+                    <div th:replace="fragments :: elegirDia(${tarea}, 'mi-dia')"></div>
+                    <form method="post" class="d-inline" th:action="@{/tareas/{id}/mi-dia/quitar(id=${tarea.id})}">
+                        <button class="btn btn-danger btn-xs" type="submit">Quitar de MiDia</button>
+                    </form>
+                </div>
             </td>
         </tr>
         </tbody>
-    </table>
+    </table></div>
     <a class="btn btn-secondary" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
         Volver a mis tareas
     </a>
