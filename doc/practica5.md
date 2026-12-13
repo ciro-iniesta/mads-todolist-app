@@ -24,21 +24,22 @@
 
 Puntos y COS completas en las tarjetas de Trello.
 
-| Historia | Título | Responsable | PR |
-|---|---|---|---|
-| 019 | Fecha límite y prioridad | Ciro | #28 |
-| 020 | Tareas de equipo | Gálvez | #49 |
-| 022 | Mi día | Toni | #41, #46 |
-| 023 | Tiempo estimado | Toni | #51, #53 |
-| 024 | ¿Qué hago ahora? | Ciro | #61 |
-| 025 | Vista Kanban y calendario | Ciro | #45 |
-| 027 | Posponer tarea | _(pendiente)_ | _(pendiente)_ |
-| 028 | Reordenación manual de Mi día | _(pendiente)_ | _(pendiente)_ |
-| 029 | Verificación de cuenta con código por correo | Ciro | #39 |
-| 030 | Buzón de invitaciones a equipos | Pablo | #57 |
-| 031 | Equipos privados con código de acceso | Pablo | #52 |
-| 032 | Capacidad máxima y propietario de equipo | Pablo | #43 |
-| 033 | Estadísticas personales y de equipo | Ciro | #59 |
+| Historia | Título                                       | Responsable   | PR            |
+| -------- | -------------------------------------------- | ------------- | ------------- |
+| 019      | Fecha límite y prioridad                     | Ciro          | #28           |
+| 020      | Tareas de equipo                             | Gálvez        | #49           |
+| 022      | Mi día                                       | Toni          | #41, #46      |
+| 023      | Tiempo estimado                              | Toni          | #51, #53      |
+| 024      | ¿Qué hago ahora?                             | Ciro          | #61           |
+| 025      | Vista Kanban y calendario                    | Ciro          | #45           |
+| 026      | Papelera de tareas                           | Pablo         | #70           |
+| 027      | Posponer tarea                               | _(pendiente)_ | _(pendiente)_ |
+| 028      | Reordenación manual de Mi día                | _(pendiente)_ | _(pendiente)_ |
+| 029      | Verificación de cuenta con código por correo | Ciro          | #39           |
+| 030      | Buzón de invitaciones a equipos              | Pablo         | #57           |
+| 031      | Equipos privados con código de acceso        | Pablo         | #52           |
+| 032      | Capacidad máxima y propietario de equipo     | Pablo         | #43           |
+| 033      | Estadísticas personales y de equipo          | Ciro          | #59           |
 
 Todas las historias se han desarrollado con TDD (un commit por ciclo rojo-verde-refactor),
 en ramas `feature/*` desde `develop`, integradas con pull request revisado y con GitHub Actions
@@ -67,6 +68,7 @@ cuenta no está verificada, al iniciar sesión se vuelve a pedir el código. La 
 para el código y una cuenta atrás.
 
 **Técnica.**
+
 - `VerificacionService` genera el código con `SecureRandom`, guarda su caducidad y comprueba el
   código (resultado `OK`, `INCORRECTO` o `CADUCADO`).
 - El envío se hace a través de la interfaz `EnvioCorreo` (principios de inversión de dependencias
@@ -82,6 +84,7 @@ para el código y una cuenta atrás.
 
 **Para el usuario.** Las tareas se pueden ver de tres formas, con un selector **Lista · Kanban ·
 Calendario**:
+
 - **Kanban:** columnas Pendiente, En curso y Hecha. Las tarjetas se mueven arrastrándolas o con
   sus botones, y el cambio se guarda al momento.
 - **Calendario mensual:** cada tarea aparece en el día de su fecha límite. Se puede navegar entre
@@ -89,6 +92,7 @@ Calendario**:
   se muestra como una agenda.
 
 **Técnica.**
+
 - El booleano `completada` se sustituye por el enum `EstadoTarea` (`PENDIENTE`, `EN_CURSO`,
   `HECHA`). `isCompletada()` y `setCompletada()` se mantienen calculados a partir del estado, así
   que el código existente sigue funcionando.
@@ -112,6 +116,7 @@ tareas de las que 2 estaban completadas (ids 4 y 6). Tras aplicar la migración 
 ### 033 · Estadísticas personales y de equipo
 
 **Para el usuario.** Nueva página **Estadísticas** en el menú, con dos pestañas:
+
 - **Personal:**
   - Tarjetas con las tareas pendientes, completadas y vencidas, el porcentaje completado y el
     tiempo estimado pendiente.
@@ -123,6 +128,7 @@ tareas de las que 2 estaban completadas (ids 4 y 6). Tras aplicar la migración 
 Si no hay datos, se muestra un mensaje en vez de los gráficos vacíos.
 
 **Técnica.**
+
 - Los cálculos los hace la base de datos con consultas `COUNT`, `SUM` y `GROUP BY` en
   `TareaRepository`. `EstadisticasService` solo completa los huecos (días o prioridades sin
   tareas) y construye los DTO.
@@ -141,17 +147,18 @@ Si no hay datos, se muestra un mensaje en vez de los gráficos vacíos.
 **Para el usuario.** El botón **✨ ¿Qué hago ahora?** de la lista y de Mi día propone una única
 tarea pendiente y explica por qué, por ejemplo: «Te sugiero Entregar informe porque vence mañana,
 tiene prioridad alta y te llevará unos 25 min».
+
 - Con **Otra sugerencia** se pasa a la siguiente de la clasificación hasta que se acaban.
 - Un desplegable enseña cómo se han calculado los puntos.
 - Si no quedan tareas pendientes, se muestra «No tienes tareas pendientes 🎉».
 
 **Técnica.** Heurística explicable, sin IA, en `SugerenciaService`. Cada tarea suma puntos:
 
-| Regla | Puntos |
-|---|---|
+| Regla                                                               | Puntos                          |
+| ------------------------------------------------------------------- | ------------------------------- |
 | Vencida / hoy / mañana / próximos 7 días / más adelante / sin fecha | 500 / 400 / 300 / 200 / 100 / 0 |
-| Prioridad alta / media / baja | 30 / 20 / 10 |
-| Está en Mi día hoy | +5 |
+| Prioridad alta / media / baja                                       | 30 / 20 / 10                    |
+| Está en Mi día hoy                                                  | +5                              |
 
 - A igualdad de puntos gana la de menor tiempo estimado (las que no lo tienen van detrás) y
   después la más antigua.
@@ -232,23 +239,117 @@ entera opcional. En instalaciones que ya aplicaron la migración anterior,
 basta ejecutar el nuevo `ALTER TABLE public.tareas ADD COLUMN posicion integer`.
 Las filas anteriores mantienen su orden por ID hasta que se les asigna posición.
 
-### 030 · Buzón de invitaciones a equipos _(pendiente: Pablo)_
+### 026 · Papelera de tareas (#70)
 
-**Para el usuario.** …
+**Para el usuario.** Al borrar una tarea personal o de equipo (pulsando su botón de borrar o
+arrastrándola directamente sobre el botón de papelera), no se pierde de inmediato sino que pasa
+a una papelera propia (personal o compartida del equipo). Mientras está en la papelera deja de
+aparecer en el resto de vistas de la aplicación (lista, Kanban, calendario, Mi día, sugerencias,
+estadísticas y buscador). Desde la papelera se puede consultar cuándo se borró cada tarea,
+**restaurarla** para devolverla a su estado y ubicación originales, **eliminarla definitivamente**
+de una en una o **vaciar la papelera** completa con confirmación.
 
-**Técnica.** …
+**Técnica.**
 
-### 031 · Equipos privados con código de acceso _(pendiente: Pablo)_
+- Borrado lógico mediante el campo `fechaBorrado` (`LocalDateTime`, opcional) en `Tarea` y
+  `TareaData`, fijado con el `Clock` inyectado al ejecutar `TareaService.borraTarea(id)`. Las
+  consultas activas filtran `fechaBorrado IS NULL`, mientras que las de papelera ordenan por
+  `fechaBorrado DESC, id DESC`.
+- Separación estricta de ámbitos en `TareaService`, `TareaController` y `EquipoController`:
+  - **Papelera personal:** `GET /usuarios/{id}/tareas/papelera` y acciones `POST` para
+    `/tareas/{id}/restaurar`, `/tareas/{id}/eliminar-definitivamente` y
+    `/usuarios/{id}/tareas/papelera/vaciar` (solo para tareas sin equipo del usuario logeado;
+    las tareas de equipo devuelven 403/excepción).
+  - **Papelera de equipo:** `GET /equipos/{id}/papelera` y acciones `POST` para
+    `/equipos/{equipoId}/tareas/{tareaId}/restaurar`,
+    `/equipos/{equipoId}/tareas/{tareaId}/eliminar-definitivamente` y
+    `/equipos/{id}/papelera/vaciar`, protegidas con `exigirMiembro` (403 si no pertenece al
+    equipo, 404 si la tarea no es de ese equipo).
+- En las vistas (`listaTareas.html` y `usuariosEquipo.html`), el fragmento compartido
+  `arrastrarAPapelera` (`fragments.html`) permite arrastrar las tareas sobre las zonas
+  `#zona-papelera-usuario` y `#zona-papelera-equipo`, reutilizando los endpoints de borrado
+  `DELETE /tareas/{id}` y `POST /equipos/{equipoId}/tareas/{tareaId}/borrar`.
+- Migración: bloque 026 en `sql/schema-1.3.0-1.4.0.sql` (`ALTER TABLE public.tareas ADD COLUMN fecha_borrado timestamp without time zone`).
 
-**Para el usuario.** …
+### 030 · Buzón de invitaciones a equipos (#57)
 
-**Técnica.** …
+**Para el usuario.** Desde la ficha de un equipo (`usuariosEquipo`), cualquier miembro puede
+invitar a otro usuario registrado introduciendo su correo electrónico. El usuario invitado ve en
+la barra de navegación el enlace **Buzón** acompañado de un contador con sus invitaciones
+pendientes. En `/buzon` consulta el equipo, quién le invitó y la fecha de envío, y puede
+**Aceptar** (incorporándose al equipo al instante, siempre que no esté lleno) o **Rechazar** la
+invitación.
 
-### 032 · Capacidad máxima y propietario de equipo _(pendiente: Pablo)_
+**Técnica.**
 
-**Para el usuario.** …
+- Nueva entidad `InvitacionEquipo` (`invitaciones_equipo`) con relaciones `@ManyToOne` a
+  `Equipo`, `Usuario` emisor y `Usuario` destinatario, fecha de creación (`fechaCreacion`) y
+  restricción de unicidad `uk_invitacion_equipo_destinatario` sobre `(fk_equipo, fk_destinatario)`
+  para evitar invitaciones duplicadas al mismo equipo.
+- En `EquipoService`, `invitarUsuarioAEquipo` valida que el emisor pertenezca al equipo, que el
+  destinatario exista, que no sea ya miembro y que no tenga otra invitación pendiente para ese
+  equipo. `aceptarInvitacion` y `rechazarInvitacion` comprueban que el usuario logeado sea el
+  destinatario, verifican la capacidad máxima del equipo al aceptar y eliminan la invitación de
+  la tabla tras procesarla.
+- `GlobalControllerAdvice` inyecta globalmente `@ModelAttribute("contadorInvitaciones")` en todas
+  las vistas autenticadas sin crear sesión si no existe, mostrando el número actualizado en el
+  badge de `fragments.html`.
+- Endpoints en `EquipoController`: `POST /equipos/{id}/invitar`, `GET /buzon`,
+  `POST /buzon/invitaciones/{id}/aceptar` y `POST /buzon/invitaciones/{id}/rechazar`.
+- Migración: bloque 030 en `sql/schema-1.3.0-1.4.0.sql` (`CREATE TABLE public.invitaciones_equipo`
+  con claves foráneas `ON DELETE CASCADE`).
 
-**Técnica.** …
+### 031 · Equipos privados con código de acceso (#52)
+
+**Para el usuario.** Al crear un equipo se puede marcar como **privado**, o bien cambiar su
+visibilidad más tarde desde el botón **Privacidad** del listado (disponible para el propietario
+del equipo y el administrador). En `/equipos`, los equipos privados muestran un candado (`🔒`) y
+sustituyen el botón «Unirse» por un acceso con candado que abre un diálogo modal para introducir
+un código de invitación de 5 caracteres (también se puede entrar mediante una invitación al buzón).
+Los miembros del equipo ven el código activo en la tabla, y el propietario o el administrador
+pueden **regenerarlo** al instante con el botón de refresco para invalidar el anterior.
+
+**Técnica.**
+
+- Nuevos atributos `privado` (`boolean`, por defecto `false`) y `codigoInvitacion` (`String` de
+  5 caracteres alfanuméricos generado con `SecureRandom` en `EquipoService`) en `Equipo` y
+  `EquipoData`.
+- `EquipoService.añadirUsuarioAEquipo` bloquea el acceso directo (`POST /equipos/{id}/unirse`)
+  si el equipo es privado; para entrar por código se emplea `unirseAEquipoConCodigo`
+  (`POST /equipos/{id}/unirse-codigo`), que valida el código sin distinguir mayúsculas/minúsculas
+  y comprueba que el equipo no esté lleno.
+- `actualizarPrivacidadEquipo` (`GET/POST /equipos/{id}/privacidad`) y
+  `regenerarCodigoInvitacion` (`POST /equipos/{id}/regenerar-codigo`) comprueban que el
+  usuario logeado sea el propietario del equipo o administrador (devolviendo 401 en caso
+  contrario). Al pasar un equipo de privado a público se limpia `codigoInvitacion` a `null`.
+- Migración: bloque 031 en `sql/schema-1.3.0-1.4.0.sql` (`equipos.privado` con `DEFAULT false` y
+  `equipos.codigo_invitacion` `varchar(5)`).
+
+### 032 · Capacidad máxima y propietario de equipo (#43)
+
+**Para el usuario.** Al crear un equipo se puede definir opcionalmente una **capacidad máxima**
+de miembros (mínimo 2) o dejarlo sin límite, y el usuario que lo crea queda registrado como su
+**propietario**. Tanto en `/equipos` como en la ficha del equipo se muestra la ocupación actual
+(`miembros / capacidad`, por ejemplo `2 / 4`) y, cuando se alcanza el límite, aparece la etiqueta
+**Completo** y se deshabilitan los botones para unirse. El propietario del equipo (además del
+administrador global) dispone del botón **Capacidad** en el listado para ampliar el límite,
+reducirlo (siempre que no quede por debajo de los miembros actuales) o quitarlo.
+
+**Técnica.**
+
+- Nuevos atributos `capacidadMaxima` (`Integer`, opcional) y `propietario` (`@ManyToOne` a
+  `Usuario` en `fk_propietario`) en `Equipo` y `EquipoData`. La sobrecarga
+  `EquipoService.crearEquipo(nombre, descripcion, propietarioId, capacidadMaxima, privado)`
+  asigna el propietario y valida que `capacidadMaxima >= 2` si no es nula.
+- Validación de cupo en `añadirUsuarioAEquipo`, `unirseAEquipoConCodigo` y
+  `aceptarInvitacion`: si `capacidadMaxima != null` y `usuarios.size() >= capacidadMaxima`, se
+  rechaza la incorporación con `"El equipo ya está lleno"`.
+- `EquipoService.actualizarCapacidadMaxima` (`GET/POST /equipos/{id}/capacidad`) comprueba que
+  el usuario logeado sea propietario del equipo o administrador (devolviendo 401 si no lo es) y
+  exige que la nueva capacidad sea `>= 2` y `>= usuarios.size()`.
+- Migración: bloque 032 en `sql/schema-1.3.0-1.4.0.sql` (`equipos.capacidad_maxima` `integer` y
+  `equipos.fk_propietario` con clave foránea a `usuarios(id)`; los equipos existentes quedan sin
+  límite y sin propietario).
 
 ### Rediseño de la interfaz web (#71)
 
@@ -308,18 +409,19 @@ El diagrama de entidades y relaciones de la versión 1.4.0 está en
 `sql/schema-1.3.0-1.4.0.sql` contiene un bloque por historia, cada uno con un comentario que
 explica cómo quedan los datos existentes:
 
-| Bloque | Cambio |
-|---|---|
-| 019 | `tareas.fecha_limite`, `tareas.prioridad` (por defecto `MEDIA`) |
-| 020 | `tareas.equipo_id` con clave foránea a `equipos` |
-| 022 | `tareas.fecha_mi_dia` |
-| 023 | `tareas.tiempo_estimado` (`CHECK` entre 1 y 1440) |
-| 025 | `tareas.estado` (`completada = true` pasa a `HECHA`) y borrado de `completada` |
-| 029 | `usuarios.verificado` (los existentes quedan verificados), código y caducidad |
-| 030 | nueva tabla `invitaciones_equipo` |
-| 031 | `equipos.privado`, `equipos.codigo_invitacion` |
-| 032 | `equipos.capacidad_maxima`, `equipos.fk_propietario` |
-| 033 | `tareas.fecha_completada`, `tareas.completada_por` (las ya hechas se atribuyen a su usuario) |
+| Bloque | Cambio                                                                                       |
+| ------ | -------------------------------------------------------------------------------------------- |
+| 019    | `tareas.fecha_limite`, `tareas.prioridad` (por defecto `MEDIA`)                              |
+| 020    | `tareas.equipo_id` con clave foránea a `equipos`                                             |
+| 022    | `tareas.fecha_mi_dia`                                                                        |
+| 023    | `tareas.tiempo_estimado` (`CHECK` entre 1 y 1440)                                            |
+| 025    | `tareas.estado` (`completada = true` pasa a `HECHA`) y borrado de `completada`               |
+| 026    | `tareas.fecha_borrado` (borrado lógico para papelera personal y de equipo)                   |
+| 029    | `usuarios.verificado` (los existentes quedan verificados), código y caducidad                |
+| 030    | nueva tabla `invitaciones_equipo`                                                            |
+| 031    | `equipos.privado`, `equipos.codigo_invitacion`                                               |
+| 032    | `equipos.capacidad_maxima`, `equipos.fk_propietario`                                         |
+| 033    | `tareas.fecha_completada`, `tareas.completada_por` (las ya hechas se atribuyen a su usuario) |
 
 ### Validación previa del script (11/12/2026)
 
@@ -348,8 +450,8 @@ y se aplicó el script completo con `ON_ERROR_STOP=1` y `--single-transaction`.
 
 ### Capturas de los tableros
 
-| Fecha | Trello | GitHub Projects |
-|---|---|---|
+| Fecha     | Trello             | GitHub Projects    |
+| --------- | ------------------ | ------------------ |
 | _(fecha)_ | `img/trello-1.png` | `img/github-1.png` |
 | _(fecha)_ | `img/trello-2.png` | `img/github-2.png` |
 | _(fecha)_ | `img/trello-3.png` | `img/github-3.png` |
@@ -360,20 +462,20 @@ y se aplicó el script completo con `ON_ERROR_STOP=1` y `--single-transaction`.
 Datos obtenidos de GitHub el 11/12/2026, a mitad del cierre del sprint. Hay que actualizarlos al
 final.
 
-| Día | PR integrados | PR |
-|---|---|---|
-| 07/12 | 1 | #28 |
-| 08/12 | 3 | #37, #38, #39 |
-| 09/12 | 4 | #41, #43, #45, #46 |
-| 10/12 | 6 | #49, #51, #52, #53, #57, #59 |
-| 11/12 | 0 (1 abierto) | #61 |
+| Día   | PR integrados | PR                           |
+| ----- | ------------- | ---------------------------- |
+| 07/12 | 1             | #28                          |
+| 08/12 | 3             | #37, #38, #39                |
+| 09/12 | 4             | #41, #43, #45, #46           |
+| 10/12 | 6             | #49, #51, #52, #53, #57, #59 |
+| 11/12 | 0 (1 abierto) | #61                          |
 
-| Autor | PR integrados |
-|---|---|
-| Ciro | 6 (#28, #37, #38, #39, #45, #59) + #61 abierto |
-| Toni | 4 (#41, #46, #51, #53) |
-| Pablo | 3 (#43, #52, #57) |
-| Gálvez | 1 (#49) |
+| Autor  | PR integrados                                  |
+| ------ | ---------------------------------------------- |
+| Ciro   | 6 (#28, #37, #38, #39, #45, #59) + #61 abierto |
+| Toni   | 4 (#41, #46, #51, #53)                         |
+| Pablo  | 3 (#43, #52, #57)                              |
+| Gálvez | 1 (#49)                                        |
 
 La integración se concentró en la última semana del sprint. Lo comentamos en la retrospectiva.
 
