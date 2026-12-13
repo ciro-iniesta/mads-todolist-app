@@ -21,7 +21,7 @@ import madstodolist.dto.InvitacionEquipoData;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
-public class EquipoServiceTest {
+public class    EquipoServiceTest {
 
         @Autowired
         EquipoService equipoService;
@@ -977,4 +977,66 @@ public class EquipoServiceTest {
                                 .extracting(UsuarioData::getId)
                                 .doesNotContain(invitadoId);
         }
+
+        @Test
+        public void modificarDescripcionEquipoActualizaDescripcionPersistida() {
+                // GIVEN: un equipo con una descripción inicial
+                EquipoData equipo = equipoService.crearEquipo("Equipo", "Descripción antigua");
+
+                // WHEN: se modifica la descripción
+                EquipoData modificado = equipoService.modificarDescripcionEquipo(equipo.getId(), "Descripción nueva");
+
+                // THEN: se devuelve y se persiste la nueva
+                assertThat(modificado.getDescripcion()).isEqualTo("Descripción nueva");
+                // recupera el equipo con el mismo método que usa el test de renombrar
+                assertThat(equipoService.recuperarEquipo(equipo.getId()).getDescripcion()).isEqualTo("Descripción nueva");
+        }
+
+        @Test
+        public void modificarDescripcionEnBlancoDejaElEquipoSinDescripcion() {
+                // GIVEN: un equipo con descripción
+                EquipoData equipo = equipoService.crearEquipo("Equipo", "Algo");
+
+                // WHEN: se modifica con una descripción en blanco
+                EquipoData modificado = equipoService.modificarDescripcionEquipo(equipo.getId(), "   ");
+
+                // THEN: se guarda como vacía (null) y se persiste
+                assertThat(modificado.getDescripcion()).isNull();
+                assertThat(equipoService.recuperarEquipo(equipo.getId()).getDescripcion()).isNull();
+        }
+
+        @Test
+        public void modificarDescripcionRechazaEquipoInexistente() {
+                // GIVEN / WHEN / THEN: un equipo que no existe se rechaza
+                assertThatThrownBy(() -> equipoService.modificarDescripcionEquipo(999999L, "Nueva"))
+                        .isInstanceOf(EquipoServiceException.class)
+                        .hasMessageContaining("no existe");
+        }
+
+        @Test
+        public void modificarDescripcionRechazaMasDe255Caracteres() {
+                // GIVEN: un equipo y una descripción de 256 caracteres
+                EquipoData equipo = equipoService.crearEquipo("Equipo", "Corta");
+                String larga = new String(new char[256]).replace('\0', 'x');
+
+                // WHEN / THEN: se rechaza y se conserva la descripción anterior
+                assertThatThrownBy(() -> equipoService.modificarDescripcionEquipo(equipo.getId(), larga))
+                        .isInstanceOf(EquipoServiceException.class)
+                        .hasMessageContaining("descripción");
+                assertThat(equipoService.recuperarEquipo(equipo.getId()).getDescripcion()).isEqualTo("Corta");
+        }
+
+        @Test
+        public void modificarDescripcionAceptaExactamente255Caracteres() {
+                // GIVEN: un equipo y una descripción de justo 255 caracteres
+                EquipoData equipo = equipoService.crearEquipo("Equipo", "Corta");
+                String limite = new String(new char[255]).replace('\0', 'x');
+
+                // WHEN
+                EquipoData modificado = equipoService.modificarDescripcionEquipo(equipo.getId(), limite);
+
+                // THEN: se acepta
+                assertThat(modificado.getDescripcion()).hasSize(255);
+        }
 }
+
