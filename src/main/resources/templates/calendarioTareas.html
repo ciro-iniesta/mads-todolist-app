@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Calendario')"></head>
+
+<body class="tareas-page">
+<div th:replace="fragments :: navbar"></div>
+
+<main class="container-fluid pb-5">
+    <header class="tareas-cabecera">
+        <div>
+            <small class="etiqueta-seccion">MIS TAREAS</small>
+            <h1 class="tareas-titulo">Calendario</h1>
+            <p class="tareas-subtitulo">Cada tarea aparece en el día de su fecha límite.</p>
+        </div>
+        <div class="tareas-cabecera__acciones">
+            <a class="btn-nueva-tarea" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
+        </div>
+    </header>
+    <nav th:replace="fragments :: selectorVista ('calendario')"></nav>
+
+    <section class="cal" aria-labelledby="cal-titulo">
+
+        <!-- Barra: flechas, mes y contador -->
+        <div class="cal-barra">
+            <div class="cal-barra__nav">
+                <a class="cal-flecha" aria-label="Mes anterior" title="Mes anterior"
+                   th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id},mes=${calendario.mesAnterior})}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                </a>
+                <a class="cal-flecha" aria-label="Mes siguiente" title="Mes siguiente"
+                   th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id},mes=${calendario.mesSiguiente})}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </a>
+                <h2 id="cal-titulo" class="cal-titulo" th:text="${calendario.titulo}">Diciembre 2026</h2>
+                <a class="cal-hoy" th:unless="${calendario.mesActual}"
+                   th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">Hoy</a>
+            </div>
+            <span class="cal-contador"
+                  th:text="${calendario.totalTareas == 0 ? 'Sin tareas este mes' : (calendario.totalTareas == 1 ? '1 tarea este mes' : calendario.totalTareas + ' tareas este mes')}">3 tareas este mes</span>
+        </div>
+
+        <!-- Rejilla mensual (escritorio y tablet) -->
+        <div class="cal-rejilla" role="grid" aria-labelledby="cal-titulo">
+            <div class="cal-fila cal-fila--cabecera" role="row">
+                <div class="cal-nombre-dia" role="columnheader">Lun</div>
+                <div class="cal-nombre-dia" role="columnheader">Mar</div>
+                <div class="cal-nombre-dia" role="columnheader">Mié</div>
+                <div class="cal-nombre-dia" role="columnheader">Jue</div>
+                <div class="cal-nombre-dia" role="columnheader">Vie</div>
+                <div class="cal-nombre-dia cal-nombre-dia--finde" role="columnheader">Sáb</div>
+                <div class="cal-nombre-dia cal-nombre-dia--finde" role="columnheader">Dom</div>
+            </div>
+
+            <div class="cal-fila" role="row" th:each="semana : ${calendario.semanas}">
+                <div class="cal-dia" role="gridcell" th:each="dia : ${semana}"
+                     th:classappend="${(dia.delMes ? '' : 'cal-dia--otro-mes ') + (dia.hoy ? 'cal-dia--hoy ' : '') + (dia.finDeSemana ? 'cal-dia--finde' : '')}">
+                    <span class="cal-dia__numero" th:text="${dia.numero}">9</span>
+                    <ul class="cal-dia__tareas">
+                        <!-- Se muestran 3 tareas como máximo; el resto, en "+N más" -->
+                        <li th:each="tarea, it : ${dia.tareas}" th:if="${it.index < 3}">
+                            <a th:replace="fragments :: pildoraCalendario"></a>
+                        </li>
+                    </ul>
+                    <details class="cal-mas" th:if="${#lists.size(dia.tareas) > 3}">
+                        <summary th:text="'+' + ${#lists.size(dia.tareas) - 3} + ' más'">+2 más</summary>
+                        <ul class="cal-dia__tareas">
+                            <li th:each="tarea, it : ${dia.tareas}" th:if="${it.index >= 3}">
+                                <a th:replace="fragments :: pildoraCalendario"></a>
+                            </li>
+                        </ul>
+                    </details>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agenda (móvil): solo los días del mes que tienen tareas -->
+        <div class="cal-agenda">
+            <th:block th:each="semana : ${calendario.semanas}">
+                <th:block th:each="dia : ${semana}">
+                    <section class="cal-agenda__dia" th:if="${dia.delMes and !#lists.isEmpty(dia.tareas)}"
+                             th:classappend="${dia.hoy} ? 'cal-agenda__dia--hoy'">
+                        <div class="cal-agenda__fecha">
+                            <span class="cal-agenda__numero" th:text="${dia.numero}">13</span>
+                            <span class="cal-agenda__semana"
+                                  th:text="${#strings.arraySplit('lun,mar,mié,jue,vie,sáb,dom', ',')[dia.fecha.dayOfWeek.value - 1]}">lun</span>
+                        </div>
+                        <ul class="cal-dia__tareas">
+                            <li th:each="tarea : ${dia.tareas}">
+                                <a th:replace="fragments :: pildoraCalendario"></a>
+                            </li>
+                        </ul>
+                    </section>
+                </th:block>
+            </th:block>
+            <p class="cal-agenda__vacio" th:if="${calendario.totalTareas == 0}">
+                No tienes tareas con fecha límite este mes.
+            </p>
+        </div>
+
+        <!-- Leyenda -->
+        <ul class="cal-leyenda" aria-label="Leyenda">
+            <li><span class="cal-tarea__punto cal-leyenda__punto--alta"></span>Prioridad alta</li>
+            <li><span class="cal-tarea__punto cal-leyenda__punto--media"></span>Media</li>
+            <li><span class="cal-tarea__punto cal-leyenda__punto--baja"></span>Baja</li>
+            <li><span class="cal-leyenda__muestra cal-leyenda__muestra--vencida">Vencida</span></li>
+            <li><span class="cal-leyenda__muestra cal-leyenda__muestra--hecha">Completada</span></li>
+        </ul>
+    </section>
+</main>
+
+<div th:replace="fragments::javascript"/>
+</body>
+</html>

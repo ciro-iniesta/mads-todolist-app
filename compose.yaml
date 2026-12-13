@@ -17,6 +17,12 @@ services:
       timeout: 5s
       retries: 10
 
+  # 029 · Servidor de correo falso para desarrollo: bandeja en http://localhost:8025
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+
   app:
     build: .
     image: mads-todolist:dev
@@ -28,9 +34,13 @@ services:
       SPRING_DATASOURCE_USERNAME: mads
       SPRING_DATASOURCE_PASSWORD: mads
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_MAIL_HOST: mailpit       # 029
+      SPRING_MAIL_PORT: 1025          # 029 (puerto SMTP de Mailpit)
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
 volumes:
   postgres_data:

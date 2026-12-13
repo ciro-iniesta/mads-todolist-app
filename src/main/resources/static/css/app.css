@@ -1,0 +1,1926 @@
+/* ==========================================================================
+   ToDoList · estilos propios (sobre Bootstrap 4)
+   --------------------------------------------------------------------------
+   1. Variables de diseño (colores, radios, sombras): reutilizables en toda
+      la app. Cambiar aquí el color principal lo cambia en todas partes.
+   2. Pantallas de acceso (login, registro, verificación): todo va bajo
+      .auth-page, así no afecta al resto de páginas.
+   ========================================================================== */
+
+/* 1. Variables de diseño ------------------------------------------------- */
+:root {
+    --color-primario: #4f46e5;          /* índigo */
+    --color-primario-oscuro: #4338ca;
+    --color-primario-suave: #eef2ff;
+    --color-acento: #7c3aed;            /* violeta, para degradados */
+    --color-texto: #1e293b;
+    --color-texto-suave: #64748b;
+    --color-borde: #e2e8f0;
+    --color-fondo: #f8fafc;
+    --color-exito: #059669;
+    --color-exito-suave: #ecfdf5;
+    --color-error: #dc2626;
+    --color-error-suave: #fef2f2;
+
+    --radio-sm: 8px;
+    --radio: 12px;
+    --radio-lg: 20px;
+
+    --sombra-sm: 0 1px 2px rgba(15, 23, 42, .06);
+    --sombra: 0 10px 30px -10px rgba(15, 23, 42, .18);
+    --sombra-lg: 0 25px 60px -15px rgba(49, 46, 129, .35);
+
+    --fuente: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+              Arial, "Noto Sans", sans-serif;
+}
+
+body {
+    font-family: var(--fuente);
+    color: var(--color-texto);
+}
+
+/* 2. Pantallas de acceso -------------------------------------------------- */
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    /* Fondo: degradado suave con dos "manchas" de color difuminadas */
+    background:
+        radial-gradient(circle at 15% 20%, rgba(124, 58, 237, .18), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(79, 70, 229, .20), transparent 45%),
+        linear-gradient(135deg, #f5f3ff 0%, #eef2ff 50%, #f8fafc 100%);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border-radius: var(--radio-lg);
+    box-shadow: var(--sombra-lg);
+    padding: 2.5rem 2.25rem 2rem;
+    animation: aparecer .35s ease-out;
+}
+
+.auth-card--ancha {
+    max-width: 480px;
+}
+
+@keyframes aparecer {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Marca: icono + nombre de la app */
+.auth-marca {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--color-texto);
+    margin-bottom: 1.75rem;
+    text-decoration: none;
+}
+
+.auth-marca:hover {
+    color: var(--color-texto);
+    text-decoration: none;
+}
+
+.auth-marca__icono {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 6px 16px -6px rgba(79, 70, 229, .7);
+}
+
+.auth-titulo {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin-bottom: .35rem;
+}
+
+.auth-subtitulo {
+    color: var(--color-texto-suave);
+    margin-bottom: 1.75rem;
+}
+
+/* Campos de formulario */
+.auth-page label {
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--color-texto);
+    margin-bottom: .35rem;
+}
+
+.auth-page .form-control {
+    height: auto;
+    padding: .7rem .9rem;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-sm);
+    box-shadow: var(--sombra-sm);
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.auth-page .form-control:focus {
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, .15);
+}
+
+.auth-page .form-text {
+    color: var(--color-texto-suave);
+}
+
+/* Botones */
+.btn-auth {
+    display: block;
+    width: 100%;
+    padding: .75rem 1rem;
+    border: 0;
+    border-radius: var(--radio-sm);
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 8px 20px -8px rgba(79, 70, 229, .8);
+    transition: transform .1s, box-shadow .15s, filter .15s;
+}
+
+.btn-auth:hover,
+.btn-auth:focus {
+    color: #fff;
+    filter: brightness(1.07);
+    box-shadow: 0 10px 24px -8px rgba(79, 70, 229, .9);
+}
+
+.btn-auth:active {
+    transform: translateY(1px);
+}
+
+.btn-auth-secundario {
+    display: block;
+    width: 100%;
+    padding: .65rem 1rem;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-sm);
+    background: #fff;
+    color: var(--color-texto);
+    font-weight: 600;
+    transition: background .15s, border-color .15s;
+}
+
+.btn-auth-secundario:hover {
+    background: var(--color-fondo);
+    border-color: #cbd5e1;
+}
+
+/* Botón secundario destacado (p. ej. "Reenviar código" cuando el código caducó) */
+.btn-auth-secundario--destacado {
+    border-color: var(--color-primario);
+    color: var(--color-primario);
+    background: var(--color-primario-suave);
+}
+
+/* Avisos */
+.auth-aviso {
+    display: flex;
+    gap: .6rem;
+    align-items: flex-start;
+    padding: .8rem 1rem;
+    border-radius: var(--radio-sm);
+    font-size: .9rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid transparent;
+}
+
+.auth-aviso ul {
+    margin: 0;
+    padding-left: 1rem;
+}
+
+.auth-aviso--error {
+    background: var(--color-error-suave);
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.auth-aviso--exito {
+    background: var(--color-exito-suave);
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+/* Pie de la tarjeta: "¿No tienes cuenta? Regístrate" */
+.auth-pie {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-borde);
+    text-align: center;
+    font-size: .9rem;
+    color: var(--color-texto-suave);
+}
+
+.auth-pie a,
+.auth-enlace {
+    color: var(--color-primario);
+    font-weight: 600;
+}
+
+.auth-pie a:hover,
+.auth-enlace:hover {
+    color: var(--color-primario-oscuro);
+}
+
+/* Casilla de administrador */
+.auth-casilla {
+    padding: .75rem .9rem .75rem 2.2rem;
+    border: 1px dashed var(--color-borde);
+    border-radius: var(--radio-sm);
+    background: var(--color-fondo);
+}
+
+/* --- Verificación del correo (029) -------------------------------------- */
+
+/* Icono grande del sobre */
+.verif-icono {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 1.25rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-primario);
+    background: var(--color-primario-suave);
+    box-shadow: 0 0 0 8px rgba(79, 70, 229, .06);
+}
+
+.verif-email {
+    color: var(--color-texto);
+    font-weight: 600;
+    word-break: break-all;
+}
+
+/* Las 6 cajas del código */
+.otp {
+    display: flex;
+    justify-content: center;
+    gap: .5rem;
+    margin: 1.75rem 0 1rem;
+}
+
+.otp__caja {
+    width: 48px;
+    height: 58px;
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--color-texto);
+    border: 1.5px solid var(--color-borde);
+    border-radius: var(--radio);
+    background: #fff;
+    box-shadow: var(--sombra-sm);
+    caret-color: var(--color-primario);
+    transition: border-color .15s, box-shadow .15s, transform .1s;
+}
+
+.otp__caja:focus {
+    outline: none;
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, .15);
+    transform: translateY(-1px);
+}
+
+.otp__caja--llena {
+    border-color: #a5b4fc;
+    background: var(--color-primario-suave);
+}
+
+/* Separación visual entre los 3 primeros y los 3 últimos dígitos */
+.otp__caja:nth-child(3) {
+    margin-right: .6rem;
+}
+
+/* Si hay error, las cajas tiemblan y se marcan en rojo */
+.otp--error .otp__caja {
+    border-color: #fca5a5;
+    animation: temblar .35s ease-in-out;
+}
+
+@keyframes temblar {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-4px); }
+    75%      { transform: translateX(4px); }
+}
+
+/* Cuenta atrás */
+.verif-cuenta {
+    text-align: center;
+    font-size: .875rem;
+    color: var(--color-texto-suave);
+    margin-bottom: 1.5rem;
+}
+
+.verif-cuenta strong {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-texto);
+}
+
+.verif-cuenta--caducada,
+.verif-cuenta--caducada strong {
+    color: var(--color-error);
+}
+
+.verif-separador {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin: 1.25rem 0;
+    font-size: .8rem;
+    color: var(--color-texto-suave);
+}
+
+.verif-separador::before,
+.verif-separador::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-borde);
+}
+
+/* Móviles pequeños */
+@media (max-width: 400px) {
+    .auth-card {
+        padding: 2rem 1.25rem 1.5rem;
+    }
+
+    .otp {
+        gap: .35rem;
+    }
+
+    .otp__caja {
+        width: 40px;
+        height: 50px;
+        font-size: 1.35rem;
+    }
+}
+
+
+/* ==========================================================================
+   3. Páginas de tareas (025): cabecera, selector de vista y tablero Kanban.
+      Todo va bajo .tareas-page o con prefijo propio (.kanban-, .selector-vista)
+      para no afectar al resto de la aplicación.
+   ========================================================================== */
+
+.tareas-page {
+    background: var(--color-fondo);
+    min-height: 100vh;
+}
+
+/* Cabecera: título a la izquierda, selector y botón a la derecha */
+.tareas-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.tareas-titulo {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin: 0;
+}
+
+.tareas-subtitulo {
+    color: var(--color-texto-suave);
+    margin: .25rem 0 0;
+}
+
+.tareas-cabecera__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+
+.btn-nueva-tarea {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .55rem 1rem;
+    border-radius: var(--radio-sm);
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 8px 20px -10px rgba(79, 70, 229, .9);
+}
+
+.btn-nueva-tarea:hover {
+    color: #fff;
+    text-decoration: none;
+    filter: brightness(1.07);
+}
+
+/* Selector de vista: Lista · Kanban · Calendario (control segmentado) */
+.selector-vista {
+    display: inline-flex;
+    padding: 4px;
+    gap: 2px;
+    background: #e9edf5;
+    border-radius: 10px;
+}
+
+.selector-vista__opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .4rem .85rem;
+    border-radius: 7px;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--color-texto-suave);
+    transition: background .15s, color .15s;
+}
+
+.selector-vista__opcion:hover {
+    color: var(--color-texto);
+    text-decoration: none;
+}
+
+.selector-vista__opcion--activa,
+.selector-vista__opcion--activa:hover {
+    background: #fff;
+    color: var(--color-primario);
+    box-shadow: var(--sombra-sm);
+}
+
+/* --- Tablero Kanban ------------------------------------------------------ */
+.kanban {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .kanban {
+        grid-template-columns: 1fr;
+    }
+}
+
+.kanban-columna {
+    background: #eef1f6;
+    border-radius: var(--radio-lg);
+    padding: 1rem;
+    border: 2px solid transparent;
+    transition: border-color .15s, background .15s;
+}
+
+/* Columna sobre la que se está arrastrando una tarjeta */
+.kanban-columna--destino {
+    border-color: var(--color-primario);
+    border-style: dashed;
+    background: var(--color-primario-suave);
+}
+
+.kanban-columna__cabecera {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .9rem;
+    padding: 0 .25rem;
+}
+
+.kanban-columna__cabecera h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.kanban-columna__punto {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #94a3b8;
+}
+
+.kanban-columna--en-curso .kanban-columna__punto { background: #f59e0b; }
+.kanban-columna--hecha .kanban-columna__punto { background: var(--color-exito); }
+
+.kanban-columna__contador {
+    margin-left: auto;
+    min-width: 26px;
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    background: #fff;
+    font-size: .8rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--color-texto-suave);
+}
+
+.kanban-columna__lista {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    min-height: 90px;
+}
+
+/* Columna vacía: hueco donde soltar */
+.kanban-columna--vacia .kanban-columna__lista::after {
+    content: "Arrastra aquí una tarea";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 90px;
+    border: 2px dashed #cbd5e1;
+    border-radius: var(--radio);
+    color: #94a3b8;
+    font-size: .875rem;
+}
+
+/* Tarjeta */
+.kanban-tarjeta {
+    position: relative;
+    background: #fff;
+    border-radius: var(--radio);
+    padding: .85rem .95rem .75rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
+    border-left: 4px solid #cbd5e1;
+    cursor: grab;
+    transition: transform .12s, box-shadow .12s, opacity .12s;
+}
+
+.kanban-tarjeta:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sombra);
+}
+
+.kanban-tarjeta:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, .35);
+}
+
+.kanban-tarjeta--alta  { border-left-color: var(--color-error); }
+.kanban-tarjeta--media { border-left-color: #f59e0b; }
+.kanban-tarjeta--baja  { border-left-color: #94a3b8; }
+
+.kanban-tarjeta--arrastrando {
+    opacity: .45;
+    cursor: grabbing;
+}
+
+.kanban-tarjeta--guardando {
+    opacity: .7;
+}
+
+.kanban-tarjeta__fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .4rem;
+}
+
+.kanban-tarjeta__titulo {
+    font-size: .975rem;
+    font-weight: 600;
+    margin: 0 0 .4rem;
+    word-break: break-word;
+}
+
+.kanban-tarjeta__editar {
+    color: #94a3b8;
+    padding: 2px;
+    border-radius: 6px;
+}
+
+.kanban-tarjeta__editar:hover {
+    color: var(--color-primario);
+    background: var(--color-primario-suave);
+}
+
+.kanban-prioridad {
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: .15rem .5rem;
+    border-radius: 999px;
+}
+
+.kanban-prioridad--alta  { background: var(--color-error-suave); color: #b91c1c; }
+.kanban-prioridad--media { background: #fffbeb; color: #b45309; }
+.kanban-prioridad--baja  { background: #f1f5f9; color: #475569; }
+
+.kanban-tarjeta__fecha {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .8rem;
+    color: var(--color-texto-suave);
+    margin: 0 0 .5rem;
+}
+
+.kanban-tarjeta__fecha--vencida {
+    color: var(--color-error);
+    font-weight: 600;
+}
+
+/* Tarjeta hecha: título tachado, sin aviso de vencida */
+.kanban-tarjeta--hecha .kanban-tarjeta__titulo {
+    text-decoration: line-through;
+    color: var(--color-texto-suave);
+}
+
+.kanban-tarjeta--hecha .kanban-tarjeta__fecha--vencida {
+    color: var(--color-texto-suave);
+    font-weight: normal;
+}
+
+.kanban-tarjeta--hecha .kanban-tarjeta__vencida {
+    display: none;
+}
+
+/* Botones "mover a": alternativa al arrastre (teclado y móvil) */
+.kanban-tarjeta__mover {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    padding-top: .5rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.kanban-mover {
+    border: 1px solid var(--color-borde);
+    background: #fff;
+    border-radius: 999px;
+    padding: .1rem .6rem;
+    font-size: .75rem;
+    color: var(--color-texto-suave);
+    cursor: pointer;
+}
+
+.kanban-mover:hover {
+    border-color: var(--color-primario);
+    color: var(--color-primario);
+}
+
+/* Se oculta el botón de la columna en la que ya está la tarjeta */
+.kanban-tarjeta[data-estado="PENDIENTE"] [data-mover="PENDIENTE"],
+.kanban-tarjeta[data-estado="EN_CURSO"] [data-mover="EN_CURSO"],
+.kanban-tarjeta[data-estado="HECHA"] [data-mover="HECHA"] {
+    display: none;
+}
+
+/* Aviso flotante tras mover una tarjeta */
+.kanban-aviso {
+    position: fixed;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    z-index: 1050;
+    padding: .75rem 1.1rem;
+    border-radius: var(--radio);
+    background: var(--color-texto);
+    color: #fff;
+    font-size: .9rem;
+    box-shadow: var(--sombra-lg);
+}
+
+.kanban-aviso--error {
+    background: var(--color-error);
+}
+
+
+/* --- Calendario mensual (025) -------------------------------------------- */
+.cal {
+    background: #fff;
+    border-radius: var(--radio-lg);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .06), 0 12px 32px -18px rgba(15, 23, 42, .25);
+    overflow: hidden;
+}
+
+/* Barra superior: flechas, título del mes, "Hoy" y contador */
+.cal-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--color-borde);
+}
+
+.cal-barra__nav {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+}
+
+.cal-flecha {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: var(--color-texto-suave);
+    transition: background .15s, color .15s;
+}
+
+.cal-flecha:hover {
+    background: var(--color-primario-suave);
+    color: var(--color-primario);
+}
+
+.cal-titulo {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    margin: 0 .5rem 0 .4rem;
+}
+
+.cal-hoy {
+    padding: .3rem .85rem;
+    border: 1px solid var(--color-borde);
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--color-texto);
+    transition: border-color .15s, color .15s;
+}
+
+.cal-hoy:hover {
+    border-color: var(--color-primario);
+    color: var(--color-primario);
+    text-decoration: none;
+}
+
+.cal-contador {
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--color-texto-suave);
+    background: var(--color-fondo);
+    border-radius: 999px;
+    padding: .3rem .8rem;
+}
+
+/* Rejilla: 7 columnas iguales */
+.cal-fila {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-fila--cabecera {
+    border-bottom: 1px solid var(--color-borde);
+    background: #fbfcfe;
+}
+
+.cal-nombre-dia {
+    padding: .6rem .75rem;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-texto-suave);
+}
+
+.cal-nombre-dia--finde {
+    color: #94a3b8;
+}
+
+.cal-dia {
+    min-height: 120px;
+    padding: .45rem .5rem .55rem;
+    border-right: 1px solid #eef1f6;
+    border-bottom: 1px solid #eef1f6;
+    transition: background .15s;
+}
+
+.cal-dia:nth-child(7n) {
+    border-right: 0;
+}
+
+.cal-fila:last-child .cal-dia {
+    border-bottom: 0;
+}
+
+.cal-dia:hover {
+    background: #fafbff;
+}
+
+.cal-dia--finde {
+    background: #fcfcfd;
+}
+
+.cal-dia--otro-mes {
+    background: #f8fafc;
+}
+
+.cal-dia--otro-mes .cal-dia__numero {
+    color: #cbd5e1;
+}
+
+.cal-dia__numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    margin-bottom: .3rem;
+    border-radius: 50%;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--color-texto);
+}
+
+/* Hoy: número dentro de un círculo de color */
+.cal-dia--hoy {
+    background: #fafaff;
+}
+
+.cal-dia--hoy .cal-dia__numero {
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 4px 10px -4px rgba(79, 70, 229, .8);
+}
+
+.cal-dia__tareas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+/* Tarea: "píldora" con un punto del color de su prioridad */
+.cal-tarea {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .2rem .45rem;
+    border-radius: 6px;
+    font-size: .78rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--color-texto);
+    background: var(--color-primario-suave);
+    transition: filter .15s, transform .1s;
+}
+
+.cal-tarea:hover {
+    color: var(--color-texto);
+    text-decoration: none;
+    filter: brightness(.96);
+    transform: translateX(1px);
+}
+
+.cal-tarea__titulo {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cal-tarea__punto {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #94a3b8;
+}
+
+.cal-tarea--alta .cal-tarea__punto,
+.cal-leyenda__punto--alta { background: var(--color-error); }
+.cal-tarea--media .cal-tarea__punto,
+.cal-leyenda__punto--media { background: #f59e0b; }
+.cal-tarea--baja .cal-tarea__punto,
+.cal-leyenda__punto--baja { background: #94a3b8; }
+
+/* Vencida: en rojo */
+.cal-tarea--vencida {
+    background: var(--color-error-suave);
+    color: #b91c1c;
+    box-shadow: inset 2px 0 0 var(--color-error);
+}
+
+.cal-tarea--vencida:hover {
+    color: #b91c1c;
+}
+
+/* Completada: tachada y atenuada */
+.cal-tarea--hecha {
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+.cal-tarea--hecha .cal-tarea__titulo {
+    text-decoration: line-through;
+}
+
+.cal-tarea--hecha .cal-tarea__punto {
+    opacity: .5;
+}
+
+/* "+N más": desplegable sin JavaScript */
+.cal-mas {
+    margin-top: 3px;
+}
+
+.cal-mas summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--color-primario);
+    padding: .1rem .45rem;
+    border-radius: 6px;
+}
+
+.cal-mas summary::-webkit-details-marker {
+    display: none;
+}
+
+.cal-mas summary:hover {
+    background: var(--color-primario-suave);
+}
+
+.cal-mas[open] summary {
+    margin-bottom: 3px;
+}
+
+/* Agenda: solo en móvil */
+.cal-agenda {
+    display: none;
+}
+
+.cal-agenda__dia {
+    display: flex;
+    gap: 1rem;
+    padding: .9rem 1.1rem;
+    border-bottom: 1px solid #eef1f6;
+}
+
+.cal-agenda__fecha {
+    flex: 0 0 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.cal-agenda__numero {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.cal-agenda__semana {
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--color-texto-suave);
+}
+
+.cal-agenda__dia--hoy .cal-agenda__numero {
+    color: var(--color-primario);
+}
+
+.cal-agenda__dia .cal-dia__tareas {
+    flex: 1;
+    gap: 6px;
+}
+
+.cal-agenda__dia .cal-tarea {
+    font-size: .9rem;
+    padding: .45rem .65rem;
+}
+
+.cal-agenda__vacio {
+    margin: 0;
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--color-texto-suave);
+}
+
+/* Leyenda */
+.cal-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: .85rem 1.25rem;
+    border-top: 1px solid var(--color-borde);
+    font-size: .8rem;
+    color: var(--color-texto-suave);
+}
+
+.cal-leyenda li {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.cal-leyenda__muestra {
+    padding: .05rem .5rem;
+    border-radius: 5px;
+    font-weight: 500;
+}
+
+.cal-leyenda__muestra--vencida {
+    background: var(--color-error-suave);
+    color: #b91c1c;
+}
+
+.cal-leyenda__muestra--hecha {
+    background: #f1f5f9;
+    color: #94a3b8;
+    text-decoration: line-through;
+}
+
+@media (max-width: 991px) {
+    .cal-dia {
+        min-height: 96px;
+        padding: .35rem;
+    }
+
+    .cal-tarea {
+        font-size: .72rem;
+        padding: .15rem .35rem;
+    }
+}
+
+/* En móvil la rejilla no cabe: se muestra la agenda */
+@media (max-width: 700px) {
+    .cal-rejilla {
+        display: none;
+    }
+
+    .cal-agenda {
+        display: block;
+    }
+
+    .cal-titulo {
+        font-size: 1.15rem;
+    }
+}
+
+/* --- 033 · Estadísticas -------------------------------------------------- */
+.est-aviso {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .6rem;
+    padding: .9rem 1.1rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid #c7d2fe;
+    border-radius: var(--radio);
+    background: var(--color-primario-suave);
+    color: #3730a3;
+}
+.est-aviso a { font-weight: 600; color: var(--color-primario); }
+
+/* Tarjetas de resumen */
+.est-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.est-kpi {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+    padding: 1.1rem 1.2rem 1.1rem 1.35rem;
+    background: #fff;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra-sm);
+    overflow: hidden;
+    transition: transform .15s, box-shadow .15s;
+}
+.est-kpi:hover { transform: translateY(-2px); box-shadow: var(--sombra); }
+.est-kpi::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: 4px;
+    background: var(--color-primario);
+}
+.est-kpi--exito::before    { background: var(--color-exito); }
+.est-kpi--error::before    { background: var(--color-error); }
+.est-kpi--tiempo::before   { background: #f59e0b; }
+.est-kpi--progreso::before { background: linear-gradient(var(--color-primario), var(--color-acento)); }
+.est-kpi__etiqueta {
+    font-size: .75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--color-texto-suave);
+}
+.est-kpi__valor {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -.03em;
+    color: var(--color-texto);
+    font-variant-numeric: tabular-nums;
+}
+.est-kpi--alerta .est-kpi__valor { color: var(--color-error); }
+.est-kpi__nota { font-size: .82rem; color: var(--color-texto-suave); }
+.est-barra {
+    height: 6px;
+    margin-top: .55rem;
+    border-radius: 999px;
+    background: #eef2f7;
+    overflow: hidden;
+}
+.est-barra span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--color-primario), var(--color-acento));
+    transition: width .6s ease;
+}
+
+/* Tarjetas con gráficos */
+.est-graficos {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 1rem;
+}
+@media (max-width: 991.98px) {
+    .est-graficos { grid-template-columns: minmax(0, 1fr); }
+}
+.est-card {
+    padding: 1.25rem 1.35rem;
+    background: #fff;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra-sm);
+}
+.est-card__cabecera {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+.est-card__cabecera h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+.est-card__dato {
+    font-size: .85rem;
+    color: var(--color-texto-suave);
+    white-space: nowrap;
+}
+.est-grafico { position: relative; height: 260px; }
+.est-grafico--circular { height: 220px; }
+.est-grafico__centro {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.est-grafico__centro strong { font-size: 1.9rem; font-weight: 700; line-height: 1; }
+.est-grafico__centro span { font-size: .8rem; color: var(--color-texto-suave); }
+.est-grafico__vacio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 220px;
+    margin: 0;
+    padding: 1rem;
+    border: 1px dashed var(--color-borde);
+    border-radius: var(--radio-sm);
+    background: var(--color-fondo);
+    color: var(--color-texto-suave);
+    text-align: center;
+}
+.est-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem 1.25rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: .88rem;
+}
+.est-leyenda__item { display: inline-flex; align-items: center; gap: .4rem; color: var(--color-texto-suave); }
+.est-leyenda__item strong { color: var(--color-texto); }
+.est-leyenda__punto { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+.est-leyenda__item--alta  .est-leyenda__punto { background: var(--color-error); }
+.est-leyenda__item--media .est-leyenda__punto { background: #f59e0b; }
+.est-leyenda__item--baja  .est-leyenda__punto { background: #94a3b8; }
+
+/* Pestaña Equipos */
+.est-selector {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+}
+.est-selector label {
+    margin: 0;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--color-texto-suave);
+}
+.est-selector select {
+    width: auto;
+    min-width: 220px;
+    border-color: var(--color-borde);
+    border-radius: var(--radio-sm);
+}
+.est-vacio {
+    max-width: 520px;
+    margin: 3rem auto;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    background: #fff;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-lg);
+    box-shadow: var(--sombra);
+}
+.est-vacio__icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 1rem;
+    border-radius: 16px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+}
+.est-vacio h2 { font-size: 1.25rem; font-weight: 700; }
+.est-vacio p { color: var(--color-texto-suave); }
+
+/* --- 024 · ¿Qué hago ahora? ---------------------------------------------- */
+.btn-que-hago {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .5rem 1.05rem;
+    border-radius: 999px;
+    font-size: .92rem;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-primario), var(--color-acento));
+    box-shadow: 0 8px 20px -8px rgba(79, 70, 229, .6);
+    transition: transform .15s, box-shadow .15s;
+}
+.btn-que-hago:hover {
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px -8px rgba(79, 70, 229, .7);
+}
+
+.sug-page { max-width: 760px; }
+
+.sug-card {
+    position: relative;
+    padding: 2rem 2rem 1.75rem;
+    background: #fff;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-lg);
+    box-shadow: var(--sombra);
+    overflow: hidden;
+    animation: sug-entrada .35s ease-out;
+}
+.sug-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--color-primario), var(--color-acento));
+}
+@keyframes sug-entrada {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sug-card { animation: none; }
+}
+.sug-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+}
+.sug-posicion {
+    padding: .25rem .7rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--color-primario);
+    background: var(--color-primario-suave);
+}
+.sug-puntos {
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--color-texto-suave);
+    font-variant-numeric: tabular-nums;
+}
+.sug-eyebrow {
+    margin: 0;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--color-texto-suave);
+}
+.sug-titulo {
+    margin: .2rem 0 .6rem;
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -.02em;
+    word-break: break-word;
+}
+.sug-explicacion {
+    margin: 0 0 1.25rem;
+    font-size: 1.08rem;
+    color: var(--color-texto);
+}
+.sug-explicacion::first-letter { text-transform: uppercase; }
+
+.sug-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+}
+.sug-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .3rem .75rem;
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #475569;
+}
+.sug-chip--vencida,
+.sug-chip--alta  { background: var(--color-error-suave); color: #b91c1c; }
+.sug-chip--media { background: #fffbeb; color: #b45309; }
+.sug-chip--baja  { background: #f1f5f9; color: #475569; }
+.sug-chip--midia { background: var(--color-primario-suave); color: var(--color-primario-oscuro); }
+
+.sug-desglose {
+    margin-bottom: 1.5rem;
+    padding: .75rem 1rem;
+    border: 1px dashed var(--color-borde);
+    border-radius: var(--radio-sm);
+    background: var(--color-fondo);
+    font-size: .9rem;
+}
+.sug-desglose summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-texto-suave);
+}
+.sug-desglose dl {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .5rem;
+    margin: .75rem 0 .5rem;
+}
+.sug-desglose dl div { text-align: center; }
+.sug-desglose dt {
+    font-size: .78rem;
+    font-weight: 500;
+    color: var(--color-texto-suave);
+}
+.sug-desglose dd {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.sug-desglose__total dd { color: var(--color-primario); }
+.sug-desglose p { margin: 0; color: var(--color-texto-suave); }
+
+.sug-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+.sug-acciones--centro { justify-content: center; }
+.sug-acciones form { margin: 0; }
+.sug-boton-principal {
+    padding: .65rem 1.3rem;
+    border: 0;
+    border-radius: var(--radio-sm);
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-exito), #10b981);
+    box-shadow: 0 8px 20px -10px rgba(5, 150, 105, .7);
+    cursor: pointer;
+    transition: filter .15s;
+}
+.sug-boton-principal:hover { filter: brightness(1.06); }
+.sug-boton-secundario {
+    padding: .6rem 1.2rem;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-sm);
+    font-weight: 600;
+    color: var(--color-primario);
+    background: #fff;
+    transition: background .15s, border-color .15s;
+}
+.sug-boton-secundario:hover {
+    text-decoration: none;
+    border-color: var(--color-primario);
+    background: var(--color-primario-suave);
+}
+.sug-enlace { font-weight: 600; color: var(--color-texto-suave); }
+.sug-enlace:hover { color: var(--color-primario); }
+
+@media (max-width: 575.98px) {
+    .sug-card { padding: 1.5rem 1.25rem; }
+    .sug-titulo { font-size: 1.5rem; }
+    .sug-desglose dl { grid-template-columns: repeat(2, 1fr); }
+    .sug-acciones > * { flex: 1 1 100%; text-align: center; }
+    .sug-boton-principal { width: 100%; }
+}
+/* Reordenación de las filas de Mi día */
+.mi-dia-asa { display: inline-block; padding: 0.25rem 0.65rem; cursor: grab; font-size: 1.5rem; }
+.mi-dia-orden { display: inline-flex; }
+.mi-dia-arrastrada { opacity: 0.6; }
+.mi-dia-antes > td { box-shadow: inset 0 3px #1769aa; }
+.mi-dia-despues > td { box-shadow: inset 0 -3px #1769aa; }
+
+.pagina-formulario {
+    min-height: 100vh;
+    background: linear-gradient(108deg, #eeeafd, #f5f7ff);
+}
+
+.formulario-tarea {
+    width: calc(100% - 2rem);
+    max-width: 760px;
+    margin: 3rem auto;
+    display: grid;
+    gap: 1.5rem;
+}
+
+.formulario-tarea > a { justify-self: start; }
+
+.panel-formulario {
+    background: white;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-lg);
+    box-shadow: var(--sombra);
+}
+
+.panel-formulario h1 { font-size: clamp(1.6rem, 4vw, 2.25rem); }
+.panel-formulario h2 { font-size: 1.125rem; margin-bottom: 1.25rem; }
+.panel-formulario p { margin: 0; color: var(--color-texto-suave); }
+.panel-formulario .form-control { min-height: 44px; border-radius: 10px; }
+.panel-formulario .btn-primary {
+    border: 0;
+    border-radius: 10px;
+    padding: .65rem 1rem;
+    background: linear-gradient(90deg, var(--color-primario), var(--color-acento));
+}
+
+/* Superficies y navegación compartidas por las vistas de la aplicación. */
+:root {
+    --color-primario: #5345e6;
+    --color-acento: #793bed;
+    --color-texto: #19263e;
+    --color-texto-suave: #53647c;
+    --color-borde: #dde3f1;
+    --fondo-espacio: linear-gradient(108deg, #eeeafd, #f5f7ff);
+    --sombra-panel: 0 12px 28px -9px rgba(67, 71, 141, .12);
+}
+.espacio, .auth-page, .tareas-page, .pagina-formulario {
+    min-height: 100vh;
+    background: var(--fondo-espacio);
+}
+.navegacion {
+    background: white;
+    padding: .8rem max(1rem, calc((100% - 1152px) / 2));
+    border-bottom: 1px solid var(--color-borde);
+    gap: 1rem;
+}
+.navegacion .auth-marca { margin: 0; }
+.navegacion .nav-link { border-radius: var(--radio-sm); }
+.navegacion .nav-link:hover, .navegacion .dropdown-toggle {
+    color: var(--color-primario-oscuro);
+    background: #f0edff;
+}
+.espacio > :is(.container, .container-fluid), .tareas-page > main {
+    width: calc(100% - 2rem);
+    max-width: 1152px;
+    margin: clamp(1.5rem, 4vw, 3rem) auto;
+}
+.espacio > :is(.container, .container-fluid), .tareas-cabecera, .auth-card {
+    padding: clamp(1rem, 2.5vw, 1.75rem);
+    background: white;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-lg);
+    box-shadow: var(--sombra-panel);
+}
+.espacio-formulario > :is(.container, .container-fluid), .tareas-page > .sug-page { max-width: 760px; }
+.espacio-formulario form .col-6 { max-width: 100%; padding: 0; }
+.espacio .row > .col { min-width: 0; }
+.espacio h1, .espacio h2, .tareas-titulo {
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    letter-spacing: -.025em;
+    font-weight: 600;
+}
+.etiqueta-seccion { color: #503db9; font-weight: 600; letter-spacing: .05em; }
+.tabla-desplazable { max-width: 100%; overflow-x: auto; }
+.espacio .table thead th {
+    background: #f5f6fc;
+    color: var(--color-texto-suave);
+    border-color: var(--color-borde);
+}
+.espacio .table td { border-color: var(--color-borde); vertical-align: middle; }
+.espacio .table-striped tbody tr:nth-of-type(odd) { background: #fafaff; }
+.espacio .form-control, .auth-card .form-control {
+    border-color: #c4cee3;
+    border-radius: 10px;
+}
+.btn-primary, .btn-auth, .sug-boton-principal {
+    color: white;
+    background: linear-gradient(95deg, var(--color-primario), var(--color-acento));
+    border-color: transparent;
+    border-radius: 9px;
+}
+.funciones-about {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+}
+.funciones-about section { padding: 1rem; background: #f5f6fc; border-radius: var(--radio); }
+.funciones-about h2 { font-size: 1.125rem; }
+.espacio-paneles > .container-fluid {
+    display: grid;
+    gap: 1.5rem;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+.espacio-paneles > .container-fluid > .row {
+    margin: 0 !important;
+    padding: clamp(1rem, 2vw, 1.5rem);
+    background: white;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-lg);
+    box-shadow: var(--sombra-panel);
+}
+.espacio-paneles > .container-fluid > .row > .col { padding: 0; }
+.lista-tareas .selector-vista { justify-self: start; max-width: 100%; }
+.lista-tareas .buscador-tareas { gap: .5rem; }
+.lista-tareas #completadas { margin-top: 1.5rem; }
+.lista-tareas #completadas > summary { padding: .8rem 0; }
+@media (max-width: 767px) {
+    .lista-tareas .table, .lista-tareas tbody, .lista-tareas tr, .lista-tareas td { display: block; }
+    .lista-tareas .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .lista-tareas .table tbody tr {
+        border: 1px solid var(--color-borde);
+        border-radius: var(--radio);
+        margin: .75rem 0;
+        padding: .75rem;
+    }
+    .lista-tareas .table td { border: 0; padding: .25rem; overflow-wrap: anywhere; }
+    .lista-tareas td:nth-child(1)::before { content: "ID #"; }
+    .lista-tareas td:nth-child(3)::before { content: "Fecha límite · "; }
+    .lista-tareas td:nth-child(4)::before { content: "Prioridad · "; }
+    .navegacion .navbar-collapse { flex-basis: 100%; }
+}
+
+.acciones-tarea, .acciones-planificar, .acciones-equipo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.acciones-planificar {
+    border-top: 1px solid var(--color-borde);
+    margin-top: .75rem;
+    padding-top: .75rem;
+}
+.acciones-planificar summary { cursor: pointer; color: var(--color-primario-oscuro); }
+.acciones-planificar details[open] { flex-basis: 100%; }
+.acciones-planificar details form { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.acciones-tarea .btn, .acciones-planificar .btn, .acciones-equipo .btn {
+    padding: .5rem .75rem;
+    border-radius: var(--radio-sm);
+}
+@media (max-width: 767px) {
+    .acciones-tarea > *, .acciones-equipo > * { flex: 1 1 auto; }
+    .acciones-tarea form .btn, .acciones-equipo form .btn { width: 100%; }
+    .acciones-tarea .btn, .acciones-planificar .btn, .acciones-equipo .btn { min-height: 44px; }
+    .lista-equipos .table, .lista-equipos tbody, .lista-equipos tbody tr, .lista-equipos td { display: block; }
+    .lista-equipos thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .lista-equipos tbody tr { padding: .75rem; border: 1px solid var(--color-borde); border-radius: var(--radio); margin-bottom: .75rem; }
+    .lista-equipos td { border: 0; padding: .3rem; }
+    .lista-equipos td:first-child::before { content: "ID #"; }
+    .lista-equipos td:nth-child(3)::before { content: "Ocupación · "; }
+}
+.lista-tareas :is(.acciones-tarea, .acciones-planificar) .btn {
+    color: #53647c;
+    background: transparent;
+    border-color: transparent;
+    font-weight: 500;
+}
+.lista-tareas .acciones-tarea .btn-outline-danger { color: #a72f46; }
+.lista-tareas .acciones-tarea form .btn {
+    color: #246740;
+    background: #e9f7ef;
+    padding-inline: 1rem;
+}
+.lista-tareas :is(.acciones-tarea, .acciones-planificar) .btn:hover {
+    background: #eef0fa;
+}
+.lista-tareas .acciones-tarea .btn-outline-danger:hover { background: #fcebf0; }
+.lista-tareas :is(.acciones-tarea, .acciones-planificar) :focus-visible {
+    outline: 2px solid var(--color-primario);
+    outline-offset: 2px;
+}
+
+/* Composición de las pantallas de escritorio y móvil del documento de diseño. */
+.secciones-nav { flex: 1; align-items: center; gap: .4rem; }
+.secciones-nav li:has(.inicio-utilidades) { margin-left: auto; }
+.navegacion .secciones-nav .nav-link { padding: .65rem .85rem; }
+.navegacion .badge { background: #eef0fa; color: var(--color-texto-suave); }
+.auth-page { background: radial-gradient(ellipse at 42% 34%, #ddd5f7, transparent 70%), #eef0fc; }
+.auth-page .auth-card { max-width: 460px; padding: clamp(1.25rem, 3vw, 2.4rem); box-shadow: 0 24px 54px #34335a38; }
+.auth-page .auth-card--ancha { max-width: 550px; }
+.auth-page .acerca-card { max-width: 780px; }
+.acerca-card .row { margin-top: 0 !important; }
+.acerca-card .etiqueta-seccion { display: block; margin-top: 1.5rem; }
+.acerca-card h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); }
+.creditos { margin-bottom: 1rem; font-size: .875rem; color: var(--color-texto-suave); }
+.acciones-acceso { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 0; }
+.acciones-acceso a { flex: 1; }
+main > .selector-vista { margin-bottom: 1.5rem; }
+.volver-panel { justify-self: start; background: white; color: var(--color-texto-suave); padding: .65rem 1rem; border-radius: 9px; }
+.espacio .titulo-grupo { font-size: 1.125rem; margin-bottom: 1rem; }
+.titulo-grupo small { margin-left: .5rem; padding: .2rem .55rem; background: #eef0fa; border-radius: 8px; }
+.estado-buzon, .estado-lista { padding: 2rem; background: white; text-align: center; border: 1px dashed #c4cee3; border-radius: var(--radio); }
+.estado-buzon { display: grid; justify-items: center; gap: .75rem; color: var(--color-texto-suave); }
+.estado-buzon strong { color: var(--color-texto); }
+.estado-buzon span { background: #eeeaff; color: var(--color-primario); padding: .65rem 1rem; border-radius: 10px; }
+.dia-page > main.container-fluid, .lista-tareas > .container-fluid > .secciones-tareas {
+    background: transparent; padding: 0; border: 0; box-shadow: none;
+}
+.dia-page .tabla-desplazable { background: white; border-radius: var(--radio); }
+.lista-tareas .buscador-tareas { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; margin: 0 !important; }
+.lista-tareas .buscador-tareas label { grid-column: 1 / -1; justify-self: start; }
+.lista-tareas .buscador-tareas input { width: 100%; }
+.lista-tareas .aviso-lista .alert { margin: 0; }
+.lista-tareas .table, .lista-tareas tbody { display: block; margin: 0; }
+.lista-tareas .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lista-tareas .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) auto auto;
+    grid-template-areas: "titulo prioridad acciones" "id fecha fecha" "plan plan plan";
+    align-items: start;
+    gap: .35rem 1rem;
+    margin-bottom: .75rem;
+    padding: 1rem;
+    background: white;
+    border: 1px solid #d5cdfa;
+    border-left: 3px solid #b8a6ff;
+    border-radius: var(--radio);
+}
+.lista-tareas .table td { border: 0; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+.lista-tareas .table td:first-child { grid-area: id; color: var(--color-texto-suave); font-size: .8rem; }
+.lista-tareas td:first-child::before { content: "ID #"; }
+.lista-tareas td:nth-child(2) { grid-area: titulo; }
+.lista-tareas td:nth-child(3) { grid-area: fecha; text-align: right; font-size: .85rem; color: var(--color-texto-suave); }
+.lista-tareas td:nth-child(3)::before { content: "Fecha límite · "; }
+.lista-tareas td:nth-child(4) { grid-area: prioridad; padding: .25rem .55rem; border-radius: 8px; background: #f0edff; font-size: .8rem; }
+.lista-tareas td:nth-child(4)::before { content: "Prioridad "; }
+.lista-tareas .table td:last-child { display: contents; }
+.lista-tareas .acciones-tarea { grid-area: acciones; }
+.lista-tareas .acciones-planificar { grid-area: plan; justify-content: flex-end; border: 0; margin: 0; }
+.lista-tareas #completadas tr { border-color: #bce2cc; }
+.lista-tareas #completadas strong { text-decoration: line-through; }
+@media (max-width: 991px) {
+    .secciones-nav { align-items: stretch; }
+    .secciones-nav li:has(.inicio-utilidades) { margin-left: 0; }
+}
+@media (max-width: 767px) {
+    .lista-tareas .table tbody tr {
+        grid-template-columns: 1fr auto;
+        grid-template-areas: "titulo titulo" "id prioridad" "fecha fecha" "acciones acciones" "plan plan";
+    }
+    .lista-tareas td:nth-child(3) { text-align: left; }
+    .lista-tareas .acciones-planificar { justify-content: flex-start; }
+    .lista-tareas .buscador-tareas { grid-template-columns: 1fr auto; }
+    .lista-tareas .buscador-tareas input { grid-column: 1 / -1; }
+    .lista-tareas .tareas-cabecera__acciones { width: 100%; }
+}
+.dialogo-app {
+    width: min(584px, calc(100% - 2rem)); max-height: 90vh; overflow-y: auto;
+    margin: auto; padding: clamp(1.25rem, 3vw, 2rem); color: var(--color-texto);
+    background: white; border: 1px solid var(--color-borde); border-radius: 20px;
+    box-shadow: var(--sombra-lg);
+}
+.dialogo-app::backdrop { background: rgb(25 38 62 / 42%); }
+.dialogo-app header, .dialogo-acciones { display: flex; align-items: center; gap: .75rem; }
+.dialogo-app header { justify-content: space-between; margin-bottom: 1rem; }
+.dialogo-app h2 { margin: 0; font-size: 1.5rem; }
+.cerrar-dialogo { border: 0; background: transparent; color: var(--color-texto-suave); font-size: 1.6rem; }
+.dialogo-acciones { justify-content: flex-end; }
+.dialogo-contenido .col-6 { max-width: 100%; padding: 0; }
+.dialogo-error { margin: .75rem 0 0; }
+@font-face {
+    font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
+    src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
+}
+:root { --fuente: Inter, system-ui, sans-serif; --gradiente-primario: linear-gradient(90deg, #5345e6, #793bed); }
+.auth-page .auth-card { border-radius: 24px; }
+.acerca-page { flex-direction: column; justify-content: flex-start; padding: 0; }
+.acerca-page .navegacion { width: 100%; }
+.acerca-page main { margin: auto; width: min(780px, calc(100% - 2rem)); }
+.navegacion .nav-link[aria-current="page"] { background: #ece8ff; color: #4832b1; font-weight: 600; }
+.btn-primary, .btn-auth, .btn-nueva-tarea, .sug-boton-principal {
+    background: var(--gradiente-primario); color: white; border-radius: 10px;
+    box-shadow: 0 6px 15px #5543d93b;
+}
+.btn-que-hago { background: white; border: 1px solid var(--color-borde); color: var(--color-texto); box-shadow: none; }
+.btn-que-hago:hover { background: #f5f3ff; color: #42338f; }
+.form-control { border-color: #c4cee3; border-radius: 9px; }
+.alert { border-radius: 10px; }
+.alert-success { color: #246740; background: #e9f7ef; border-color: #a4d5b8; }
+.alert-danger { color: #952c40; background: #fcebf0; border-color: #eab9c5; }
+:where(a, button, input, select, summary, textarea):focus-visible {
+    outline: 3px solid #5345e6 !important; outline-offset: 2px;
+}
+@media (min-width: 992px) { .navegacion { min-height: 80px; } }
+@media (max-width: 991px) {
+    .navegacion:has(.secciones-nav) { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+    .navegacion:has(.secciones-nav) .navbar-toggler { display: none; }
+    .navegacion:has(.secciones-nav) .navbar-collapse { display: contents; }
+    .navegacion .secciones-nav {
+        grid-column: 1 / -1; grid-row: 2; flex-flow: row nowrap; overflow-x: auto;
+        padding: .25rem; background: #f6f5fd; max-width: 100%;
+    }
+    .navegacion:has(.secciones-nav) .ml-auto { grid-column: 2; grid-row: 1; }
+    .navegacion .dropdown-menu { position: absolute; }
+    .secciones-nav .nav-link { white-space: nowrap; }
+}
+.espacio-paneles > .container-fluid { grid-template-columns: minmax(0, 1fr); }
+.cabecera-acciones { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.cabecera-acciones p { margin: 0; }
+.gestion-equipo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-block: 1.5rem; }
+.gestion-equipo section { padding: 1rem; border: 1px solid var(--color-borde); border-radius: var(--radio); }
+.gestion-equipo h3 { font-size: 1.125rem; }
+.gestion-equipo .form-inline { gap: .5rem; }
+.gestion-equipo input { flex: 1 1 12rem; min-width: 0; }
+.estado-cuenta { display: inline-block; padding: .25rem .6rem; border-radius: 8px; color: #246740; background: #e9f7ef; }
+.estado-cuenta.bloqueado { color: #952c40; background: #fcebf0; }
+@media (min-width: 768px) {
+    .funciones-about { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 767px) {
+    .cabecera-acciones { flex-direction: column; align-items: stretch; }
+    .cabecera-acciones .btn, .lista-tareas .tareas-cabecera__acciones > a { flex: 1; text-align: center; }
+    .cabecera-acciones .btn { width: 100%; }
+    .gestion-equipo { grid-template-columns: 1fr; }
+    :is(.dia-page,.cuentas-page) .table, :is(.dia-page,.cuentas-page) tbody,
+    :is(.dia-page,.cuentas-page) tr, :is(.dia-page,.cuentas-page) td { display: block; }
+    :is(.dia-page,.cuentas-page) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    :is(.dia-page,.cuentas-page) tbody tr { padding: 1rem; background: white; border: 1px solid var(--color-borde); border-radius: var(--radio); margin-bottom: .75rem; }
+    :is(.dia-page,.cuentas-page) .table td { border: 0; padding: .3rem; overflow-wrap: anywhere; }
+    .cuentas-page td:first-child::before { content: "ID #"; }
+}
+.gestion-equipo section { min-width: 0; }
+@media (max-width: 767px) {
+    .gestion-equipo .tabla-desplazable table, .gestion-equipo tbody,
+    .gestion-equipo tbody tr, .gestion-equipo td { display: block; }
+    .gestion-equipo thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .gestion-equipo .table td { border: 0; padding: .3rem; overflow-wrap: anywhere; }
+    .gestion-equipo .table td:nth-child(2)::before { content: "Fecha límite · "; }
+    .gestion-equipo .table td:nth-child(3)::before { content: "Prioridad · "; }
+    .gestion-equipo .table td:nth-child(4)::before { content: "Responsable · "; }
+}
+
+.editor-descripcion {
+    display: grid;
+    gap: .75rem;
+    margin-block: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+    background: white;
+}
+
+.editor-descripcion label { margin: 0; font-weight: 600; }
+.editor-descripcion textarea { resize: vertical; }
+.editor-descripcion button { justify-self: start; }
+
+@media (max-width: 767px) {
+    .editor-descripcion button { justify-self: stretch; }
+}
+
+.tarea-completada,
+.dia-page #orden-mi-dia > tr {
+    display: grid;
+    gap: .6rem 1rem;
+    align-items: center;
+    margin-bottom: .75rem;
+    padding: 1rem;
+    background: white;
+    border: 1px solid var(--color-borde);
+    border-inline-start: 3px solid #b8a6ff;
+    border-radius: var(--radio);
+    overflow-wrap: anywhere;
+}
+.tarea-completada {
+    grid-template-columns: minmax(0, 1fr) auto;
+    border-color: #85d9ab;
+}
+.lista-tareas .tarea-completada > .acciones-tarea { grid-area: auto; }
+.tarea-completada s { color: #475569; }
+.datos-completada {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .35rem .85rem;
+    margin-top: .35rem;
+    color: var(--color-texto-suave);
+    font-size: .85rem;
+}
+.datos-completada details[open] { flex-basis: 100%; }
+.datos-completada summary { cursor: pointer; font-size: inherit; }
+.dia-page .tabla-desplazable { background: transparent; overflow: visible; }
+.dia-page .table, .dia-page tbody { display: block; }
+.dia-page thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.dia-page #orden-mi-dia > tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "titulo orden" "estado orden" "acciones acciones";
+}
+.dia-page #orden-mi-dia td { display: block; padding: 0; border: 0; }
+.dia-page .orden-tarea { grid-area: orden; }
+.dia-page .nombre-tarea { grid-area: titulo; font-weight: 600; }
+.dia-page .estado-tarea { grid-area: estado; font-size: .85rem; color: var(--color-texto-suave); }
+.dia-page .controles-tarea { grid-area: acciones; }
+.dia-page #orden-mi-dia .mi-dia-antes { border-top: 3px solid var(--color-primario); }
+.dia-page #orden-mi-dia .mi-dia-despues { border-bottom: 3px solid var(--color-primario); }
+.dia-page :is(.mi-dia-antes,.mi-dia-despues) > td { box-shadow: none; }
+@media (max-width: 767px) {
+    .tarea-completada { grid-template-columns: minmax(0, 1fr); }
+    .dia-page #orden-mi-dia > tr {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "titulo" "estado" "orden" "acciones";
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :is(.btn,.btn-auth,.btn-nueva-tarea,.btn-que-hago,.kanban-mover,.sug-boton-principal),
+    .tarea-completada, .dia-page #orden-mi-dia > tr {
+        transition: translate .16s ease, box-shadow .16s ease, background-color .16s ease;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        :is(.btn,.btn-auth,.btn-nueva-tarea,.btn-que-hago,.kanban-mover,.sug-boton-principal):hover:not(:disabled,.disabled) {
+            translate: 0 -2px;
+            box-shadow: 0 4px 10px rgb(68 51 149 / 18%);
+        }
+        .tarea-completada:hover, .dia-page #orden-mi-dia > tr:hover {
+            box-shadow: 0 4px 14px rgb(48 43 90 / 12%);
+        }
+    }
+    :is(.btn,.btn-auth,.btn-nueva-tarea,.btn-que-hago,.kanban-mover,.sug-boton-principal):active:not(:disabled,.disabled) {
+        translate: 0 1px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    :is(.btn,.btn-auth,.btn-nueva-tarea,.btn-que-hago,.kanban-tarjeta,.kanban-mover,.sug-boton-principal) {
+        transform: none !important;
+        transition: none !important;
+    }
+}

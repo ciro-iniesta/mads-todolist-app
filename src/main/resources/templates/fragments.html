@@ -1,30 +1,58 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:fragment="head (titulo)">
     <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title th:text="${titulo}"></title>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 
+<!-- || Marca de la app (pantallas de acceso) || -->
+<a th:fragment="marca" class="auth-marca" href="/about">
+    <span class="auth-marca__icono" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6 9 17l-5-5"/>
+        </svg>
+    </span>
+    ToDoList
+</a>
+
 <!-- || Barra de Menú || -->
-<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-    <a class="navbar-brand" href="/about">ToDoList</a>
-    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-light navegacion mb-4">
+    <a th:replace="fragments :: marca"></a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Abrir o cerrar navegación">
         <span class="navbar-toggler-icon"></span>
     </button>
 
-    <div class="collapse navbar-collapse" id="navbarNav">
+    <div class="collapse navbar-collapse" id="navbarNav" th:with="uri=${#httpServletRequest.servletPath}">
         <!-- Enlaces a la izquierda (Solo si está logueado) -->
-        <ul class="navbar-nav mr-auto" th:if="${usuario != null}">
+        <ul class="navbar-nav secciones-nav" th:if="${usuario != null}">
             <li class="nav-item">
-                <a class="nav-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
+                <a class="nav-link" th:attr="aria-current=${(uri.contains('/tareas') and !uri.startsWith('/equipos') or uri.endsWith('/que-hago-ahora')) ? 'page' : null}" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" th:href="@{/equipos}">
+                <a class="nav-link" th:attr="aria-current=${(uri.startsWith('/equipos')) ? 'page' : null}" th:href="@{/equipos}">
                     Equipos
                 </a>
             </li>
+            <li class="nav-item" th:if="${usuario.administrador}"><a class="nav-link" th:attr="aria-current=${(uri.startsWith('/registrados')) ? 'page' : null}" th:href="@{/registrados}">Usuarios</a></li>
+            <li class="nav-item">
+                <a class="nav-link inicio-utilidades" th:attr="aria-current=${(uri.endsWith('/mi-dia')) ? 'page' : null}" th:href="@{/usuarios/{id}/mi-dia(id=${usuario.id})}">MiDia</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:attr="aria-current=${(uri.endsWith('/estadisticas')) ? 'page' : null}" th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}">Estadísticas</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:attr="aria-current=${(uri.endsWith('/buzon')) ? 'page' : null}" th:href="@{/buzon}">
+                    Buzón
+                    <span class="badge badge-pill badge-primary ml-1"
+                        th:text="${contadorInvitaciones != null ? contadorInvitaciones : 0}">0</span>
+                </a>
+            </li>
+
         </ul>
 
         <!-- Enlaces a la derecha (Si está logueado) -->
@@ -34,8 +62,7 @@
                     Usuario
                 </a>
                 <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
-                    <a class="dropdown-item" href="#">Cuenta</a>
-                    <div class="dropdown-divider"></div>
+                    <button type="button" class="dropdown-item" onclick="document.getElementById('navbarDropdown').click(); document.getElementById('navbarDropdown').focus()">Cerrar menú</button>
                     <a class="dropdown-item" href="/logout" th:text="'Cerrar sesión ' + ${usuario.nombre}">Cerrar sesión</a>
                 </div>
             </li>
@@ -53,10 +80,143 @@
     </div>
 </nav>
 
+<div th:fragment="dialogos">
+    <dialog class="dialogo-app" aria-labelledby="dialogo-titulo">
+        <header><h2 id="dialogo-titulo"></h2>
+            <button type="button" class="cerrar-dialogo" aria-label="Cerrar">×</button></header>
+        <div class="dialogo-contenido"></div>
+        <p class="dialogo-error text-danger" role="alert" hidden></p>
+    </dialog>
+    <script defer th:src="@{/js/dialogos.js}"></script>
+</div>
+
+<script th:fragment="arrastrarAPapelera">
+    (() => {
+        const zonaPapelera = document.querySelector('#zona-papelera-usuario, #zona-papelera-equipo');
+        if (!zonaPapelera) return;
+        let accion;
+        function resaltar(activo) {
+            zonaPapelera.classList.toggle('btn-danger', activo);
+            zonaPapelera.classList.toggle('btn-outline-danger', !activo);
+        }
+        document.querySelectorAll(':is(tr, .tarea-completada) button[data-eliminar], tr form[data-a-papelera]').forEach(control => {
+            const fila = control.closest('tr, .tarea-completada');
+            fila.draggable = true;
+            fila.style.cursor = 'grab';
+            fila.addEventListener('dragstart', evento => {
+                if (evento.target !== fila) return;
+                accion = control;
+                evento.dataTransfer.setData('text/plain', fila.dataset.id || fila.cells[0].textContent);
+                evento.dataTransfer.effectAllowed = 'move';
+            });
+            fila.addEventListener('dragend', () => {
+                accion = null;
+                resaltar(false);
+            });
+        });
+        zonaPapelera.addEventListener('dragover', evento => {
+            if (!accion) return;
+            evento.preventDefault();
+            resaltar(true);
+        });
+        zonaPapelera.addEventListener('dragleave', () => resaltar(false));
+        zonaPapelera.addEventListener('drop', evento => {
+            evento.preventDefault();
+            resaltar(false);
+            if (!accion) return;
+            if (accion.tagName === 'FORM') accion.requestSubmit();
+            else accion.click();
+            accion = null;
+        });
+    })();
+</script>
+
 <div th:fragment="javascript">
     <script th:src="@{/js/jquery.min.js}"></script>
     <script th:src="@{/js/popper.min.js}"></script>
     <script th:src="@{/js/bootstrap.min.js}"></script>
 </div>
 
+<!-- || 025 · Selector de vista de las tareas: Lista · Kanban · Calendario || -->
+<!-- Uso: <nav th:replace="fragments :: selectorVista ('kanban')"></nav>       -->
+<nav th:fragment="selectorVista (activa)" class="selector-vista" aria-label="Vista de las tareas">
+    <a class="selector-vista__opcion"
+       th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}"
+       th:classappend="${activa == 'lista'} ? 'selector-vista__opcion--activa'"
+       th:attr="aria-current=${activa == 'lista'} ? 'page' : null">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        Lista
+    </a>
+    <a class="selector-vista__opcion"
+       th:href="@{/usuarios/{id}/tareas/kanban(id=${usuario.id})}"
+       th:classappend="${activa == 'kanban'} ? 'selector-vista__opcion--activa'"
+       th:attr="aria-current=${activa == 'kanban'} ? 'page' : null">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/></svg>
+        Kanban
+    </a>
+    <a class="selector-vista__opcion"
+       th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}"
+       th:classappend="${activa == 'calendario'} ? 'selector-vista__opcion--activa'"
+       th:attr="aria-current=${activa == 'calendario'} ? 'page' : null">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Calendario
+    </a>
+</nav>
+
+<!-- || 025 · Tarjeta del tablero Kanban (usa la variable "tarea") || -->
+<article th:fragment="tarjetaKanban" class="kanban-tarjeta" draggable="true"
+         th:attr="data-id=${tarea.id},data-estado=${tarea.estado}"
+         th:classappend="${'kanban-tarjeta--' + #strings.toLowerCase(tarea.prioridad.name()) + (tarea.completada ? ' kanban-tarjeta--hecha' : '')}">
+    <div class="kanban-tarjeta__fila">
+        <span class="kanban-prioridad"
+              th:classappend="${'kanban-prioridad--' + #strings.toLowerCase(tarea.prioridad.name())}"
+              th:text="${tarea.prioridad.etiqueta}">Alta</span>
+        <a class="kanban-tarjeta__editar" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+           title="Editar tarea" aria-label="Editar tarea" draggable="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </a>
+    </div>
+    <h3 class="kanban-tarjeta__titulo" th:text="${tarea.titulo}">Título de la tarea</h3>
+    <p class="kanban-tarjeta__fecha" th:if="${tarea.fechaLimite != null}"
+       th:classappend="${tarea.vencida} ? 'kanban-tarjeta__fecha--vencida'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span th:text="${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}">13/12/2026</span>
+        <span class="kanban-tarjeta__vencida" th:if="${tarea.vencida}">· Vencida</span>
+    </p>
+    <div class="kanban-tarjeta__mover">
+        <button type="button" class="kanban-mover" data-mover="PENDIENTE">Pendiente</button>
+        <button type="button" class="kanban-mover" data-mover="EN_CURSO">En curso</button>
+        <button type="button" class="kanban-mover" data-mover="HECHA">Hecha</button>
+    </div>
+</article>
+
+<!-- || 025 · Tarea del calendario (usa las variables "tarea" y "calendario") || -->
+<!-- Completada: tachada. Vencida (pendiente con fecha anterior a hoy): en rojo.  -->
+<a th:fragment="pildoraCalendario" class="cal-tarea"
+   th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+   th:classappend="${'cal-tarea--' + #strings.toLowerCase(tarea.prioridad.name()) + (tarea.completada ? ' cal-tarea--hecha' : (tarea.isVencidaEn(calendario.hoy) ? ' cal-tarea--vencida' : ''))}"
+   th:title="${tarea.titulo + ' · Prioridad ' + #strings.toLowerCase(tarea.prioridad.etiqueta) + (tarea.completada ? ' · Completada' : (tarea.isVencidaEn(calendario.hoy) ? ' · Vencida' : ''))}">
+    <span class="cal-tarea__punto" aria-hidden="true"></span>
+    <span class="cal-tarea__titulo" th:text="${tarea.titulo}">Entregar práctica 5</span>
+</a>
+
+<small th:fragment="fechaProgramada" th:if="${tarea.fechaMiDia != null}" class="d-block text-muted"
+       th:with="prefijo=${tarea.fechaMiDia.equals(hoy) ? 'Programada para hoy · ' :
+                            (tarea.fechaMiDia.equals(hoy.plusDays(1)) ? 'Programada para mañana · ' : 'Programada para el ')}"
+       th:text="${prefijo + #temporals.format(tarea.fechaMiDia, 'dd/MM/yyyy')}"></small>
+
+<details th:fragment="elegirDia(tarea, origen)" th:unless="${tarea.completada}">
+    <summary>Posponer → Elegir día</summary>
+    <form method="post" th:action="@{/tareas/{id}/posponer/dia(id=${tarea.id})}">
+        <input type="hidden" name="origen" th:value="${origen}">
+        <label>Día programado <input type="date" name="fecha" required></label>
+        <button type="submit" class="btn btn-primary btn-sm">Posponer</button>
+    </form>
+</details>
 </html>

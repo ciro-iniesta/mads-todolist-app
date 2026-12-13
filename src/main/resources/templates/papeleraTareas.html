@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Papelera de tareas')"></head>
+
+<body class="espacio espacio-paneles">
+    <div th:replace="fragments :: navbar"></div>
+    <div class="container-fluid">
+
+        <div class="row mt-3">
+            <div class="col d-flex flex-wrap align-items-center justify-content-between">
+                <h1 th:text="'Papelera de ' + ${usuario.nombre}">Papelera</h1>
+                <div>
+                    <form th:if="${!#lists.isEmpty(tareas)}" method="post"
+                        th:action="@{/usuarios/{id}/tareas/papelera/vaciar(id=${usuario.id})}" class="d-inline"
+                        data-confirmar="Vaciar papelera" data-descripcion="Se eliminarán definitivamente todas las tareas de esta papelera.">
+                        <button type="submit" class="btn btn-danger btn-sm">Vaciar papelera</button>
+                    </form>
+                    <a class="btn btn-secondary btn-sm ml-2" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Volver
+                        a tareas</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-3">
+            <div class="col">
+                <div class="alert alert-dismissible fade show alert-success" role="alert"
+                    th:if="${!#strings.isEmpty(mensaje)}">
+                    <span th:text="${mensaje}"></span>
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <p class="alert alert-info" th:if="${#lists.isEmpty(tareas)}">
+                    La papelera está vacía.
+                </p>
+
+                <div class="tabla-desplazable"><table class="table table-striped" th:unless="${#lists.isEmpty(tareas)}">
+                    <thead>
+                        <tr>
+                            <th>Id</th>
+                            <th>Tarea</th>
+                            <th>Prioridad</th>
+                            <th>Fecha de borrado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="tarea : ${tareas}">
+                            <td th:text="${tarea.id}"></td>
+                            <td>
+                                <strong th:text="${tarea.titulo}"></strong>
+                                <small class="d-block text-muted" th:if="${tarea.fechaLimite != null}"
+                                    th:text="'Fecha límite: ' + ${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}"></small>
+                            </td>
+                            <td th:text="${tarea.prioridad != null} ? ${tarea.prioridad.etiqueta} : '-'"></td>
+                            <td
+                                th:text="${tarea.fechaBorrado != null} ? ${#temporals.format(tarea.fechaBorrado, 'dd/MM/yyyy HH:mm')} : '-'">
+                            </td>
+                            <td>
+                                <form method="post" class="d-inline"
+                                    th:action="@{/tareas/{id}/restaurar(id=${tarea.id})}">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Restaurar</button>
+                                </form>
+                                <form method="post" class="d-inline"
+                                    th:action="@{/tareas/{id}/eliminar-definitivamente(id=${tarea.id})}"
+                                    data-confirmar="Eliminar definitivamente" data-descripcion="Esta tarea se eliminará definitivamente.">
+                                    <button type="submit" class="btn btn-danger btn-sm">Eliminar
+                                        definitivamente</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="fragments :: dialogos"></div>
+    <div th:replace="fragments :: javascript"></div>
+</body>
+
+</html>

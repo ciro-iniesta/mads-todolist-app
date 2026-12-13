@@ -1,33 +1,51 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="fragments :: head (titulo='Participantes del equipo')"></head>
 
-<body>
+<body class="espacio espacio-paneles">
 
 <div th:replace="fragments :: navbar"></div>
 
 <div class="container-fluid">
+    <a class="volver-panel" th:href="@{/equipos}">← Volver a equipos</a>
 
     <div class="row mt-3">
         <div class="col">
-            <h2>
-                Participantes de
-                <span th:text="${equipo.nombre}">Equipo</span>
-            </h2>
-            <p th:if="${equipo.descripcion != null and !#strings.isEmpty(equipo.descripcion)}"   
+            <small class="etiqueta-seccion" th:text="|EQUIPO #${equipo.id}|"></small>
+            <h1 th:text="${equipo.nombre}">Equipo</h1>
+            <p th:if="${equipo.descripcion != null and !#strings.isEmpty(equipo.descripcion)}"
                th:text="${equipo.descripcion}"></p>
+            <p class="text-muted">
+                Miembros:
+                <strong th:text="${equipo.numeroMiembros}">0</strong>
+                <th:block th:if="${equipo.capacidadMaxima != null}">
+                    / <strong th:text="${equipo.capacidadMaxima}">2</strong>
+                </th:block>
+                <span class="badge badge-warning ml-1"
+                      th:if="${equipo.capacidadMaxima != null and equipo.numeroMiembros >= equipo.capacidadMaxima}">
+                    Completo
+                </span>
+            </p>
+        </div>
+    </div>
+
+    <div class="row mt-3" th:if="${error != null or mensaje != null}">
+        <div class="col">
+            <div role="alert" class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
+            <div role="status" class="alert alert-success" th:if="${mensaje != null}" th:text="${mensaje}"></div>
         </div>
     </div>
 
     <div class="row mt-3">
         <div class="col">
 
+            <h2 class="titulo-grupo">Participantes <small th:text="${#lists.size(miembros)}"></small></h2>
             <p th:if="${#lists.isEmpty(miembros)}">
                 Todavía no hay integrantes en este equipo.
             </p>
 
-            <table class="table table-striped"
+            <div class="tabla-desplazable"><table class="table table-striped"
                    th:unless="${#lists.isEmpty(miembros)}">
 
                 <thead>
@@ -46,7 +64,115 @@
                 </tr>
                 </tbody>
 
-            </table>
+            </table></div>
+
+            <form th:if="${usuario.administrador}"
+                  th:action="@{/equipos/{id}/descripcion(id=${equipo.id})}"
+                  method="post" class="editor-descripcion">
+                <label for="descripcionEquipo">Descripción del equipo</label>
+                <textarea id="descripcionEquipo" name="descripcion"
+                          class="form-control" rows="2" maxlength="255"
+                          th:text="${equipo.descripcion}"></textarea>
+                <button type="submit" class="btn btn-primary">
+                    Guardar descripción
+                </button>
+            </form>
+
+            <div th:if="${esMiembro}" class="gestion-equipo"><section>
+                <h3>Invitar usuario</h3>
+                <form class="form-inline mb-4" method="post" th:action="@{/equipos/{id}/invitar(id=${equipo.id})}">
+                    <input type="email" class="form-control mr-2" name="email" placeholder="Email del usuario a invitar" required />
+                    <button type="submit" class="btn btn-outline-primary">Invitar</button>
+                </form>
+                </section><section>
+                <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                    <h3 class="mb-0">Tareas del equipo</h3>
+                    <a id="zona-papelera-equipo" class="btn btn-outline-danger btn-sm"
+                        th:href="@{/equipos/{id}/papelera(id=${equipo.id})}"
+                        title="Ver papelera del equipo o arrastra una tarea aquí para borrarla">
+                        🗑 Papelera del equipo
+                    </a>
+                </div>
+
+                <form class="form-inline mb-3" method="post"
+                      th:action="@{/equipos/{id}/tareas(id=${equipo.id})}">
+                    <input type="text" class="form-control mr-2" name="titulo"
+                           placeholder="Nueva tarea" required />
+                    <button type="submit" class="btn btn-primary">Crear tarea</button>
+                </form>
+
+                <p th:if="${#lists.isEmpty(tareas)}">
+                    Todavía no hay tareas en este equipo.
+                </p>
+
+                <div class="tabla-desplazable"><table class="table table-striped" th:unless="${#lists.isEmpty(tareas)}">
+                    <thead>
+                    <tr>
+                        <th>Tarea</th>
+                        <th>Fecha límite</th>
+                        <th>Prioridad</th>
+                        <th>Creada por</th>
+                        <th>Asignada a</th>
+                        <th>Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tarea : ${tareas}">
+                        <td th:text="${tarea.titulo}"
+                            th:classappend="${tarea.completada} ? 'text-muted' : ''"></td>
+                        <td th:text="${tarea.fechaLimite != null} ? ${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')} : '-'"></td>
+                        <td th:text="${tarea.prioridad != null} ? ${tarea.prioridad.etiqueta} : '-'"></td>
+                        <td th:text="${#strings.isEmpty(tarea.usuarioNombre)
+                            ? 'Sin nombre indicado'
+                            : tarea.usuarioNombre}"></td>
+                        <td>
+                            <span class="mr-2"
+                                  th:text="${tarea.asignadoId == null} ? 'Sin asignar' : (${!#strings.isEmpty(tarea.asignadoNombre)} ? ${tarea.asignadoNombre} : 'Asignada')">
+                                Sin asignar
+                            </span>
+                            <form th:action="@{/equipos/{equipoId}/tareas/{tareaId}/asignar(equipoId=${equipo.id},tareaId=${tarea.id})}"
+                                  method="post" class="d-inline">
+                                <select name="asignadoId"
+                                        class="form-control form-control-sm d-inline w-auto"
+                                        aria-label="Asignar responsable"
+                                        onchange="this.form.submit()">
+                                    <option value="" th:selected="${tarea.asignadoId == null}">Sin asignar</option>
+                                    <option th:each="miembro : ${miembros}"
+                                            th:value="${miembro.id}"
+                                            th:text="${!#strings.isEmpty(miembro.nombre) ? miembro.nombre : miembro.email}"
+                                            th:selected="${tarea.asignadoId != null && tarea.asignadoId == miembro.id}">
+                                    </option>
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            <div class="acciones-tarea">
+                                <a class="btn btn-sm btn-outline-primary"
+                                   th:href="@{/equipos/{equipoId}/tareas/{tareaId}/editar(equipoId=${equipo.id},tareaId=${tarea.id})}">
+                                    Editar
+                                </a>
+
+                                <form th:action="@{/equipos/{equipoId}/tareas/{tareaId}/borrar(equipoId=${equipo.id},tareaId=${tarea.id})}"
+                                      method="post" class="d-inline" data-a-papelera>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Borrar</button>
+                                </form>
+
+                                <form th:action="${tarea.completada} ? @{/equipos/{equipoId}/tareas/{tareaId}/reabrir(equipoId=${equipo.id},tareaId=${tarea.id})} : @{/equipos/{equipoId}/tareas/{tareaId}/completar(equipoId=${equipo.id},tareaId=${tarea.id})}"
+                                      method="post" style="display:inline;">
+                                    <button type="submit"
+                                            class="btn btn-sm"
+                                            th:classappend="${tarea.completada} ? 'btn-success' : 'btn-outline-success'"
+                                            th:title="${tarea.completada} ? 'Reabrir tarea' : 'Completar tarea'"
+                                            aria-label="Marcar tarea">
+                                        &#10003;
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table></div>
+            </section></div>
 
             <a class="btn btn-secondary" th:href="@{/equipos}">
                 Volver
@@ -58,5 +184,6 @@
 
 <div th:replace="fragments :: javascript"></div>
 
+<script th:replace="fragments :: arrastrarAPapelera"></script>
 </body>
 </html>

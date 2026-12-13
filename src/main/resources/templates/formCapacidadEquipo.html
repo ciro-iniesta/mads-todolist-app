@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Editar capacidad máxima')"></head>
+
+<body class="espacio espacio-formulario">
+<div th:replace="fragments :: navbar"></div>
+
+<div class="container-fluid mt-3">
+
+    <h2>Capacidad máxima de <span th:text="${equipo.nombre}">Equipo</span></h2>
+
+    <div class="alert alert-danger"
+         th:if="${error != null}"
+         th:text="${error}">
+    </div>
+
+    <p class="text-muted">
+        Miembros actuales: <strong th:text="${equipo.numeroMiembros}">0</strong>.
+        Deja el campo vacío para eliminar el límite de miembros.
+    </p>
+
+    <form method="post"
+          th:action="@{/equipos/{id}/capacidad(id=${equipo.id})}">
+
+        <div class="col-6 pl-0">
+            <div class="form-group">
+                <label for="capacidadMaxima">Capacidad máxima (opcional, mínimo 2)</label>
+                <div class="input-group">
+                    <input type="number"
+                           class="form-control"
+                           id="capacidadMaxima"
+                           name="capacidadMaxima"
+                           min="2"
+                           placeholder="Sin límite"
+                           th:value="${equipo.capacidadMaxima}" />
+                    <div class="input-group-append">
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                onclick="document.getElementById('capacidadMaxima').value=''">
+                            Sin límite
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Guardar
+            </button>
+
+            <a class="btn btn-secondary" th:href="@{/equipos}">
+                Volver
+            </a>
+        </div>
+
+    </form>
+</div>
+
+<div th:replace="fragments :: javascript"></div>
+</body>
+</html>

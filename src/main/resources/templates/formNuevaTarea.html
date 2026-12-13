@@ -1,25 +1,48 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Nueva tarea')"></head>
 
-<body>
+<body class="pagina-formulario">
 <div th:replace="fragments :: navbar"></div>
-<div class="container-fluid">
+<main class="formulario-tarea">
+    <a class="btn bg-white" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">← Volver a mis tareas</a>
 
-    <h2 th:text="'Nueva tarea para el usuario ' + ${usuario.getNombre()}"></h2>
+    <header class="panel-formulario">
+        <small class="sug-eyebrow">MIS TAREAS</small>
+        <h1 th:text="'Nueva tarea para el usuario ' + ${usuario.getNombre()}"></h1>
+        <p>Añade lo esencial y planifica el resto cuando lo necesites.</p>
+    </header>
 
-    <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:object="${tareaData}">
-        <div class="col-6">
+    <form method="post" class="panel-formulario" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:object="${tareaData}">
+        <h2>Detalles de la tarea</h2>
         <div class="form-group">
             <label for="titulo">Título de la tarea:</label>
-            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+            <input class="form-control" id="titulo" name="titulo" placeholder="Escribe el título de la tarea" required th:field="*{titulo}" type="text"/>
         </div>
-        <button class="btn btn-primary" type="submit">Crear tarea</button>
+        <div class="form-row">
+        <div class="form-group col-sm-6">
+            <label for="fechaLimite">Fecha límite (opcional):</label>
+            <input class="form-control" id="fechaLimite" th:field="*{fechaLimite}" type="date"/>
+        </div>
+        <div class="form-group col-sm-6">
+            <label for="tiempoEstimado">Tiempo estimado (min)</label>
+            <input class="form-control" th:field="*{tiempoEstimado}" placeholder="Ej. 30" type="number" min="1" max="1440" step="1"/>
+            <small class="text-danger" th:if="${#fields.hasErrors('tiempoEstimado')}">Introduce un número entero entre 1 y 1440.</small>
+        </div>
+        </div>
+        <div class="form-group">
+            <label for="prioridad">Prioridad:</label>
+            <select class="form-control" id="prioridad" th:field="*{prioridad}">
+                <option th:each="p : ${prioridades}" th:value="${p}" th:text="${p.etiqueta}"></option>
+            </select>
+        </div>
+        <div class="text-right">
         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
+            <button class="btn btn-primary" type="submit">Crear tarea</button>
         </div>
     </form>
-</div>
+</main>
 
 <div th:replace="fragments::javascript"/>
 

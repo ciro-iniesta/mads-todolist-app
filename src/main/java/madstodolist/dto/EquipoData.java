@@ -8,6 +8,14 @@ public class EquipoData {
     private String nombre;
     private String descripcion;
 
+    private Integer capacidadMaxima;
+    private Long propietarioId;
+
+    private int numeroMiembros;
+
+    private boolean privado;
+    private String codigoInvitacion;
+
     public Long getId() {
         return id;
     }
@@ -24,18 +32,60 @@ public class EquipoData {
         this.nombre = nombre;
     }
 
-    public String getDescripcion() { 
-        return descripcion; 
+    public String getDescripcion() {
+        return descripcion;
     }
-    
-    public void setDescripcion(String descripcion) { 
-        this.descripcion = descripcion; 
-    }  
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
+    }
+
+    public Integer getCapacidadMaxima() {
+        return capacidadMaxima;
+    }
+
+    public void setCapacidadMaxima(Integer capacidadMaxima) {
+        this.capacidadMaxima = capacidadMaxima;
+    }
+
+    public Long getPropietarioId() {
+        return propietarioId;
+    }
+
+    public void setPropietarioId(Long propietarioId) {
+        this.propietarioId = propietarioId;
+    }
+
+    public int getNumeroMiembros() {
+        return numeroMiembros;
+    }
+
+    public void setNumeroMiembros(int numeroMiembros) {
+        this.numeroMiembros = numeroMiembros;
+    }
+
+    public boolean isPrivado() {
+        return privado;
+    }
+
+    public void setPrivado(boolean privado) {
+        this.privado = privado;
+    }
+
+    public String getCodigoInvitacion() {
+        return codigoInvitacion;
+    }
+
+    public void setCodigoInvitacion(String codigoInvitacion) {
+        this.codigoInvitacion = codigoInvitacion;
+    }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
 
         EquipoData equipo = (EquipoData) o;
 

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Privacidad del equipo')"></head>
+
+<body class="espacio espacio-formulario">
+    <div th:replace="fragments :: navbar"></div>
+
+    <div class="container-fluid mt-3">
+
+        <h2>Privacidad de <span th:text="${equipo.nombre}">Equipo</span></h2>
+
+        <div class="alert alert-danger" th:if="${error != null}" th:text="${error}">
+        </div>
+
+        <div class="col-6 pl-0">
+            <form method="post" th:action="@{/equipos/{id}/privacidad(id=${equipo.id})}">
+
+                <div class="form-group form-check">
+                    <input type="checkbox" class="form-check-input" id="privado" name="privado" value="true"
+                        th:checked="${equipo.privado}" />
+                    <label class="form-check-label" for="privado">
+                        Equipo privado
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Guardar
+                </button>
+
+                <a class="btn btn-secondary" th:href="@{/equipos}">
+                    Volver
+                </a>
+            </form>
+
+            <div class="mt-4" th:if="${equipo.privado and equipo.codigoInvitacion != null}">
+                <label class="d-block font-weight-bold">Código de invitación actual</label>
+                <code class="h5 mr-2" th:text="${equipo.codigoInvitacion}">ABC12</code>
+
+                <form method="post" class="d-inline" th:action="@{/equipos/{id}/regenerar-codigo(id=${equipo.id})}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" title="Refrescar código">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor"
+                            viewBox="0 0 16 16" aria-hidden="true">
+                            <path fill-rule="evenodd"
+                                d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z" />
+                            <path
+                                d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z" />
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="fragments :: javascript"></div>
+</body>
+
+</html>

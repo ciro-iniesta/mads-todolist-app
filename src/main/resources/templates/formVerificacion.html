@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Verifica tu correo')"></head>
+
+<body class="auth-page">
+<main class="auth-card">
+
+    <a th:replace="fragments :: marca"></a>
+
+    <div class="verif-icono" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+        </svg>
+    </div>
+
+    <h1 class="auth-titulo text-center">Verifica tu correo</h1>
+    <p class="auth-subtitulo text-center mb-4">
+        Hemos enviado un código de 6 dígitos a<br>
+        <span class="verif-email" th:text="${email}">ana.garcia@gmail.com</span>
+    </p>
+
+    <div class="auth-aviso auth-aviso--exito" role="status" th:if="${mensaje != null}">
+        <span th:text="${mensaje}">Te hemos enviado un código nuevo. El anterior ya no sirve.</span>
+    </div>
+    <div class="auth-aviso auth-aviso--error" role="alert" th:if="${error != null}">
+        <span th:text="${error}">El código no es correcto. Revísalo e inténtalo de nuevo.</span>
+    </div>
+
+    <form id="form-verificacion" method="post" th:action="@{/verificacion}"
+          th:attr="data-error=${error != null}">
+        <!-- Sin JavaScript se usa este campo; con JavaScript se sustituye por 6 cajas -->
+        <div class="form-group otp-respaldo">
+            <label for="codigo">Código de verificación</label>
+            <input id="codigo" name="codigo" class="form-control text-center" maxlength="6"
+                   inputmode="numeric" autocomplete="one-time-code" required/>
+        </div>
+
+        <p id="cuenta-atras" class="verif-cuenta"
+           th:classappend="${segundosRestantes == 0} ? 'verif-cuenta--caducada'"
+           th:attr="data-segundos=${segundosRestantes}">
+            <span th:if="${segundosRestantes > 0}">El código caduca en
+                <strong th:text="${#numbers.formatInteger(segundosRestantes / 60, 2) + ':' + #numbers.formatInteger(segundosRestantes % 60, 2)}">15:00</strong>
+            </span>
+            <span th:unless="${segundosRestantes > 0}"><strong>El código ha caducado.</strong> Pide uno nuevo.</span>
+        </p>
+
+        <button type="submit" class="btn-auth">Verificar cuenta</button>
+    </form>
+
+    <div class="verif-separador">¿No te ha llegado?</div>
+
+    <form method="post" th:action="@{/verificacion/reenviar}">
+        <button id="btn-reenviar" type="submit" class="btn-auth-secundario"
+                th:classappend="${caducado != null or segundosRestantes == 0} ? 'btn-auth-secundario--destacado'">
+            Reenviar código
+        </button>
+    </form>
+    <p class="text-center small text-muted mt-3 mb-0">Revisa también la carpeta de spam.</p>
+
+    <div class="auth-pie">
+        <a href="/logout">Usar otra cuenta</a>
+    </div>
+</main>
+
+<div th:replace="fragments::javascript"/>
+<script th:src="@{/js/verificacion.js}"></script>
+
+</body>
+</html>

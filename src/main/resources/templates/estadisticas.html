@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Estadísticas')"></head>
+
+<body class="tareas-page">
+<div th:replace="fragments :: navbar"></div>
+
+<main class="container pb-5">
+    <header class="tareas-cabecera">
+        <div>
+            <h1 class="tareas-titulo">Estadísticas</h1>
+            <p class="tareas-subtitulo"
+               th:text="${pestana == 'personal'} ? 'Cómo vas con tus tareas personales.' : 'Cómo avanza el trabajo de tus equipos.'">
+                Cómo vas con tus tareas personales.</p>
+        </div>
+        <nav class="selector-vista" aria-label="Tipo de estadísticas">
+            <a class="selector-vista__opcion"
+               th:classappend="${pestana == 'personal'} ? 'selector-vista__opcion--activa'"
+               th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}">Personal</a>
+            <a class="selector-vista__opcion"
+               th:classappend="${pestana == 'equipos'} ? 'selector-vista__opcion--activa'"
+               th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id},pestana='equipos')}">Equipos</a>
+        </nav>
+    </header>
+
+    <!-- ================= Pestaña Personal ================= -->
+    <th:block th:if="${pestana == 'personal'}">
+
+        <div class="est-aviso" th:if="${estadisticas.sinTareas}">
+            <strong>Todavía no tienes tareas.</strong>
+            <span>Cuando crees y completes tareas, aquí verás cómo vas.</span>
+            <a th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">Crear mi primera tarea →</a>
+        </div>
+
+        <section class="est-kpis" aria-label="Resumen de mis tareas">
+            <article class="est-kpi">
+                <span class="est-kpi__etiqueta">Pendientes</span>
+                <strong class="est-kpi__valor" data-kpi="pendientes" th:text="${estadisticas.pendientes}">0</strong>
+                <span class="est-kpi__nota">por hacer o en curso</span>
+            </article>
+            <article class="est-kpi est-kpi--exito">
+                <span class="est-kpi__etiqueta">Completadas</span>
+                <strong class="est-kpi__valor" data-kpi="completadas" th:text="${estadisticas.completadas}">0</strong>
+                <span class="est-kpi__nota">en total</span>
+            </article>
+            <article class="est-kpi est-kpi--error"
+                     th:classappend="${estadisticas.vencidas > 0} ? 'est-kpi--alerta'">
+                <span class="est-kpi__etiqueta">Vencidas</span>
+                <strong class="est-kpi__valor" data-kpi="vencidas" th:text="${estadisticas.vencidas}">0</strong>
+                <span class="est-kpi__nota">con la fecha límite pasada</span>
+            </article>
+            <article class="est-kpi est-kpi--progreso">
+                <span class="est-kpi__etiqueta">Completado</span>
+                <strong class="est-kpi__valor" data-kpi="porcentaje" th:text="|${estadisticas.porcentajeCompletado}%|">0%</strong>
+                <div class="est-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                     th:attr="aria-valuenow=${estadisticas.porcentajeCompletado}">
+                    <span th:style="|width: ${estadisticas.porcentajeCompletado}%|"></span>
+                </div>
+            </article>
+            <article class="est-kpi est-kpi--tiempo">
+                <span class="est-kpi__etiqueta">Tiempo pendiente</span>
+                <strong class="est-kpi__valor" data-kpi="tiempo" th:text="${estadisticas.tiempoPendiente}">0 min</strong>
+                <span class="est-kpi__nota">según tus estimaciones</span>
+            </article>
+        </section>
+
+        <section class="est-graficos">
+            <article class="est-card">
+                <header class="est-card__cabecera">
+                    <h2>Completadas en los últimos 7 días</h2>
+                    <span class="est-card__dato"
+                          th:text="|${#aggregates.sum(estadisticas.completadasUltimosDias)} en total|">0 en total</span>
+                </header>
+                <div class="est-grafico">
+                    <canvas id="grafico-dias" aria-hidden="true"></canvas>
+                </div>
+                <!-- Datos del gráfico: los lee el JavaScript y los lectores de pantalla -->
+                <table class="sr-only" id="datos-dias">
+                    <caption>Tareas completadas cada día</caption>
+                    <tr th:each="etiqueta, it : ${estadisticas.etiquetasDias}"
+                        th:data-etiqueta="${etiqueta}" th:data-valor="${estadisticas.completadasUltimosDias[it.index]}">
+                        <th scope="row" th:text="${etiqueta}">Lun 7</th>
+                        <td th:text="${estadisticas.completadasUltimosDias[it.index]}">0</td>
+                    </tr>
+                </table>
+            </article>
+
+            <article class="est-card">
+                <header class="est-card__cabecera">
+                    <h2>Pendientes por prioridad</h2>
+                </header>
+                <div class="est-grafico est-grafico--circular" th:if="${estadisticas.pendientes > 0}">
+                    <canvas id="grafico-prioridad" aria-hidden="true"></canvas>
+                    <div class="est-grafico__centro">
+                        <strong th:text="${estadisticas.pendientes}">0</strong>
+                        <span>pendientes</span>
+                    </div>
+                </div>
+                <p class="est-grafico__vacio" th:unless="${estadisticas.pendientes > 0}">
+                    No tienes tareas pendientes.
+                </p>
+                <!-- Leyenda visible y, a la vez, datos del gráfico -->
+                <ul class="est-leyenda" id="datos-prioridad">
+                    <li th:each="etiqueta, it : ${estadisticas.etiquetasPrioridad}"
+                        class="est-leyenda__item"
+                        th:classappend="|est-leyenda__item--${#strings.toLowerCase(etiqueta)}|"
+                        th:data-etiqueta="${etiqueta}" th:data-valor="${estadisticas.pendientesPorPrioridad[it.index]}">
+                        <span class="est-leyenda__punto" aria-hidden="true"></span>
+                        <span th:text="${etiqueta}">Alta</span>
+                        <strong th:text="${estadisticas.pendientesPorPrioridad[it.index]}">0</strong>
+                    </li>
+                </ul>
+            </article>
+        </section>
+    </th:block>
+
+    <!-- ================= Pestaña Equipos ================= -->
+    <th:block th:if="${pestana == 'equipos'}">
+
+        <div class="est-vacio" th:if="${#lists.isEmpty(misEquipos)}">
+            <span class="est-vacio__icono" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+            </span>
+            <h2>Aún no perteneces a ningún equipo</h2>
+            <p>Únete a un equipo para ver cómo avanza el trabajo de todos.</p>
+            <a class="btn-nueva-tarea" th:href="@{/equipos}">Ver equipos</a>
+        </div>
+
+        <th:block th:unless="${#lists.isEmpty(misEquipos)}">
+            <form class="est-selector" method="get"
+                  th:action="@{/usuarios/{id}/estadisticas(id=${usuario.id})}">
+                <input type="hidden" name="pestana" value="equipos"/>
+                <label for="equipo">Equipo</label>
+                <select id="equipo" name="equipo" class="custom-select">
+                    <option th:each="equipo : ${misEquipos}"
+                            th:value="${equipo.id}" th:text="${equipo.nombre}"
+                            th:selected="${equipo.id == estadisticasEquipo.equipoId}">MADS</option>
+                </select>
+                <noscript><button type="submit" class="btn btn-sm btn-outline-primary">Ver</button></noscript>
+            </form>
+
+            <div class="est-aviso" th:if="${estadisticasEquipo.sinTareas}">
+                <strong>Este equipo todavía no tiene tareas.</strong>
+            </div>
+
+            <section class="est-kpis" aria-label="Resumen del equipo">
+                <article class="est-kpi">
+                    <span class="est-kpi__etiqueta">Tareas del equipo</span>
+                    <strong class="est-kpi__valor" data-kpi="equipo-total" th:text="${estadisticasEquipo.total}">0</strong>
+                </article>
+                <article class="est-kpi est-kpi--exito">
+                    <span class="est-kpi__etiqueta">Completadas</span>
+                    <strong class="est-kpi__valor" data-kpi="equipo-completadas" th:text="${estadisticasEquipo.completadas}">0</strong>
+                </article>
+                <article class="est-kpi est-kpi--progreso">
+                    <span class="est-kpi__etiqueta">Completado</span>
+                    <strong class="est-kpi__valor" data-kpi="equipo-porcentaje" th:text="|${estadisticasEquipo.porcentajeCompletado}%|">0%</strong>
+                    <div class="est-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                         th:attr="aria-valuenow=${estadisticasEquipo.porcentajeCompletado}">
+                        <span th:style="|width: ${estadisticasEquipo.porcentajeCompletado}%|"></span>
+                    </div>
+                </article>
+                <article class="est-kpi est-kpi--tiempo">
+                    <span class="est-kpi__etiqueta">Miembros</span>
+                    <strong class="est-kpi__valor" th:text="${#lists.size(estadisticasEquipo.nombresMiembros)}">0</strong>
+                </article>
+            </section>
+
+            <article class="est-card">
+                <header class="est-card__cabecera">
+                    <h2>Tareas completadas por miembro</h2>
+                    <span class="est-card__dato" th:text="${estadisticasEquipo.nombre}">MADS</span>
+                </header>
+                <div class="est-grafico"
+                     th:style="|height: ${#lists.size(estadisticasEquipo.nombresMiembros) * 48 + 40}px|">
+                    <canvas id="grafico-miembros" aria-hidden="true"></canvas>
+                </div>
+                <table class="sr-only" id="datos-miembros">
+                    <caption>Tareas completadas por cada miembro</caption>
+                    <tr th:each="nombre, it : ${estadisticasEquipo.nombresMiembros}"
+                        th:data-etiqueta="${nombre}" th:data-valor="${estadisticasEquipo.completadasMiembros[it.index]}">
+                        <th scope="row" th:text="${nombre}">Ana</th>
+                        <td th:text="${estadisticasEquipo.completadasMiembros[it.index]}">0</td>
+                    </tr>
+                </table>
+            </article>
+        </th:block>
+    </th:block>
+</main>
+
+<div th:replace="fragments::javascript"/>
+<script th:src="@{/js/chart.umd.min.js}"></script>
+<script th:src="@{/js/estadisticas.js}"></script>
+</body>
+</html>

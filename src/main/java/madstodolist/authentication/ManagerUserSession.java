@@ -18,6 +18,7 @@ public class ManagerUserSession {
     public void logearUsuario(Long idUsuario, boolean administrador) {
         session.setAttribute("idUsuarioLogeado", idUsuario);
         session.setAttribute("usuarioAdministrador", administrador);
+        session.removeAttribute("idUsuarioPendienteVerificacion");
     }
 
     public Long usuarioLogeado() {
@@ -31,5 +32,16 @@ public class ManagerUserSession {
     public void logout() {
         session.setAttribute("idUsuarioLogeado", null);
         session.setAttribute("usuarioAdministrador", null);
+        session.removeAttribute("idUsuarioPendienteVerificacion");
+    }
+
+    // 029: usuario registrado (o que ha hecho login) que aún no ha
+    // verificado su correo. NO está logeado: solo puede usar /verificacion.
+    public void marcarPendienteVerificacion(Long idUsuario) {
+        session.setAttribute("idUsuarioPendienteVerificacion", idUsuario);
+    }
+
+    public Long usuarioPendienteVerificacion() {
+        return (Long) session.getAttribute("idUsuarioPendienteVerificacion");
     }
 }
