@@ -1,12 +1,9 @@
 # Práctica 5 · Sprint de la versión 1.4.0 (equipo 5)
 
-- **Tablero Trello (backlog del producto):** _(enlace público, el mismo que en el README)_
-- **Tablero GitHub Projects (backlog del sprint):** _(enlace)_
-- **Imagen Docker Hub:** _(enlace, se añade en la release 1.4.0)_
-- **Diagrama de la base de datos:** [`diagrama-bd.md`](diagrama-bd.md)
-
-> Documento compartido. Cada miembro rellena las secciones de sus historias. Lo marcado con
-> _(pendiente)_ está por completar.
+- **Tablero Trello (backlog del producto):** (https://trello.com/b/80dL5D5D/todolist-mads)
+- **Tablero GitHub Projects (backlog del sprint):** //pendiente
+- **Imagen Docker Hub:** //pendiente
+- **Diagrama de la base de datos:** (diagrama-bd.md)
 
 ## Índice
 
@@ -500,11 +497,20 @@ La integración se concentró en la última semana del sprint. Lo comentamos en 
 
 ---
 
-## 6. Pair programming _(pendiente)_
+## 6. Pair programming
 
----
+Se realizaron las dos sesiones de "pair programming" planificadas durante el sprint, organizadas
+en 4 turnos rotativos de 20 minutos cada una (80 minutos por sesión), alternando los roles de
+"driver" y navegador "navigator" aplicando TDD.
 
-## 7. Retrospectiva _(pendiente de la reunión del equipo)_
+- **Sesión 1 (09/12/2026 · 80 min · Presencial en clase de prácticas):**
+  - 4 turnos de 20 minutos trabajando por parejas en el laboratorio sobre el desarrollo y las
+    pruebas del sprint.
+- **Sesión 2 (11/12/2026 · 80 min · Online):**
+  - 4 turnos de 20 minutos mediante llamada compartiendo pantalla para avanzar en el desarrollo
+    y la revisión conjunta de código.
+
+## 7. Retrospectiva
 
 ### Lo que ha ido bien
 
