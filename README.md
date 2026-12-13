@@ -1,6 +1,15 @@
-# MADS ToDoList — versión 1.3.0
+# MADS ToDoList — versión 1.4.0
 
-Aplicación de gestión de tareas de la asignatura **MADS**, implementada con **Spring Boot 2.7, Java 8, Thymeleaf y JPA/Hibernate**. Incluye autenticación, tareas, equipos y cuatro mejoras introducidas en la versión 1.3.0.
+Aplicación de gestión de tareas personales y de equipo de la asignatura **MADS** (equipo 5),
+implementada con **Spring Boot 2.7, Java 8, Thymeleaf, JPA/Hibernate y PostgreSQL**.
+
+## Enlaces del proyecto
+
+- **Tablero Trello (backlog del producto, público):** https://trello.com/b/80dL5D5D/todolist-mads
+- **Imagen Docker en Docker Hub:** https://hub.docker.com/r/ciroiniesta05/mads-todolist-app (etiqueta `1.4.0`)
+- **Tablero GitHub Projects (backlog del sprint):** https://github.com/users/ciro-iniesta/projects/5/views/1
+- **Memoria de la práctica 5:** [`doc/practica5.md`](doc/practica5.md)
+- **Diagrama de la base de datos 1.4.0:** [`doc/diagrama-bd.md`](doc/diagrama-bd.md)
 
 ## Equipo
 
@@ -9,18 +18,41 @@ Aplicación de gestión de tareas de la asignatura **MADS**, implementada con **
 - Jorge Gálvez Corbacho
 - Pablo Bejarano Escolano
 
-## Funcionalidades 1.3.0
+## Funcionalidades nuevas en la 1.4.0
 
-- Completar y reabrir tareas, separadas en pendientes y completadas.
-- Buscar tareas propias por coincidencia parcial del título, sin distinguir mayúsculas/minúsculas.
-- Añadir una descripción a los equipos.
-- Crear, editar y eliminar notas asociadas a tareas.
+**Planificar el trabajo**
+
+- Fecha límite y prioridad en las tareas, con estado Pendiente, En curso o Hecha.
+- «Mi día»: lista de tareas para hoy, con tiempo estimado total y orden manual por arrastre.
+- Tiempo estimado por tarea.
+- Posponer una tarea de «Mi día» o mover su fecha límite.
+- «¿Qué hago ahora?»: sugiere la siguiente tarea según vencimiento, prioridad y tiempo, y explica por qué.
+
+**Ver las tareas**
+
+- Vistas de lista, Kanban (arrastrar entre estados) y calendario.
+- Estadísticas personales y de equipo con gráficos.
+- Papelera personal y de equipo para recuperar tareas borradas.
+- Interfaz rediseñada para escritorio y móvil.
+
+**Trabajar en equipo**
+
+- Tareas de equipo, asignables a un miembro y visibles en sus vistas.
+- Equipos privados con código de acceso y buzón de invitaciones.
+- Capacidad máxima y propietario del equipo.
+- Edición de la descripción del equipo por el administrador.
+
+**Cuenta**
+
+- Verificación de la cuenta con un código enviado por correo.
+
+El detalle de cada historia (para el usuario y técnico) está en [`doc/practica5.md`](doc/practica5.md).
 
 ## Requisitos
 
-- Java 8 para ejecución local.
-- Docker y Docker Compose para despliegues en contenedores.
-- PostgreSQL 13 para el perfil PostgreSQL de producción.
+- Java 8 para compilar y ejecutar en local.
+- Docker y Docker Compose para los despliegues en contenedores.
+- PostgreSQL 13 para los perfiles `postgres` y `postgres-prod`.
 
 ## Compilación y pruebas
 
@@ -28,7 +60,8 @@ Aplicación de gestión de tareas de la asignatura **MADS**, implementada con **
 ./mvnw -B clean package
 ```
 
-La compilación genera `target/mads-todolist-app-1.3.0.jar`. Alternativamente, para pruebas locales con la configuración predeterminada:
+Genera `target/mads-todolist-app-1.4.0.jar` después de ejecutar todas las pruebas.
+Para arrancar en local con la base de datos en memoria H2:
 
 ```bash
 ./mvnw spring-boot:run
@@ -36,59 +69,80 @@ La compilación genera `target/mads-todolist-app-1.3.0.jar`. Alternativamente, p
 
 Abrir `http://localhost:8080/login`.
 
+GitHub Actions ejecuta las pruebas en cada push, con H2 (*Developer tests*) y con PostgreSQL
+(*Integration tests*).
+
 ## Entorno de desarrollo con Docker Compose
 
-`compose.yaml` levanta PostgreSQL y la aplicación con perfil `postgres` y creación/actualización automática del esquema para desarrollo. Hay que construir el JAR primero:
+`compose.yaml` levanta PostgreSQL, Mailpit (servidor de correo falso para ver los códigos de
+verificación) y la aplicación con el perfil `postgres`. Hay que generar el JAR antes:
 
 ```bash
 ./mvnw -B clean package
 docker compose up -d --build
-docker compose ps
 ```
 
-Abrir `http://localhost:8085/login`. Para detener sin eliminar los datos:
+- Aplicación: `http://localhost:8085/login`
+- Bandeja de correo de Mailpit: `http://localhost:8025`
+
+Para parar sin borrar los datos: `docker compose stop`. No usar `docker compose down -v`
+si se quiere conservar el volumen de PostgreSQL.
+
+## Imagen Docker 1.4.0
 
 ```bash
-docker compose stop
+docker pull ciroiniesta05/mads-todolist-app:1.4.0
 ```
 
-No utilizar `docker compose down -v` si se quiere conservar el volumen PostgreSQL.
-
-## Producción y migración de datos
-
-La versión 1.3.0 utiliza el perfil `postgres-prod`, configurado con `spring.jpa.hibernate.ddl-auto=validate`. **Este perfil no crea ni actualiza tablas**: primero debe existir el esquema 1.3.0. En una actualización de una base 1.2.0 se restaura su copia de seguridad y se aplica `sql/schema-1.2.0-1.3.0.sql`.
-
-Archivos relevantes:
-
-- `sql/schema-1.2.0.sql`
-- `sql/backup16112026.sql`
-- `sql/schema-1.2.0-1.3.0.sql`
-- `sql/schema-1.3.0.sql`
-- `src/backup-17112026.sql` (backup posterior a la actualización)
-
-Para reproducir la aplicación de producción con PostgreSQL migrado en una red Docker existente (`mads-release-net`, base con alias `postgres`):
+Ejecución con el perfil de producción, sobre una base PostgreSQL ya migrada al esquema 1.4.0
+(en este ejemplo, accesible en la red Docker `mads-release-net` con el alias `postgres`):
 
 ```bash
-./mvnw -B clean package
-docker build -t mads-todolist:release-candidate .
-
-docker run -d --name mads-release-app --network mads-release-net \
-  -p 127.0.0.1:8086:8080 \
+docker run -d --name mads-todolist-app --network mads-release-net \
+  -p 127.0.0.1:8080:8080 \
   -e SPRING_PROFILES_ACTIVE=postgres-prod \
   -e POSTGRES_HOST=postgres -e POSTGRES_PORT=5432 \
   -e DB_USER=mads -e DB_PASSWD=mads \
-  -e SPRING_JPA_HIBERNATE_DDL_AUTO=validate \
-  mads-todolist:release-candidate
+  ciroiniesta05/mads-todolist-app:1.4.0
 ```
 
-Abrir `http://localhost:8086/login`. Las credenciales de PostgreSQL usadas son exclusivas de una demostración local, no seguras para internet.
+Si no se configura un servidor SMTP (`SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, etc.), el código de
+verificación de cuenta se escribe en el log de la aplicación en lugar de enviarse por correo.
+Las credenciales del ejemplo son solo para una demostración local.
 
-## Docker Hub
+## Producción y migración de la base de datos
 
-Repositorio: https://hub.docker.com/r/ciroiniesta05/mads-todolist-app
+El perfil `postgres-prod` usa `spring.jpa.hibernate.ddl-auto=validate`: **no crea ni modifica
+tablas**, así que la base debe estar en el esquema 1.4.0 antes de arrancar la aplicación.
+Para actualizar una base de la versión 1.3.0:
 
-Imagen definitiva que se publicará con la release: `ciroiniesta05/mads-todolist-app:1.3.0`.
+1. Hacer una copia de seguridad de la base de producción.
+2. Aplicar `sql/schema-1.3.0-1.4.0.sql` en una única transacción:
+
+   ```bash
+   psql -U mads -d mads -v ON_ERROR_STOP=1 --single-transaction -f sql/schema-1.3.0-1.4.0.sql
+   ```
+
+3. Arrancar la imagen 1.4.0 con el perfil `postgres-prod`.
+
+Ficheros del directorio `sql/`:
+
+| Fichero | Contenido |
+| --- | --- |
+| `schema-1.3.0.sql` | Esquema completo de la versión 1.3.0 |
+| `schema-1.3.0-1.4.0.sql` | Script de migración de la 1.3.0 a la 1.4.0 (un bloque comentado por historia) |
+| `schema-1.4.0.sql` | Esquema completo de la versión 1.4.0 |
+| `backup17112026.sql` | Copia de producción de la 1.3.0, tomada antes de migrar |
+| `backup-ensayo-1.4.0-despues-20261213-164935.sql` | Copia tras el ensayo de migración |
+| `backup13122026.sql` | Copia de producción tras desplegar la imagen 1.4.0 y añadir datos nuevos |
+
+El proceso de migración y su validación se describen en la sección 4 de
+[`doc/practica5.md`](doc/practica5.md).
 
 ## Documentación
 
-El proceso de GitFlow, la migración del esquema, las pruebas y la demostración se describen en [`doc/practica4.md`](doc/practica4.md).
+- [`doc/practica5.md`](doc/practica5.md): sprint de la versión 1.4.0 (historias, puesta en
+  producción, evolución de los tableros, pair programming y retrospectiva).
+- [`doc/diagrama-bd.md`](doc/diagrama-bd.md): entidades y relaciones del esquema 1.4.0.
+- Prácticas anteriores: [`doc/practica2.md`](doc/practica2.md), [`doc/practica3.md`](doc/practica3.md),
+  [`doc/practica4.md`](doc/practica4.md).

@@ -1,9 +1,9 @@
 # Práctica 5 · Sprint de la versión 1.4.0 (equipo 5)
 
-- **Tablero Trello (backlog del producto):** (https://trello.com/b/80dL5D5D/todolist-mads)
-- **Tablero GitHub Projects (backlog del sprint):** //pendiente
-- **Imagen Docker Hub:** //pendiente
-- **Diagrama de la base de datos:** (diagrama-bd.md)
+- **Tablero Trello (backlog del producto):** https://trello.com/b/80dL5D5D/todolist-mads
+- **Tablero GitHub Projects (backlog del sprint):** https://github.com/users/ciro-iniesta/projects/5/views/1
+- **Imagen Docker Hub:** https://hub.docker.com/r/ciroiniesta05/mads-todolist-app (etiqueta `1.4.0`)
+- **Diagrama de la base de datos:** [diagrama-bd.md](diagrama-bd.md)
 
 ## Índice
 
@@ -11,6 +11,7 @@
 2. [Funcionalidades implementadas](#2-funcionalidades-implementadas)
 3. [Base de datos](#3-base-de-datos)
 4. [Puesta en producción](#4-puesta-en-producción)
+   · [Guion de la revisión](#guion-de-la-revisión)
 5. [Evolución del desarrollo](#5-evolución-del-desarrollo)
 6. [Pair programming](#6-pair-programming)
 7. [Retrospectiva](#7-retrospectiva)
@@ -19,29 +20,44 @@
 
 ## 1. Historias del sprint
 
-Puntos y COS completas en las tarjetas de Trello.
+Los puntos y las condiciones de satisfacción (COS) completas están en las tarjetas de Trello.
 
-| Historia | Título                                       | Responsable | PR       |
-| -------- | -------------------------------------------- | ----------- | -------- |
-| 019      | Fecha límite y prioridad                     | Ciro        | #28      |
-| 020      | Tareas de equipo                             | Gálvez      | #49      |
-| 022      | Mi día                                       | Antoni      | #41, #46 |
-| 023      | Tiempo estimado                              | Antoni      | #51, #53 |
-| 024      | ¿Qué hago ahora?                             | Ciro        | #61      |
-| 025      | Vista Kanban y calendario                    | Ciro        | #45      |
-| 026      | Papelera de tareas                           | Pablo       | #70      |
-| 027      | Posponer tarea                               | Antoni      | #64, #66 |
-| 028      | Reordenación manual de Mi día                | Antoni      | #67, #68 |
-| 029      | Verificación de cuenta con código por correo | Ciro        | #39      |
-| 030      | Buzón de invitaciones a equipos              | Pablo       | #57      |
-| 031      | Equipos privados con código de acceso        | Pablo       | #52      |
-| 032      | Capacidad máxima y propietario de equipo     | Pablo       | #43      |
-| 033      | Estadísticas personales y de equipo          | Ciro        | #59      |
+| Historia | Título                                          | Responsable | Puntos | PR       |
+| -------- | ----------------------------------------------- | ----------- | ------ | -------- |
+| 017      | Modificar la descripción del equipo (admin)     | Gálvez      | 1      | #72      |
+| 019      | Fecha límite y prioridad                        | Ciro        | 2      | #28      |
+| 020      | Tareas de equipo                                | Gálvez      | 3      | #49      |
+| 021      | Asignar tareas de equipo y verlas en mis vistas | Gálvez      | 3      | #65      |
+| 022      | Mi día                                          | Antoni      | 2      | #41, #46 |
+| 023      | Tiempo estimado                                 | Antoni      | 1      | #51, #53 |
+| 024      | ¿Qué hago ahora?                                | Ciro        | 3      | #61      |
+| 025      | Vista Kanban y calendario                       | Ciro        | 3      | #45      |
+| 026      | Papelera de tareas                              | Pablo       | 2      | #70      |
+| 027      | Posponer tarea                                  | Antoni      | 1      | #64, #66 |
+| 028      | Reordenación manual de Mi día                   | Antoni      | 2      | #67, #68 |
+| 029      | Verificación de cuenta con código por correo    | Ciro        | 2      | #39      |
+| 030      | Buzón de invitaciones a equipos                 | Pablo       | 2      | #57      |
+| 031      | Equipos privados con código de acceso           | Pablo       | 1      | #52      |
+| 032      | Capacidad máxima y propietario de equipo        | Pablo       | 1      | #43      |
+| 033      | Estadísticas personales y de equipo             | Ciro        | 2      | #59      |
+
+| Responsable | Historias                    | Puntos |
+| ----------- | ---------------------------- | ------ |
+| Ciro        | 019, 024, 025, 029, 033      | 12     |
+| Antoni      | 022, 023, 027, 028           | 6      |
+| Pablo       | 026, 030, 031, 032           | 6      |
+| Gálvez      | 017, 020, 021                | 7      |
+| **Total**   | 16 historias                 | **31** |
+
+Además, Antoni se encargó del rediseño de la interfaz (#71), que no se estimó como historia de usuario.
 
 Todas las historias se han desarrollado con TDD (un commit por ciclo rojo-verde-refactor),
 en ramas `feature/*` desde `develop`, integradas con pull request revisado y con GitHub Actions
 (tests con H2 y con PostgreSQL) en verde.
 
+Estimamos los puntos con el power-up Scrum Poker de Trello:
+
+![Scrum Poker en Trello](img/scrum-poker-trello.jpg)
 ---
 
 ## 2. Funcionalidades implementadas
@@ -166,11 +182,87 @@ tiene prioridad alta y te llevará unos 25 min».
   como el texto de la explicación. Así no pueden contradecirse; fue un refactor del ciclo 4.
 - No necesita cambios en la base de datos.
 
-### 020 · Tareas de equipo _(pendiente: Gálvez)_
+### 020 · Tareas de equipo
 
-**Para el usuario.** …
+**Para el usuario.** En la página de cada equipo hay una sección **Tareas del equipo**, con un
+formulario para crear tareas y la lista de las tareas del equipo, con quién las creó y su estado.
 
-**Técnica.** …
+- Solo los miembros del equipo pueden ver y crear tareas de equipo. Cualquier miembro puede
+  completarlas, reabrirlas, editarlas y borrarlas (al borrarlas pasan a la papelera del equipo, 026).
+- Las tareas de equipo no se mezclan con las personales: no salen en «Mis tareas» salvo que se
+  asignen a un usuario (historia 021).
+- Quien no es miembro recibe un error 403 al intentar abrirlas por la URL, y un equipo que no
+  existe devuelve 404.
+
+**Técnica.**
+
+- `Tarea` tiene una relación `@ManyToOne` opcional con `Equipo` (`equipo_id`). Si es `null`, la
+  tarea es personal. `Tarea.usuario` pasa a ser quien la creó. En `Equipo`, la relación inversa
+  `tareas` se borra en cascada: al eliminar un equipo desaparecen sus tareas.
+- `TareaData` incorpora `equipoId` y `equipoNombre` (los rellena ModelMapper).
+- `TareaService.nuevaTareaEquipo` y `allTareasEquipo` comprueban que el usuario sea miembro. La
+  lista personal (`allTareasUsuario`) excluye las tareas de equipo.
+- En `EquipoController`, `exigirMiembro(equipoId, usuarioId)` devuelve 404 si el equipo no existe y
+  403 si el usuario no es miembro, y lo usan los endpoints de las tareas de equipo.
+- Tests: repositorio (persistencia de la relación y borrado en cascada), servicio y web con
+  MockMvc (permisos y redirecciones). Los tests de servicio no son `@Transactional`, para
+  comprobar lo que de verdad queda guardado.
+- Migración: bloque 020 (`tareas.equipo_id` con clave foránea a `equipos`; las tareas existentes
+  quedan como personales).
+
+### 021 · Asignar tareas de equipo y verlas en mis vistas (#65)
+
+**Para el usuario.** En la lista de tareas del equipo, cada tarea tiene un desplegable para asignarla
+a uno de los miembros o dejarla sin asignar.
+
+- La persona asignada ve la tarea en **Mis tareas**, en **Kanban**, en el **Calendario** y en
+  **Mi día**, con una etiqueta con el nombre del equipo. Puede completarla, reabrirla, moverla de
+  columna y añadirla a Mi día.
+- Editar o borrar una tarea de equipo se sigue haciendo desde la página del equipo.
+- Si quien la creó no es el asignado, la tarea no aparece en sus vistas personales.
+- Si la tarea se reasigna, o si el asignado sale del equipo, deja de estar en su Mi día. Al salir
+  del equipo queda además sin asignar.
+- Al completar una tarea de equipo cuenta quien la completa, no quien la creó, y así lo reflejan
+  las estadísticas (033).
+
+**Técnica.**
+
+- `Tarea.asignado`: `@ManyToOne` opcional (`asignado_id`). `TareaData` incorpora `asignadoId` y
+  `asignadoNombre`.
+- `TareaService.asignarTarea(equipoId, tareaId, solicitanteId, asignadoId)` exige que el solicitante
+  y el asignado sean miembros del equipo y que la tarea pertenezca a ese equipo. Un `asignadoId`
+  nulo quita la asignación. Al cambiar de responsable se borra `fechaMiDia`.
+- `allTareasUsuario` devuelve las tareas personales más las asignadas al usuario. La consulta
+  `tareasDelMes` del calendario (`@Query`) hace lo mismo.
+- `buscarTareaDelUsuario` unifica el permiso para las acciones de las vistas personales (cambiar
+  estado, completar, reabrir, mover en el Kanban y Mi día): vale si la tarea es personal o está
+  asignada al usuario. `cambiarEstado` guarda como `completadaPor` al usuario que actúa.
+- `EquipoService.eliminarUsuarioDeEquipo` desasigna las tareas que tenía asignadas el usuario.
+- Endpoint: `POST /equipos/{equipoId}/tareas/{tareaId}/asignar`.
+- Tests de servicio (permisos, asignar, quitar, reasignar, salir del equipo) y web.
+- Migración: bloque 021 (`tareas.asignado_id` con clave foránea a `usuarios`; las tareas existentes
+  quedan sin asignar).
+
+### 017 · Modificar la descripción del equipo (admin) (#72)
+
+**Para el usuario.** El administrador puede cambiar la descripción de un equipo en cualquier momento
+desde la página del equipo. Si guarda el campo en blanco, el equipo se queda sin descripción. Los
+usuarios que no son administradores ven la descripción, pero no el formulario. La descripción nueva
+tiene la misma longitud máxima que al crear el equipo (255 caracteres).
+
+**Técnica.**
+
+- `EquipoService.modificarDescripcionEquipo(equipoId, descripcion)`: comprueba que el equipo existe,
+  recorta los espacios, guarda `null` si queda vacía y rechaza más de 255 caracteres con un
+  `EquipoServiceException`. Si se rechaza, la descripción anterior se conserva.
+- `POST /equipos/{id}/descripcion` en `EquipoController`: lo protege `exigirAdministrador()` (401 si
+  el usuario no es administrador), devuelve 404 si el equipo no existe y redirige a la página del
+  equipo con un mensaje de éxito o de error.
+- Formulario en `usuariosEquipo.html`, visible solo si `usuario.administrador`.
+- Tests (TDD en 5 ciclos): servicio (persistencia, descripción en blanco, equipo inexistente, límite
+  de 255 aceptado y 256 rechazado) y web con MockMvc (401, éxito, error, 404 y visibilidad del
+  formulario según el rol).
+- No necesita migración: `equipos.descripcion` existe desde la 1.3.0.
 
 ### 022 · Mi día
 
@@ -425,6 +517,7 @@ explica cómo quedan los datos existentes:
 | ------ | -------------------------------------------------------------------------------------------- |
 | 019    | `tareas.fecha_limite`, `tareas.prioridad` (por defecto `MEDIA`)                              |
 | 020    | `tareas.equipo_id` con clave foránea a `equipos`                                             |
+| 021    | `tareas.asignado_id` con clave foránea a `usuarios` para identificar al responsable de una tarea de equipo |
 | 022    | `tareas.fecha_mi_dia`                                                                        |
 | 023    | `tareas.tiempo_estimado` (`CHECK` entre 1 y 1440)                                            |
 | 025    | `tareas.estado` (`completada = true` pasa a `HECHA`) y borrado de `completada`               |
@@ -450,14 +543,135 @@ y se aplicó el script completo con `ON_ERROR_STOP=1` y `--single-transaction`.
   020 (tareas de equipo). Sin ella, la aplicación no arrancaría en producción, porque el perfil
   `postgres-prod` valida el esquema (`ddl-auto=validate`). Se añade el bloque 020 al script.
 
-### Puesta en producción de la 1.4.0 _(pendiente, se hace en la release)_
+### Ensayo de despliegue y recuperación (13/12/2026)
 
-1. Backup de la base de producción **antes** de migrar, guardado en `sql/`.
-2. Aplicar `sql/schema-1.3.0-1.4.0.sql`.
-3. Arrancar la imagen 1.4.0 con el perfil `postgres-prod` y comprobar las nuevas funcionalidades
-   añadiendo datos.
-4. Backup **después** de las pruebas, también en `sql/`.
-5. Informe: fecha, incidencias y comprobaciones realizadas. _(pendiente)_
+Probamos la candidata `1.4.0-SNAPSHOT` en el proyecto Docker Compose `mads140-ensayo`,
+con PostgreSQL 13 en un volumen nuevo. Con la aplicación parada, restauramos
+`sql/backup17112026.sql` y comprobamos que contenía seis tareas (ID 1 a 6).
+Solo las tareas 4 y 6 tenían `completada = true`.
+
+Aplicamos `sql/schema-1.3.0-1.4.0.sql` en una transacción. La consulta posterior devolvió
+los mismos seis ID. Las tareas 4 y 6 pasaron a `HECHA`, con `completada_por` igual a
+`usuario_id`, y las otras cuatro quedaron en `PENDIENTE`. Todas tenían prioridad
+`MEDIA` y la fecha límite vacía.
+
+Arrancamos la aplicación con el perfil `postgres-prod` y `ddl-auto=validate` sobre la
+base migrada. El registro de Spring confirmó la conexión a PostgreSQL y el arranque en
+8,058 segundos. Tras probar la aplicación y añadir la tarea «Demo revision 1.4.0»,
+generamos la copia `sql/backup-ensayo-1.4.0-despues-20261213-164935.sql` con `pg_dump`.
+
+Restauramos esa copia en otra base de datos. La consulta
+`SELECT id, titulo, estado FROM public.tareas ORDER BY id` devolvió siete filas.
+La tarea nueva (ID 7) figuraba como `HECHA`. Entre las anteriores, las tareas 1, 2,
+4 y 6 figuraban como `HECHA` y las tareas 3 y 5 como `PENDIENTE`.
+
+### Verificación de la versión final en el ensayo (13/12/2026)
+
+En la rama `release-1.4.0` actualizamos la versión en Maven y en «Acerca de».
+La prueba web de esa página todavía esperaba `1.4.0-SNAPSHOT`. Tras ajustar la
+comprobación a la versión publicada en la página, ejecutamos `./mvnw clean package`.
+Las 501 pruebas pasaron, sin errores ni omisiones, y Maven generó
+`target/mads-todolist-app-1.4.0.jar`.
+
+Reconstruimos el contenedor de la aplicación con ese JAR y reutilizamos la base
+migrada del ensayo. Comprobamos desde la interfaz que los datos seguían disponibles
+después de sustituir el contenedor.
+
+| Evidencia | Archivo |
+| --- | --- |
+| Copia de la 1.3.0 restaurada al inicio del ensayo | [backup17112026.sql](../sql/backup17112026.sql) |
+| Migración aplicada sobre las seis tareas originales | [schema-1.3.0-1.4.0.sql](../sql/schema-1.3.0-1.4.0.sql) |
+| Esquema completo de la base migrada | [schema-1.4.0.sql](../sql/schema-1.4.0.sql) |
+| Copia posterior al ensayo, restaurada y comprobada con siete tareas | [backup-ensayo-1.4.0-despues-20261213-164935.sql](../sql/backup-ensayo-1.4.0-despues-20261213-164935.sql) |
+
+### Publicación de la imagen en Docker Hub (13/12/2026)
+
+Desde `main`, con la versión 1.4.0, ejecutamos `./mvnw -B clean package`: 501 pruebas, sin
+fallos, errores ni omisiones. Construimos la imagen con el `Dockerfile` del repositorio y la
+publicamos como `ciroiniesta05/mads-todolist-app:1.4.0`
+(digest `sha256:1c11e0b947746894c99c6adc90d33dcd57173134387e63f729a0f7162fd5a16b`).
+
+### Puesta en producción (13/12/2026)
+
+El contenedor de producción de la práctica 4 ya no existía en el equipo desde el que se hizo
+el despliegue. Por eso recreamos la base de producción 1.3.0 a partir de su última copia,
+`sql/backup17112026.sql`, que es la copia de seguridad previa a la migración.
+
+1. **Base de producción.** PostgreSQL 13 en el contenedor `mads-release-db`, en la red Docker
+   `mads-release-net` con el alias `postgres` y un volumen nuevo.
+2. **Restauración de la 1.3.0.** Se restauró `sql/backup17112026.sql` con `ON_ERROR_STOP=1` y
+   `--single-transaction`. La tabla `tareas` contenía 6 filas, con las tareas 4 y 6 completadas.
+3. **Migración.** Se aplicó `sql/schema-1.3.0-1.4.0.sql` en una transacción, sin errores. Se
+   conservaron los mismos 6 ID: las tareas 4 y 6 pasaron a `HECHA` y las demás a `PENDIENTE`,
+   todas con prioridad `MEDIA`.
+4. **Imagen publicada.** Borramos la imagen local y la descargamos de Docker Hub (mismo digest).
+   La arrancamos con el perfil `postgres-prod` (`ddl-auto=validate`) sobre la base migrada.
+5. **Prueba con datos nuevos.** El log confirmó el arranque sin errores de validación del
+   esquema («Started Application in 8.168 seconds»). Desde la interfaz creamos una tarea nueva
+   (ID 7) con prioridad `ALTA` y fecha límite 14/12/2026, que usa los campos de la historia 019.
+   La consulta de `tareas` devolvió 7 filas: las 6 migradas sin cambios y la nueva.
+6. **Copia posterior.** Con `pg_dump` generamos `sql/backup13122026.sql`, con los datos de las
+   seis tablas de la aplicación, incluida la tarea 7.
+
+| Copia | Momento |
+| --- | --- |
+| [backup17112026.sql](../sql/backup17112026.sql) | Producción 1.3.0, antes de migrar |
+| [backup13122026.sql](../sql/backup13122026.sql) | Producción 1.4.0, después de migrar y probar con datos nuevos |
+
+La versión publicada corresponde a la etiqueta y la release `1.4.0` de `main`.
+
+### Guion de la revisión
+
+**Preparación antes de clase.** Desde la raíz en WSL, ejecutar `./mvnw clean package`
+para generar el JAR 1.4.0. En PowerShell, desde la misma carpeta, usar los tres pasos
+siguientes con el `compose.yaml` del repositorio. Usa los puertos 5433, 8025 y 8085.
+Si el ensayo anterior está activo, liberar esos puertos con
+`docker compose -p mads140-ensayo stop`. Su volumen se conserva.
+
+**1. Levantar PostgreSQL y Mailpit.** Elegir un nombre de proyecto nuevo para que
+Compose cree una red y un volumen vacío. Abrir la consola de PostgreSQL cuando esté listo.
+
+```powershell
+$proyecto = 'revision-' + (Get-Date -Format 'yyyyMMddHHmmss')
+docker compose -p $proyecto up -d --wait postgres mailpit
+docker compose -p $proyecto cp ./sql postgres:/tmp/revision-sql
+docker compose -p $proyecto exec postgres psql -X -U mads -d mads -v ON_ERROR_STOP=1
+```
+
+**2. Enseñar la migración.** En el prompt `mads=#`, ejecutar las líneas una por una
+para mostrar cada resultado. Si alguna sentencia da error, detenerse y revisarla.
+
+```sql
+SELECT count(*) AS tablas_publicas FROM pg_tables WHERE schemaname = 'public';
+\i /tmp/revision-sql/backup17112026.sql
+SELECT id, completada FROM tareas ORDER BY id;
+BEGIN;
+\i /tmp/revision-sql/schema-1.3.0-1.4.0.sql
+COMMIT;
+SELECT id, estado FROM tareas ORDER BY id;
+\q
+```
+
+El primer resultado debe ser **0 tablas**. Tras restaurar aparecen **6 tareas**,
+con los ID 4 y 6 completados. Tras migrar siguen los **mismos 6 ID**, con 4 y 6 en
+`HECHA` y los demás en `PENDIENTE`.
+
+**3. Arrancar la app.** De vuelta en la misma ventana de PowerShell:
+
+```powershell
+docker compose -p $proyecto run -d --build --no-deps --service-ports --name "$proyecto-app" -e SPRING_PROFILES_ACTIVE=postgres-prod -e SPRING_JPA_HIBERNATE_DDL_AUTO=validate app
+docker logs -f "$proyecto-app"
+```
+
+Esperar a `Started Application`, pulsar Ctrl+C y abrir [Acerca de](http://localhost:8085/about)
+y [el login](http://localhost:8085/login). Mostrar una tarea migrada y crear otra.
+El comando `run` usa el servicio `app` del Compose y ajusta el perfil y la validación para esta ejecución.
+Al terminar, ejecutar `docker stop "$proyecto-app"` y `docker compose -p $proyecto stop` en PowerShell para detener el ensayo y conservar sus datos.
+
+**Si piden recuperar la última copia:** sobre otro proyecto vacío, en el paso 2 ejecutar
+`\i /tmp/revision-sql/backup-ensayo-1.4.0-despues-20261213-164935.sql` y consultar directamente
+`SELECT id, titulo, estado FROM tareas ORDER BY id;`. La copia ya contiene el esquema 1.4.0
+y las siete tareas, incluida «Demo revision 1.4.0». Salir con `\q` y continuar en el paso 3.
 
 ---
 
@@ -465,16 +679,41 @@ y se aplicó el script completo con `ON_ERROR_STOP=1` y `--single-transaction`.
 
 ### Capturas de los tableros
 
-| Fecha      | Trello              | GitHub Projects    |
-| ---------- | ------------------- | ------------------ |
-| 06-12-2026 | `img/trello-1.jpeg` | `img/github-1.png` |
-| 09-12-2026 | `img/trello-2.jpeg` | `img/github-2.png` |
-| 11-12-2026 | `img/trello-3.jpeg` | `img/github-3.png` |
-| 13-12-2026 | `img/trello-4.png`  | `img/github-4.png` |
+**Trello (backlog del producto)**
+
+#### 06/12/2026
+
+![Trello 06/12/2026](img/trello-1.jpeg)
+
+#### 09/12/2026
+
+![Trello 09/12/2026](img/trello-2.jpeg)
+
+#### 11/12/2026
+
+![Trello 11/12/2026](img/trello-3.jpeg)
+
+#### 13/12/2026 (cierre del sprint)
+
+![Trello 13/12/2026](img/trello-4.png)
+
+**GitHub Projects (backlog del sprint)**
+
+Solo guardamos dos capturas del tablero de GitHub: una a mitad del sprint y otra al cierre.
+Olvidamos hacer las otras dos; lo recogemos en la retrospectiva.
+
+#### 06/12/2026
+
+![GitHub Projects 06/12/2026](img/github-1.png)
+
+#### 13/12/2026 (cierre del sprint)
+
+![GitHub Projects 13/12/2026](img/github-2.png)
 
 ### Métrica: pull requests integrados en `develop`
 
-Datos del historial de integraciones en `develop` desde la release 1.3.0 hasta la PR #75 (13/12/2026).
+Datos del historial de integraciones en `develop` desde la release 1.3.0 hasta la PR #78
+(13/12/2026). La release se integró en `main` con la PR #79.
 
 | Día   | PR integrados | PR                                |
 | ----- | ------------- | --------------------------------- |
@@ -484,14 +723,17 @@ Datos del historial de integraciones en `develop` desde la release 1.3.0 hasta l
 | 10/12 | 6             | #49, #51, #52, #53, #57, #59      |
 | 11/12 | 7             | #61, #63, #64, #65, #66, #67, #68 |
 | 12/12 | 1             | #70                               |
-| 13/12 | 3             | #72, #73, #75                     |
+| 13/12 | 5             | #72, #73, #75, #76, #78           |
 
-| Autor  | PR integrados                                   |
-| ------ | ----------------------------------------------- |
-| Ciro   | 8 (#28, #37, #38, #39, #45, #59, #61, #63)      |
-| Antoni | 9 (#41, #46, #51, #53, #64, #66, #67, #68, #73) |
-| Pablo  | 5 (#43, #52, #57, #70, #75)                     |
-| Gálvez | 3 (#49, #65, #72)                               |
+Por semanas: ninguna PR se integró en la semana del 30/11 al 06/12, y las 27 se integraron
+entre el 07/12 y el 13/12.
+
+| Autor  | PR integrados                                        |
+| ------ | ---------------------------------------------------- |
+| Ciro   | 8 (#28, #37, #38, #39, #45, #59, #61, #63)           |
+| Antoni | 10 (#41, #46, #51, #53, #64, #66, #67, #68, #73, #76) |
+| Pablo  | 6 (#43, #52, #57, #70, #75, #78)                     |
+| Gálvez | 3 (#49, #65, #72)                                    |
 
 La integración se concentró en la última semana del sprint. Lo comentamos en la retrospectiva.
 
@@ -533,7 +775,12 @@ en 4 turnos rotativos de 20 minutos cada una (80 minutos por sesión), alternand
 - **Script de migración compartido:** todos editamos el mismo fichero SQL, lo que provocó
   conflictos y que se olvidara un bloque. Propuesta: que cada PR que cambie entidades incluya su
   bloque de migración y que el revisor lo pruebe con el backup.
-- **Estimación:** dos historias se estimaron en 3 puntos. Habría que descomponerlas en otras de
+- **Estimación:** cuatro historias (020, 021, 024 y 025) se estimaron en 3 puntos. Habría que descomponerlas en otras de
   1 o 2 puntos.
+- **Pull requests en borrador:** en la práctica 4 un PR se integró antes de tiempo y hubo que
+  rehacer la rama. Desde entonces abrimos los PR en borrador (*draft*) y solo se marcan como
+  listos cuando el revisor y los tests lo permiten.
+- **Capturas del tablero de GitHub:** solo hicimos dos de las cuatro capturas que pedía el
+  sprint. Propuesta: fijar un día de la semana para capturar los dos tableros a la vez.
 - **Disciplina antes de cada commit:** guardar los ficheros y comprobar el verde **antes** de
   hacer commit. En un ciclo se subió un commit con los tests en rojo.
