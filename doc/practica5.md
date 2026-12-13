@@ -250,6 +250,48 @@ Las filas anteriores mantienen su orden por ID hasta que se les asigna posición
 
 **Técnica.** …
 
+### Rediseño de la interfaz web (#71)
+
+**Para el usuario.** Las pantallas de ToDoList comparten los controles y la navegación en
+escritorio y móvil. La barra indica la sección activa y muestra los accesos según los permisos
+del usuario. [Diseño de referencia](rediseño.pdf) · [Issue #71](https://github.com/ciro-iniesta/mads-todolist-app/issues/71).
+
+- **Tareas.** Se puede cambiar entre Lista, Kanban y Calendario. «Nueva tarea» abre su propio
+  formulario. La lista permite buscar por título, muestra el número de pendientes y agrupa las
+  acciones de cada tarjeta. En «Completadas», las tareas aparecen con borde verde y título
+  tachado. Se ven el ID, las notas y las acciones Editar, Eliminar y Reabrir según los permisos.
+  El apartado se abre cuando contiene tareas e indica cuántas hay. «Planificación» reúne el
+  plazo, la prioridad y las opciones para cambiar la programación.
+- **Mi día.** La cabecera muestra el tiempo total previsto y el acceso a «¿Qué hago ahora?».
+  Cada tarjeta destaca el título y el estado. En móvil, los controles de orden y planificación
+  quedan debajo. Se puede mover la tarea por el asa o con los botones Subir y Bajar.
+- **Equipos.** El listado agrupa las acciones de participación y administración. La ficha muestra
+  el nombre y la descripción en la cabecera. Bajo los participantes, el administrador puede
+  editar la descripción. El buzón, los formularios y las papeleras personal y de equipo
+  comparten los estilos de la aplicación. Arrastrar una tarea personal completada a la papelera
+  abre la confirmación de Eliminar. Cancelar conserva la tarea.
+- **Resto de pantallas.** Acceso, registro, verificación, Acerca de, sugerencias, estadísticas,
+  administración de usuarios y páginas de error reutilizan los estilos compartidos. Los botones
+  responden al pasar el puntero y al pulsarlos. El foco de teclado es visible y los efectos
+  respetan la preferencia de movimiento reducido.
+
+**Técnica.**
+
+- En `src/main/resources/`, `static/css/app.css` define los colores, tarjetas, campos, alertas
+  y botones. La fuente Inter se sirve desde `static/fonts/`. Las vistas Thymeleaf reutilizan la
+  cabecera, la navegación, el selector de vistas y los diálogos de `templates/fragments.html`.
+  `static/js/dialogos.js` gestiona los formularios en diálogo y las confirmaciones.
+- La rama `feature/rediseno-frontend-web` incorporó las papeleras de `develop` y la edición de
+  la descripción del equipo (merge `30b176d`). El formulario envía la descripción a
+  `POST /equipos/{id}/descripcion`. El servidor comprueba que el usuario sea administrador
+  y admite hasta 255 caracteres. Guardar el campo en blanco elimina la descripción anterior.
+
+**Verificación.** La suite completa pasó con 501 pruebas al ejecutar `./mvnw test` desde la
+raíz en WSL. En Chromium se comprobaron 16 rutas a 1440 y 390 px sin desbordamiento horizontal
+de página. Se probó guardar la descripción del equipo, reabrir una tarea, reordenar Mi día y
+cancelar el envío a la papelera por arrastre. También se comprobó que el botón Reabrir se eleva
+al pasar el puntero y permanece quieto con la preferencia de movimiento reducido.
+
 ---
 
 ## 3. Base de datos
