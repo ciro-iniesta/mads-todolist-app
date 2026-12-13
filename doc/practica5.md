@@ -11,6 +11,7 @@
 2. [Funcionalidades implementadas](#2-funcionalidades-implementadas)
 3. [Base de datos](#3-base-de-datos)
 4. [Puesta en producción](#4-puesta-en-producción)
+   · [Guion de la revisión](#guion-de-la-revisión)
 5. [Evolución del desarrollo](#5-evolución-del-desarrollo)
 6. [Pair programming](#6-pair-programming)
 7. [Retrospectiva](#7-retrospectiva)
@@ -425,6 +426,7 @@ explica cómo quedan los datos existentes:
 | ------ | -------------------------------------------------------------------------------------------- |
 | 019    | `tareas.fecha_limite`, `tareas.prioridad` (por defecto `MEDIA`)                              |
 | 020    | `tareas.equipo_id` con clave foránea a `equipos`                                             |
+| 021    | `tareas.asignado_id` con clave foránea a `usuarios` para identificar al responsable de una tarea de equipo |
 | 022    | `tareas.fecha_mi_dia`                                                                        |
 | 023    | `tareas.tiempo_estimado` (`CHECK` entre 1 y 1440)                                            |
 | 025    | `tareas.estado` (`completada = true` pasa a `HECHA`) y borrado de `completada`               |
@@ -450,14 +452,106 @@ y se aplicó el script completo con `ON_ERROR_STOP=1` y `--single-transaction`.
   020 (tareas de equipo). Sin ella, la aplicación no arrancaría en producción, porque el perfil
   `postgres-prod` valida el esquema (`ddl-auto=validate`). Se añade el bloque 020 al script.
 
-### Puesta en producción de la 1.4.0 _(pendiente, se hace en la release)_
+### Ensayo de despliegue y recuperación (13/12/2026)
 
-1. Backup de la base de producción **antes** de migrar, guardado en `sql/`.
-2. Aplicar `sql/schema-1.3.0-1.4.0.sql`.
-3. Arrancar la imagen 1.4.0 con el perfil `postgres-prod` y comprobar las nuevas funcionalidades
-   añadiendo datos.
-4. Backup **después** de las pruebas, también en `sql/`.
-5. Informe: fecha, incidencias y comprobaciones realizadas. _(pendiente)_
+Probamos la candidata `1.4.0-SNAPSHOT` en el proyecto Docker Compose `mads140-ensayo`,
+con PostgreSQL 13 en un volumen nuevo. Con la aplicación parada, restauramos
+`sql/backup17112026.sql` y comprobamos que contenía seis tareas (ID 1 a 6).
+Solo las tareas 4 y 6 tenían `completada = true`.
+
+Aplicamos `sql/schema-1.3.0-1.4.0.sql` en una transacción. La consulta posterior devolvió
+los mismos seis ID. Las tareas 4 y 6 pasaron a `HECHA`, con `completada_por` igual a
+`usuario_id`, y las otras cuatro quedaron en `PENDIENTE`. Todas tenían prioridad
+`MEDIA` y la fecha límite vacía.
+
+Arrancamos la aplicación con el perfil `postgres-prod` y `ddl-auto=validate` sobre la
+base migrada. El registro de Spring confirmó la conexión a PostgreSQL y el arranque en
+8,058 segundos. Tras probar la aplicación y añadir la tarea «Demo revision 1.4.0»,
+generamos la copia `sql/backup-ensayo-1.4.0-despues-20261213-164935.sql` con `pg_dump`.
+
+Restauramos esa copia en otra base de datos. La consulta
+`SELECT id, titulo, estado FROM public.tareas ORDER BY id` devolvió siete filas.
+La tarea nueva (ID 7) figuraba como `HECHA`. Entre las anteriores, las tareas 1, 2,
+4 y 6 figuraban como `HECHA` y las tareas 3 y 5 como `PENDIENTE`.
+
+### Verificación de la versión final en el ensayo (13/12/2026)
+
+En la rama `release-1.4.0` actualizamos la versión en Maven y en «Acerca de».
+La prueba web de esa página todavía esperaba `1.4.0-SNAPSHOT`. Tras ajustar la
+comprobación a la versión publicada en la página, ejecutamos `./mvnw clean package`.
+Las 501 pruebas pasaron, sin errores ni omisiones, y Maven generó
+`target/mads-todolist-app-1.4.0.jar`.
+
+Reconstruimos el contenedor de la aplicación con ese JAR y reutilizamos la base
+migrada del ensayo. Comprobamos desde la interfaz que los datos seguían disponibles
+después de sustituir el contenedor.
+
+| Evidencia | Archivo |
+| --- | --- |
+| Copia de la 1.3.0 restaurada al inicio del ensayo | [backup17112026.sql](../sql/backup17112026.sql) |
+| Migración aplicada sobre las seis tareas originales | [schema-1.3.0-1.4.0.sql](../sql/schema-1.3.0-1.4.0.sql) |
+| Esquema completo de la base migrada | [schema-1.4.0.sql](../sql/schema-1.4.0.sql) |
+| Copia posterior al ensayo, restaurada y comprobada con siete tareas | [backup-ensayo-1.4.0-despues-20261213-164935.sql](../sql/backup-ensayo-1.4.0-despues-20261213-164935.sql) |
+
+### Estado de la publicación
+
+Al cierre del ensayo queda pendiente integrar la release en `main`, crear la etiqueta
+y la release `1.4.0` en GitHub, publicar la imagen en Docker Hub y desplegarla en
+producción. En esa actualización se guardarán en `sql/` las copias de la base de
+producción tomadas antes de migrar y después de probar la imagen publicada con datos nuevos.
+
+### Guion de la revisión
+
+**Preparación antes de clase.** Desde la raíz en WSL, ejecutar `./mvnw clean package`
+para generar el JAR 1.4.0. En PowerShell, desde la misma carpeta, usar los tres pasos
+siguientes con el `compose.yaml` del repositorio. Usa los puertos 5433, 8025 y 8085.
+Si el ensayo anterior está activo, liberar esos puertos con
+`docker compose -p mads140-ensayo stop`. Su volumen se conserva.
+
+**1. Levantar PostgreSQL y Mailpit.** Elegir un nombre de proyecto nuevo para que
+Compose cree una red y un volumen vacío. Abrir la consola de PostgreSQL cuando esté listo.
+
+```powershell
+$proyecto = 'revision-' + (Get-Date -Format 'yyyyMMddHHmmss')
+docker compose -p $proyecto up -d --wait postgres mailpit
+docker compose -p $proyecto cp ./sql postgres:/tmp/revision-sql
+docker compose -p $proyecto exec postgres psql -X -U mads -d mads -v ON_ERROR_STOP=1
+```
+
+**2. Enseñar la migración.** En el prompt `mads=#`, ejecutar las líneas una por una
+para mostrar cada resultado. Si alguna sentencia da error, detenerse y revisarla.
+
+```sql
+SELECT count(*) AS tablas_publicas FROM pg_tables WHERE schemaname = 'public';
+\i /tmp/revision-sql/backup17112026.sql
+SELECT id, completada FROM tareas ORDER BY id;
+BEGIN;
+\i /tmp/revision-sql/schema-1.3.0-1.4.0.sql
+COMMIT;
+SELECT id, estado FROM tareas ORDER BY id;
+\q
+```
+
+El primer resultado debe ser **0 tablas**. Tras restaurar aparecen **6 tareas**,
+con los ID 4 y 6 completados. Tras migrar siguen los **mismos 6 ID**, con 4 y 6 en
+`HECHA` y los demás en `PENDIENTE`.
+
+**3. Arrancar la app.** De vuelta en la misma ventana de PowerShell:
+
+```powershell
+docker compose -p $proyecto run -d --build --no-deps --service-ports --name "$proyecto-app" -e SPRING_PROFILES_ACTIVE=postgres-prod -e SPRING_JPA_HIBERNATE_DDL_AUTO=validate app
+docker logs -f "$proyecto-app"
+```
+
+Esperar a `Started Application`, pulsar Ctrl+C y abrir [Acerca de](http://localhost:8085/about)
+y [el login](http://localhost:8085/login). Mostrar una tarea migrada y crear otra.
+El comando `run` usa el servicio `app` del Compose y ajusta el perfil y la validación para esta ejecución.
+Al terminar, ejecutar `docker stop "$proyecto-app"` y `docker compose -p $proyecto stop` en PowerShell para detener el ensayo y conservar sus datos.
+
+**Si piden recuperar la última copia:** sobre otro proyecto vacío, en el paso 2 ejecutar
+`\i /tmp/revision-sql/backup-ensayo-1.4.0-despues-20261213-164935.sql` y consultar directamente
+`SELECT id, titulo, estado FROM tareas ORDER BY id;`. La copia ya contiene el esquema 1.4.0
+y las siete tareas, incluida «Demo revision 1.4.0». Salir con `\q` y continuar en el paso 3.
 
 ---
 
