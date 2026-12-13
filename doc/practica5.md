@@ -1,12 +1,9 @@
 # Práctica 5 · Sprint de la versión 1.4.0 (equipo 5)
 
-- **Tablero Trello (backlog del producto):** _(enlace público, el mismo que en el README)_
-- **Tablero GitHub Projects (backlog del sprint):** _(enlace)_
-- **Imagen Docker Hub:** _(enlace, se añade en la release 1.4.0)_
-- **Diagrama de la base de datos:** [`diagrama-bd.md`](diagrama-bd.md)
-
-> Documento compartido. Cada miembro rellena las secciones de sus historias. Lo marcado con
-> _(pendiente)_ está por completar.
+- **Tablero Trello (backlog del producto):** (https://trello.com/b/80dL5D5D/todolist-mads)
+- **Tablero GitHub Projects (backlog del sprint):** //pendiente
+- **Imagen Docker Hub:** //pendiente
+- **Diagrama de la base de datos:** (diagrama-bd.md)
 
 ## Índice
 
@@ -24,22 +21,22 @@
 
 Puntos y COS completas en las tarjetas de Trello.
 
-| Historia | Título                                       | Responsable   | PR            |
-| -------- | -------------------------------------------- | ------------- | ------------- |
-| 019      | Fecha límite y prioridad                     | Ciro          | #28           |
-| 020      | Tareas de equipo                             | Gálvez        | #49           |
-| 022      | Mi día                                       | Antoni        | #41, #46      |
-| 023      | Tiempo estimado                              | Antoni        | #51, #53      |
-| 024      | ¿Qué hago ahora?                             | Ciro          | #61           |
-| 025      | Vista Kanban y calendario                    | Ciro          | #45           |
-| 026      | Papelera de tareas                           | Pablo         | #70           |
-| 027      | Posponer tarea                               | Antoni        | #64, #66      |
-| 028      | Reordenación manual de Mi día                | Antoni        | #67, #68      |
-| 029      | Verificación de cuenta con código por correo | Ciro          | #39           |
-| 030      | Buzón de invitaciones a equipos              | Pablo         | #57           |
-| 031      | Equipos privados con código de acceso        | Pablo         | #52           |
-| 032      | Capacidad máxima y propietario de equipo     | Pablo         | #43           |
-| 033      | Estadísticas personales y de equipo          | Ciro          | #59           |
+| Historia | Título                                       | Responsable | PR       |
+| -------- | -------------------------------------------- | ----------- | -------- |
+| 019      | Fecha límite y prioridad                     | Ciro        | #28      |
+| 020      | Tareas de equipo                             | Gálvez      | #49      |
+| 022      | Mi día                                       | Antoni      | #41, #46 |
+| 023      | Tiempo estimado                              | Antoni      | #51, #53 |
+| 024      | ¿Qué hago ahora?                             | Ciro        | #61      |
+| 025      | Vista Kanban y calendario                    | Ciro        | #45      |
+| 026      | Papelera de tareas                           | Pablo       | #70      |
+| 027      | Posponer tarea                               | Antoni      | #64, #66 |
+| 028      | Reordenación manual de Mi día                | Antoni      | #67, #68 |
+| 029      | Verificación de cuenta con código por correo | Ciro        | #39      |
+| 030      | Buzón de invitaciones a equipos              | Pablo       | #57      |
+| 031      | Equipos privados con código de acceso        | Pablo       | #52      |
+| 032      | Capacidad máxima y propietario de equipo     | Pablo       | #43      |
+| 033      | Estadísticas personales y de equipo          | Ciro        | #59      |
 
 Todas las historias se han desarrollado con TDD (un commit por ciclo rojo-verde-refactor),
 en ramas `feature/*` desde `develop`, integradas con pull request revisado y con GitHub Actions
@@ -468,43 +465,52 @@ y se aplicó el script completo con `ON_ERROR_STOP=1` y `--single-transaction`.
 
 ### Capturas de los tableros
 
-| Fecha     | Trello             | GitHub Projects    |
-| --------- | ------------------ | ------------------ |
-| _(fecha)_ | `img/trello-1.png` | `img/github-1.png` |
-| _(fecha)_ | `img/trello-2.png` | `img/github-2.png` |
-| _(fecha)_ | `img/trello-3.png` | `img/github-3.png` |
-| _(fecha)_ | `img/trello-4.png` | `img/github-4.png` |
+| Fecha      | Trello              | GitHub Projects    |
+| ---------- | ------------------- | ------------------ |
+| 06-12-2026 | `img/trello-1.jpeg` | `img/github-1.png` |
+| 09-12-2026 | `img/trello-2.jpeg` | `img/github-2.png` |
+| 11-12-2026 | `img/trello-3.jpeg` | `img/github-3.png` |
+| 13-12-2026 | `img/trello-4.png`  | `img/github-4.png` |
 
 ### Métrica: pull requests integrados en `develop`
 
 Datos del historial de integraciones en `develop` desde la release 1.3.0 hasta la PR #75 (13/12/2026).
 
-| Día   | PR integrados | PR |
-| ----- | ------------- | -- |
-| 07/12 | 1 | #28 |
-| 08/12 | 3 | #37, #38, #39 |
-| 09/12 | 4 | #41, #43, #45, #46 |
-| 10/12 | 6 | #49, #51, #52, #53, #57, #59 |
-| 11/12 | 7 | #61, #63, #64, #65, #66, #67, #68 |
-| 12/12 | 1 | #70 |
-| 13/12 | 3 | #72, #73, #75 |
+| Día   | PR integrados | PR                                |
+| ----- | ------------- | --------------------------------- |
+| 07/12 | 1             | #28                               |
+| 08/12 | 3             | #37, #38, #39                     |
+| 09/12 | 4             | #41, #43, #45, #46                |
+| 10/12 | 6             | #49, #51, #52, #53, #57, #59      |
+| 11/12 | 7             | #61, #63, #64, #65, #66, #67, #68 |
+| 12/12 | 1             | #70                               |
+| 13/12 | 3             | #72, #73, #75                     |
 
-| Autor  | PR integrados |
-| ------ | ------------- |
-| Ciro   | 8 (#28, #37, #38, #39, #45, #59, #61, #63) |
+| Autor  | PR integrados                                   |
+| ------ | ----------------------------------------------- |
+| Ciro   | 8 (#28, #37, #38, #39, #45, #59, #61, #63)      |
 | Antoni | 9 (#41, #46, #51, #53, #64, #66, #67, #68, #73) |
-| Pablo  | 5 (#43, #52, #57, #70, #75) |
-| Gálvez | 3 (#49, #65, #72) |
+| Pablo  | 5 (#43, #52, #57, #70, #75)                     |
+| Gálvez | 3 (#49, #65, #72)                               |
 
 La integración se concentró en la última semana del sprint. Lo comentamos en la retrospectiva.
 
 ---
 
-## 6. Pair programming _(pendiente)_
+## 6. Pair programming
 
----
+Se realizaron las dos sesiones de "pair programming" planificadas durante el sprint, organizadas
+en 4 turnos rotativos de 20 minutos cada una (80 minutos por sesión), alternando los roles de
+"driver" y navegador "navigator" aplicando TDD.
 
-## 7. Retrospectiva _(pendiente de la reunión del equipo)_
+- **Sesión 1 (09/12/2026 · 80 min · Presencial en clase de prácticas):**
+  - 4 turnos de 20 minutos trabajando por parejas en el laboratorio sobre el desarrollo y las
+    pruebas del sprint.
+- **Sesión 2 (11/12/2026 · 80 min · Online):**
+  - 4 turnos de 20 minutos mediante llamada compartiendo pantalla para avanzar en el desarrollo
+    y la revisión conjunta de código.
+
+## 7. Retrospectiva
 
 ### Lo que ha ido bien
 
